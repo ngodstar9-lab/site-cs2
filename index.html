@@ -892,6 +892,28 @@ Promise.all([loadOfflineQuranData().catch(()=>null),loadSurahs(),loadDaily(),loa
 
 
 
+// Remove any older Noor Quran browser PWA worker and its browser-only caches.
+if ("serviceWorker" in navigator) {
+ window.addEventListener("load", async () => {
+  try {
+   const appScope = new URL("./", window.location.href).pathname;
+   const registrations = await navigator.serviceWorker.getRegistrations();
+   await Promise.all(registrations
+    .filter(registration => new URL(registration.scope).pathname === appScope)
+    .map(registration => registration.unregister()));
+   if (window.caches) {
+    const cacheNames = await window.caches.keys();
+    await Promise.all(cacheNames
+     .filter(name => name.startsWith("noor-quran-"))
+     .map(name => window.caches.delete(name)));
+   }
+  } catch (error) {
+   console.warn("Noor Quran old web-app cleanup:", error);
+  }
+ }
+
+);
+
 // یادداشت‌های شخصی آیات، ذخیره محلی و مستقل از حساب کاربری
 function getAyahNotes(){try{const x=JSON.parse(localStorage.getItem("noor-quran-ayah-notes")||"[]");return Array.isArray(x)?x:[]}catch{return []}}
 function renderAyahNotes(){const box=$("notesList");if(!box)return;box.replaceChildren();const notes=getAyahNotes();if(!notes.length){box.textContent="هنوز یادداشتی ثبت نشده است.";return}for(const item of notes){const card=document.createElement("div");card.className="tool-result";const title=document.createElement("strong");title.textContent=(item.title||"یادداشت آیه")+" · "+item.ref;const body=document.createElement("small");body.textContent=item.body;const actions=document.createElement("div");actions.className="tool-row";const open=document.createElement("button");open.type="button";open.className="btn btn-soft";open.textContent="رفتن به آیه";open.addEventListener("click",()=>{const [a,b]=item.ref.split(":").map(Number);if(a>0&&b>0)openSurah(a,b)});const del=document.createElement("button");del.type="button";del.className="btn btn-soft";del.textContent="حذف";del.addEventListener("click",()=>{localStorage.setItem("noor-quran-ayah-notes",JSON.stringify(getAyahNotes().filter(n=>n.id!==item.id)));renderAyahNotes()});actions.append(open,del);card.append(title,body,actions);box.append(card)}}
