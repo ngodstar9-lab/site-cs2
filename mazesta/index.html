@@ -77,30 +77,30 @@
     </section>
 
     <section class="section-wrap section-block plans-section" id="plans">
-      <div class="section-heading"><div><div class="eyebrow">MEMBERSHIP</div><h2>پلن مناسب خودت را پیدا کن</h2></div><p>فعلاً قیمت‌گذاری و خرید فعال نیست؛ پلن‌ها به‌صورت پیش‌نمایش نمایش داده می‌شوند.</p></div>
+      <div class="section-heading"><div><div class="eyebrow">MEMBERSHIP</div><h2>پلن مناسب خودت را پیدا کن</h2></div><p>برای هر پلن درخواست بفرست؛ قیمت و جزئیات پس از بررسی به تو اعلام می‌شود.</p></div>
       <div class="plans-grid" id="plansGrid">
         <div class="loading-card">در حال دریافت پلن‌ها از Supabase…</div>
       </div>
-      <p class="plans-footnote">نام و توضیحات پلن‌ها اولیه‌اند. قیمت، امکانات قطعی و شرایط اشتراک پیش از شروع فروش مشخص می‌شوند.</p>
+      <p class="plans-footnote">ثبت درخواست رایگان است و به‌معنی خرید قطعی یا پرداخت نیست.</p>
     </section>
 
     <section class="section-wrap section-block payment-section" id="payment">
       <div class="payment-panel">
         <div class="payment-copy">
-          <div class="eyebrow">SECURE CHECKOUT</div>
-          <h2>پرداخت امن، در مرحلهٔ بعد</h2>
-          <p>بخش پرداخت در سایت آماده شده، اما هنوز به هیچ درگاهی متصل نیست. در این نسخه هیچ مبلغی دریافت نمی‌شود و دکمهٔ خرید غیرفعال است.</p>
-          <ul class="check-list"><li>نمایش مبلغ نهایی پیش از پرداخت</li><li>ثبت سفارش فقط پس از تأیید سرور درگاه</li><li>نمایش وضعیت سفارش در حساب کاربری</li></ul>
+          <div class="eyebrow">REQUEST FIRST</div>
+          <h2>خرید با ثبت درخواست</h2>
+          <p>در این نسخه پرداختی داخل سایت انجام نمی‌شود. پلن را انتخاب کن، درخواستت را ثبت کن و پاسخ و پیشنهاد را در حساب کاربری‌ات ببین.</p>
+          <ul class="check-list"><li>ثبت درخواست پس از ورود به حساب</li><li>بررسی درخواست توسط مدیریت</li><li>نمایش پاسخ و پیشنهاد قیمت در حساب کاربری</li></ul>
         </div>
         <div class="payment-status-card">
-          <div class="status-head"><span class="status-icon">◇</span><span class="status-badge">غیرفعال</span></div>
-          <h3>درگاه پرداخت</h3>
-          <p>اتصال درگاه پس از انتخاب ارائه‌دهنده و تکمیل تنظیمات حساب فروشنده انجام می‌شود.</p>
-          <button class="btn btn-disabled" disabled>پرداخت در حال حاضر غیرفعال است</button>
-          <small>مالیات و کارمزد درگاه دو مورد جدا هستند؛ نرخ ثابت ۱۰٪ اعمال نشده است.</small>
+          <div class="status-head"><span class="status-icon">◇</span><span class="status-badge">درخواست‌محور</span></div>
+          <h3>بدون پرداخت آنلاین</h3>
+          <p>هیچ اطلاعات کارت یا پرداختی در MAZESTA دریافت نمی‌شود.</p>
+          <a class="btn btn-primary" href="#plans">انتخاب پلن و ثبت درخواست</a>
+          <small>درخواست به‌معنی خرید قطعی یا پرداخت نیست.</small>
         </div>
       </div>
-      <p class="legal-note">فعال‌سازی دریافت وجه به حساب فروشندهٔ واجد شرایط و تنظیمات قانونی کشور محل فعالیت وابسته است. پرداخت واقعی در این نسخه عمداً خاموش نگه داشته شده است.</p>
+      <p class="legal-note">این بخش فقط برای استعلام و هماهنگی درخواست است؛ انجام هر معامله باید با رعایت مقررات مربوط به محل فعالیت انجام شود.</p>
     </section>
 
     <section class="section-wrap section-block account-section" id="account">
@@ -113,9 +113,13 @@
       <div class="account-data hidden" id="accountData">
         <article class="data-tile"><span>وضعیت اشتراک</span><b id="subscriptionValue">در حال بررسی…</b></article>
         <article class="data-tile"><span>پلن فعلی</span><b id="planValue">—</b></article>
-        <article class="data-tile"><span>سفارش‌های اخیر</span><b id="ordersValue">۰</b></article>
+        <article class="data-tile"><span>سفارش‌ها و درخواست‌ها</span><b id="ordersValue">۰</b></article>
       </div>
       <p class="account-message" id="accountMessage" role="status" aria-live="polite"></p>
+      <div class="user-requests-panel hidden" id="userRequestsPanel">
+        <div class="request-panel-heading"><h3>درخواست‌های خرید من</h3><span>وضعیت و پاسخ مدیریت</span></div>
+        <div class="user-requests-list" id="userRequestsList"></div>
+      </div>
     </section>
   </main>
 
@@ -147,6 +151,32 @@
     <p class="dialog-intro">گذرواژهٔ جدید حساب خود را وارد کن.</p>
     <form id="recoveryForm" class="auth-form"><label for="newPassword">گذرواژهٔ جدید</label><input id="newPassword" type="password" minlength="8" required autocomplete="new-password"><label for="newPasswordAgain">تکرار گذرواژه</label><input id="newPasswordAgain" type="password" minlength="8" required autocomplete="new-password"><button class="btn btn-primary auth-submit" type="submit">ذخیرهٔ گذرواژه</button></form>
     <p class="auth-feedback" id="recoveryFeedback" role="status" aria-live="polite"></p>
+  </dialog>
+
+  <dialog class="auth-dialog request-dialog" id="requestDialog" aria-labelledby="requestTitle">
+    <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="بستن">×</button></form>
+    <div class="dialog-brand"><img src="assets/mazesta-mark.svg" alt=""><span>MAZESTA ASTRAL</span></div>
+    <h2 id="requestTitle">درخواست خرید پلن</h2>
+    <p class="dialog-intro" id="requestProductName">پلن انتخاب‌شده</p>
+    <form id="requestForm" class="auth-form">
+      <label for="requestPurchaseType">نوع درخواست</label>
+      <select id="requestPurchaseType" required>
+        <option value="one_time">خرید یک‌باره</option>
+        <option value="subscription">اشتراک دوره‌ای</option>
+      </select>
+      <div id="requestIntervalWrap">
+        <label for="requestBillingInterval">دورهٔ اشتراک</label>
+        <select id="requestBillingInterval">
+          <option value="month">ماهانه</option>
+          <option value="year">سالانه</option>
+        </select>
+      </div>
+      <label for="requestNote">توضیحات (اختیاری)</label>
+      <textarea id="requestNote" rows="3" maxlength="1200" placeholder="نیاز یا پرسشت را بنویس…"></textarea>
+      <button class="btn btn-primary auth-submit" id="requestSubmit" type="submit">ارسال درخواست</button>
+    </form>
+    <p class="auth-feedback" id="requestFeedback" role="status" aria-live="polite"></p>
+    <p class="privacy-hint">این فرم پرداخت انجام نمی‌دهد و اطلاعات کارت بانکی نمی‌خواهد. درخواست فقط پس از بررسی مدیریت پاسخ داده می‌شود.</p>
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
