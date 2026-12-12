@@ -1,0 +1,12 @@
+# وضعیت انتشار MAZESTA
+
+- محل انتشار: `site-cs2/mazesta/`
+- صفحه اصلی مخزن دست‌نخورده باقی می‌ماند.
+- Supabase project: MAZESTA (eu-central-1)
+- ورود/ثبت‌نام: کد فرانت‌اند متصل به Supabase Auth.
+- ماندگاری نشست: persistSession + localStorage.
+- کاتالوگ: public.store_products.
+- سفارش‌ها: public.store_orders با RLS.
+- پرداخت: عمداً غیرفعال؛ بدون درگاه و بدون دریافت وجه.
+
+پس از انتشار، نشانی همین صفحه را در Supabase → Authentication → URL Configuration → Redirect URLs اضافه کن.
