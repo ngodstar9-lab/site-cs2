@@ -17,6 +17,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
 const $ = (selector) => document.querySelector(selector);
 const authDialog = $('#authDialog');
 const recoveryDialog = $('#recoveryDialog');
+const requestDialog = $('#requestDialog');
 let authMode = 'signin';
 let currentSession = null;
 let selectedProductForRequest = null;
