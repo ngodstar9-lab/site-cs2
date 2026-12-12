@@ -75,15 +75,7 @@ for (const file of pages) {
   console.log("✓ " + file + ": " + ids.length + " ids, " + inlineScripts.length + " inline scripts");
 }
 
-const manifest = JSON.parse(readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
-assert.equal(manifest.lang, "fa");
-assert.equal(manifest.dir, "rtl");
-assert.equal(manifest.start_url, "./");
-assert.ok(Array.isArray(manifest.icons) && manifest.icons.length > 0);
-for (const icon of manifest.icons) {
-  const target = localPath(icon.src);
-  assert.ok(target && existsSync(target), "PWA icon does not exist: " + icon.src);
-}
+assert.equal(existsSync(path.join(root, "manifest.webmanifest")), false, "The public Quran site must not expose a PWA manifest.");
 
 const indexHtml = readFileSync(path.join(root, "index.html"), "utf8");
 // Browser-installable PWA UI is intentionally disabled on the public website.
@@ -105,7 +97,7 @@ assert.equal(offline.source.persian.version, "1.1.3");
 assert.ok(offline.source.arabic.license.includes("CC BY 3.0"));
 assert.match(indexHtml, /quran_user_backups/);
 assert.ok(indexHtml.includes("quran-offline.fa.json"));
-assert.match(sw, /\.\/manifest\.webmanifest/);
+assert.doesNotMatch(sw, /manifest\.webmanifest/);
 
 for (const file of ["index.html", "admin.html"]) {
   const html = readFileSync(path.join(root, file), "utf8");
