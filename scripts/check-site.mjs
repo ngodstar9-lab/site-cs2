@@ -86,9 +86,12 @@ for (const icon of manifest.icons) {
 }
 
 const indexHtml = readFileSync(path.join(root, "index.html"), "utf8");
-assert.match(indexHtml, /rel=["']manifest["'][^>]*href=["']\.\/manifest\.webmanifest["']/i);
-assert.match(indexHtml, /beforeinstallprompt/);
-assert.match(indexHtml, /id=["']installAppBtn["']/);
+// Browser-installable PWA UI is intentionally disabled on the public website.
+assert.doesNotMatch(indexHtml, /rel=["']manifest["']/i, "No web-app manifest should be linked from the public Quran website.");
+assert.doesNotMatch(indexHtml, /beforeinstallprompt|installAppBtn|installHelp/i, "The browser app-install prompt must remain removed.");
+assert.match(indexHtml, /getRegistrations/);
+assert.match(indexHtml, /unregister\(\)/);
+assert.match(indexHtml, /Noor Quran old web-app cleanup/);
 
 const sw = readFileSync(path.join(root, "sw.js"), "utf8");
 new vm.Script(sw, { filename: "sw.js" });
