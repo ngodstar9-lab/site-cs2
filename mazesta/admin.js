@@ -106,7 +106,41 @@ async function handleLogin(event) {
     if (!ok) return;
     setNotice(notice, 'ورود مدیر موفق بود.', 'success');
   } catch (error) {
-    setNotice(notice, error.message || 'ورود انجام نشد.', 'error');
+    if (error?.code === 'invalid_credentials') {
+      setNotice(notice, 'ایمیل یا گذرواژه درست نیست. دکمهٔ «فراموشی گذرواژه» را بزن و رمز تازه تعیین کن.', 'error');
+    } else if (error?.code === 'email_not_confirmed') {
+      setNotice(notice, 'ایمیل حسابت هنوز تأیید نشده است. ابتدا لینک تأیید ایمیل را باز کن.', 'error');
+    } else {
+      setNotice(notice, error.message || 'ورود انجام نشد.', 'error');
+    }
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function handlePasswordReset() {
+  const email = $('#adminEmail').value.trim().toLowerCase();
+  const button = $('#adminForgotPassword');
+  const notice = $('#adminLoginNotice');
+  if (!email) {
+    setNotice(notice, 'ابتدا ایمیلی را وارد کن که با آن حساب MAZESTA را ساخته‌ای.', 'error');
+    $('#adminEmail').focus();
+    return;
+  }
+  button.disabled = true;
+  setNotice(notice, 'در حال ارسال لینک بازیابی…');
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: 'https://ngodstar9-lab.github.io/site-cs2/mazesta/'
+    });
+    if (error) throw error;
+    setNotice(notice, 'درخواست بازیابی ارسال شد. صندوق ورودی و پوشهٔ Spam را بررسی کن؛ لینک به صفحهٔ MAZESTA برمی‌گردد تا رمز جدید بسازی.', 'success');
+  } catch (error) {
+    if (error?.code === 'over_email_send_rate_limit') {
+      setNotice(notice, 'ارسال ایمیل موقتاً محدود شده است. ایمیل قبلی را بررسی کن و درخواست تازه را پشت‌سرهم نفرست.', 'error');
+    } else {
+      setNotice(notice, error.message || 'ارسال لینک بازیابی ناموفق بود.', 'error');
+    }
   } finally {
     button.disabled = false;
   }
@@ -286,6 +320,7 @@ async function saveRequest(id, statusControl, responseControl, quoteControl, but
 
 async function init() {
   $('#adminLoginForm').addEventListener('submit', handleLogin);
+  $('#adminForgotPassword').addEventListener('click', handlePasswordReset);
   $('#adminSignOut').addEventListener('click', signOut);
   $('#deniedSignOut').addEventListener('click', signOut);
   $('#refreshRequests').addEventListener('click', loadRequests);
