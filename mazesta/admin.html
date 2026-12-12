@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111329">
+  <meta name="description" content="پنل مدیریت درخواست‌های MAZESTA ASTRAL">
+  <title>مدیریت درخواست‌ها | MAZESTA ASTRAL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="assets/mazesta-mark.svg" type="image/svg+xml">
+  <style>
+    .admin-wrap{width:min(1120px,calc(100% - 36px));margin:42px auto 80px}
+    .admin-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:24px}
+    .admin-heading h1{margin:5px 0;font-size:clamp(25px,4vw,36px)}
+    .admin-heading p{margin:0;color:var(--muted);font-size:12px}
+    .admin-panel{padding:24px;border:1px solid var(--line);border-radius:20px;background:rgba(26,32,66,.78);box-shadow:var(--shadow)}
+    .admin-login{max-width:460px;margin:9vh auto}
+    .admin-form{display:grid;gap:10px}
+    .admin-form label{color:#c6cbed;font-size:11px}
+    .admin-form input,.admin-form select,.admin-form textarea,.admin-filter{width:100%;min-height:43px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#111633;color:var(--text);font:inherit;font-size:12px}
+    .admin-form textarea{min-height:85px;resize:vertical}
+    .admin-notice{min-height:22px;margin-top:12px;color:var(--accent);font-size:11px;overflow-wrap:anywhere}
+    .admin-notice.error{color:#ff9caa}
+    .admin-notice.success{color:var(--success)}
+    .admin-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .admin-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:20px 0}
+    .admin-stat{padding:16px;border:1px solid var(--line);border-radius:14px;background:rgba(18,23,52,.65)}
+    .admin-stat span{display:block;color:var(--muted);font-size:10px}
+    .admin-stat strong{display:block;margin-top:5px;font-size:22px;color:var(--accent)}
+    .admin-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0}
+    .admin-toolbar label{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:11px;min-width:min(100%,300px)}
+    .admin-filter{max-width:210px}
+    .request-stack{display:grid;gap:14px}
+    .request-card{padding:18px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(145deg,rgba(32,39,80,.72),rgba(22,27,57,.83))}
+    .request-card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+    .request-card h3{margin:0;font-size:15px}
+    .request-card-meta{margin-top:5px;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+    .request-card-note{margin:13px 0;padding:11px;border-radius:10px;background:rgba(8,12,32,.42);color:#e4e7ff;font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}
+    .request-edit-grid{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:12px;margin-top:13px}
+    .request-edit-grid .field{display:grid;gap:6px;min-width:0}
+    .request-edit-grid label{color:var(--muted);font-size:10px}
+    .request-edit-grid input,.request-edit-grid select,.request-edit-grid textarea{width:100%;min-height:42px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#111633;color:var(--text);font:inherit;font-size:11px}
+    .request-edit-grid textarea{min-height:72px;resize:vertical}
+    .request-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
+    .empty-state{padding:35px 20px;text-align:center;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:12px}
+    .legal-admin-note{margin-top:18px;padding:12px 14px;border:1px solid rgba(247,213,138,.2);border-radius:12px;background:rgba(247,213,138,.06);color:#d9c99d;font-size:10px}
+    @media(max-width:760px){.admin-stats{grid-template-columns:repeat(2,1fr)}.request-edit-grid{grid-template-columns:1fr}.admin-heading{align-items:flex-start;flex-direction:column}.request-footer{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html" aria-label="بازگشت به MAZESTA">
+      <img src="assets/mazesta-mark.svg" alt="" class="brand-mark">
+      <span class="brand-copy"><strong>MAZESTA</strong><small>ASTRAL</small></span>
+    </a>
+    <div class="admin-actions">
+      <a class="btn btn-ghost btn-small" href="index.html">بازگشت به سایت</a>
+      <button class="btn btn-primary btn-small hidden" id="adminSignOut" type="button">خروج</button>
+    </div>
+  </header>
+
+  <main class="admin-wrap">
+    <section class="admin-panel admin-login" id="adminLoginPanel">
+      <div class="eyebrow">PRIVATE ADMIN AREA</div>
+      <h1>ورود مدیر MAZESTA</h1>
+      <p class="request-card-meta">با حساب مدیریتی خودت وارد شو. دسترسی با نقش ثبت‌شده در Supabase بررسی می‌شود.</p>
+      <form class="admin-form" id="adminLoginForm">
+        <label for="adminEmail">ایمیل مدیر</label>
+        <input id="adminEmail" type="email" autocomplete="username" required>
+        <label for="adminPassword">گذرواژه</label>
+        <input id="adminPassword" type="password" autocomplete="current-password" required>
+        <button class="btn btn-primary" id="adminLoginButton" type="submit">ورود به پنل</button>
+      </form>
+      <p class="admin-notice" id="adminLoginNotice" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="adminDeniedPanel" class="admin-panel hidden">
+      <div class="eyebrow">ACCESS RESTRICTED</div>
+      <h1>دسترسی مدیر تأیید نشد</h1>
+      <p class="request-card-meta" id="adminDeniedMessage">این حساب نقش مدیریت MAZESTA را ندارد.</p>
+      <button class="btn btn-ghost" id="deniedSignOut" type="button">خروج از حساب</button>
+    </section>
+
+    <section id="adminDashboard" class="hidden">
+      <div class="admin-heading">
+        <div>
+          <div class="eyebrow">REQUEST MANAGEMENT</div>
+          <h1>درخواست‌های خرید</h1>
+          <p id="adminWelcome">مدیریت درخواست‌ها، پاسخ‌ها و پیشنهادهای قیمت.</p>
+        </div>
+        <button class="btn btn-ghost btn-small" id="refreshRequests" type="button">تازه‌سازی فهرست</button>
+      </div>
+
+      <div class="admin-stats">
+        <div class="admin-stat"><span>همهٔ درخواست‌ها</span><strong id="statTotal">۰</strong></div>
+        <div class="admin-stat"><span>جدید</span><strong id="statNew">۰</strong></div>
+        <div class="admin-stat"><span>در حال بررسی</span><strong id="statReviewing">۰</strong></div>
+        <div class="admin-stat"><span>پذیرفته‌شده توسط مشتری</span><strong id="statAccepted">۰</strong></div>
+      </div>
+
+      <div class="admin-panel">
+        <div class="admin-toolbar">
+          <strong>صندوق درخواست‌ها</strong>
+          <label for="statusFilter">فیلتر وضعیت
+            <select class="admin-filter" id="statusFilter">
+              <option value="all">همه</option>
+              <option value="new">در انتظار بررسی</option>
+              <option value="reviewing">در حال بررسی</option>
+              <option value="offer_sent">پیشنهاد ارسال‌شده</option>
+              <option value="accepted_by_customer">پذیرفته‌شده توسط مشتری</option>
+              <option value="rejected">ردشده</option>
+              <option value="completed">تکمیل‌شده</option>
+            </select>
+          </label>
+        </div>
+        <div class="request-stack" id="requestsList">
+          <div class="empty-state">در حال دریافت درخواست‌ها…</div>
+        </div>
+        <p class="admin-notice" id="adminDashboardNotice" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="legal-admin-note">
+        این پنل فقط برای مدیریت استعلام‌ها و پیشنهادهاست؛ هیچ وجهی دریافت نمی‌کند و اطلاعات کارت بانکی ذخیره نمی‌کند. ثبت درخواست یا پذیرش پیشنهاد به‌تنهایی پرداخت یا تکمیل معامله نیست.
+      </div>
+    </section>
+  </main>
+  <script type="module" src="admin.js"></script>
+</body>
+</html>
