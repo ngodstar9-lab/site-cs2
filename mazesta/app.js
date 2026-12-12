@@ -19,6 +19,8 @@ const authDialog = $('#authDialog');
 const recoveryDialog = $('#recoveryDialog');
 let authMode = 'signin';
 let currentSession = null;
+let selectedProductForRequest = null;
+let productCatalog = new Map();
 let toastTimer;
 
 function showToast(message) {
@@ -107,7 +109,7 @@ function setAuthMode(mode) {
 }
 
 function formatPrice(product) {
-  if (product.price_minor === null || product.price_minor === undefined) return 'به‌زودی';
+  if (product.price_minor === null || product.price_minor === undefined) return 'قیمت پس از بررسی درخواست اعلام می‌شود';
   try {
     return new Intl.NumberFormat('fa-IR', { style: 'currency', currency: product.currency || 'EUR', maximumFractionDigits: 2 }).format(Number(product.price_minor) / 100);
   } catch {
@@ -147,11 +149,10 @@ function renderProducts(products) {
       list.append(li);
     });
     const button = document.createElement('button');
-    button.className = 'btn btn-disabled';
+    button.className = 'btn btn-primary request-purchase';
     button.type = 'button';
-    button.disabled = true;
-    button.textContent = product.checkout_enabled ? 'در انتظار اتصال درگاه' : 'خرید هنوز فعال نیست';
-    button.addEventListener('click', () => showToast('خرید فعلاً غیرفعال است؛ هیچ پرداختی انجام نمی‌شود.'));
+    button.textContent = 'درخواست خرید';
+    button.addEventListener('click', () => openPurchaseRequest(product));
     card.append(heading, name, description, price, list, button);
     grid.append(card);
   });
@@ -168,6 +169,7 @@ async function loadProducts() {
     console.error('Product catalog error:', error.message);
     return;
   }
+  productCatalog = new Map((data || []).map((product) => [product.code, product]));
   renderProducts(data || []);
 }
 
@@ -182,9 +184,158 @@ function renderSignedOut() {
   $('#accountMessage').textContent = 'برای ساخت حساب، از ایمیل معتبر خودت استفاده کن.';
 }
 
+function requestStatusLabel(status) {
+  return ({
+    new: 'در انتظار بررسی',
+    reviewing: 'در حال بررسی',
+    offer_sent: 'پیشنهاد ارسال شد',
+    accepted_by_customer: 'پیشنهاد پذیرفته شد',
+    rejected: 'رد شده',
+    completed: 'تکمیل شد',
+    cancelled: 'لغو شده'
+  })[status] || status;
+}
+
+function requestTypeLabel(row) {
+  if (row.purchase_type === 'one_time') return 'خرید یک‌باره';
+  return row.billing_interval === 'year' ? 'اشتراک سالانه' : 'اشتراک ماهانه';
+}
+
+function renderUserPurchaseRequests(requests) {
+  const panel = $('#userRequestsPanel');
+  const list = $('#userRequestsList');
+  if (!panel || !list) return;
+  list.replaceChildren();
+  if (!Array.isArray(requests) || requests.length === 0) {
+    panel.classList.add('hidden');
+    return;
+  }
+  panel.classList.remove('hidden');
+  requests.forEach((item) => {
+    const card = document.createElement('article');
+    card.className = 'user-request-card';
+    const header = document.createElement('div');
+    header.className = 'user-request-head';
+    const title = document.createElement('strong');
+    const product = productCatalog.get(item.product_code);
+    title.textContent = product?.name_fa || item.product_code.toUpperCase();
+    const status = document.createElement('span');
+    status.className = 'request-status';
+    status.textContent = requestStatusLabel(item.status);
+    header.append(title, status);
+    const meta = document.createElement('p');
+    meta.className = 'user-request-meta';
+    meta.textContent = `${requestTypeLabel(item)} · ${new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' }).format(new Date(item.created_at))}`;
+    card.append(header, meta);
+    if (item.customer_note) {
+      const note = document.createElement('p');
+      note.className = 'user-request-note';
+      note.textContent = `توضیح تو: ${item.customer_note}`;
+      card.append(note);
+    }
+    if (item.quoted_amount_toman !== null && item.quoted_amount_toman !== undefined) {
+      const quote = document.createElement('p');
+      quote.className = 'user-request-quote';
+      quote.textContent = `مبلغ پیشنهادی: ${new Intl.NumberFormat('fa-IR').format(Number(item.quoted_amount_toman))} تومان`;
+      card.append(quote);
+    }
+    if (item.admin_response) {
+      const response = document.createElement('p');
+      response.className = 'user-request-response';
+      response.textContent = `پاسخ مدیریت: ${item.admin_response}`;
+      card.append(response);
+    }
+    if (item.status === 'offer_sent') {
+      const accept = document.createElement('button');
+      accept.type = 'button';
+      accept.className = 'btn btn-primary btn-small';
+      accept.textContent = 'پذیرفتن پیشنهاد';
+      accept.addEventListener('click', () => acceptPurchaseOffer(item.id, accept));
+      card.append(accept);
+    }
+    if (item.status === 'accepted_by_customer') {
+      const note = document.createElement('small');
+      note.className = 'user-request-meta';
+      note.textContent = 'پذیرش پیشنهاد، پرداخت یا تکمیل خرید محسوب نمی‌شود.';
+      card.append(note);
+    }
+    list.append(card);
+  });
+}
+
+async function acceptPurchaseOffer(id, button) {
+  if (!currentSession?.user) return openAuth('signin');
+  button.disabled = true;
+  const { error } = await supabase
+    .from('purchase_requests')
+    .update({ status: 'accepted_by_customer' })
+    .eq('id', id);
+  button.disabled = false;
+  if (error) return showToast(`پذیرش پیشنهاد انجام نشد: ${error.message}`);
+  showToast('پیشنهاد ثبت شد؛ مدیریت از پذیرش تو باخبر می‌شود.');
+  await loadAccountData(currentSession);
+}
+
+async function openPurchaseRequest(product) {
+  if (!currentSession?.user) {
+    showToast('برای ثبت درخواست، اول وارد حسابت شو.');
+    return openAuth('signin');
+  }
+  selectedProductForRequest = product;
+  $('#requestProductName').textContent = product.name_fa || product.code;
+  const type = $('#requestPurchaseType');
+  const interval = $('#requestBillingInterval');
+  type.value = product.billing_interval === 'one_time' ? 'one_time' : 'subscription';
+  interval.value = product.billing_interval === 'year' ? 'year' : 'month';
+  $('#requestIntervalWrap').classList.toggle('hidden', type.value === 'one_time');
+  $('#requestNote').value = '';
+  $('#requestFeedback').textContent = '';
+  if (!requestDialog.open) requestDialog.showModal();
+}
+
+async function handlePurchaseRequestSubmit(event) {
+  event.preventDefault();
+  if (!currentSession?.user || !selectedProductForRequest) {
+    showToast('برای ثبت درخواست ابتدا وارد حساب شو و دوباره پلن را انتخاب کن.');
+    requestDialog.close();
+    return openAuth('signin');
+  }
+  const submit = $('#requestSubmit');
+  const feedback = $('#requestFeedback');
+  const purchaseType = $('#requestPurchaseType').value;
+  const billingInterval = purchaseType === 'one_time' ? 'one_time' : $('#requestBillingInterval').value;
+  const customerNote = $('#requestNote').value.trim();
+  submit.disabled = true;
+  feedback.textContent = 'در حال ثبت درخواست…';
+  feedback.style.color = 'var(--accent)';
+  try {
+    const { error } = await supabase.from('purchase_requests').insert({
+      product_code: selectedProductForRequest.code,
+      purchase_type: purchaseType,
+      billing_interval: billingInterval,
+      customer_note: customerNote
+    });
+    if (error) throw error;
+    feedback.textContent = 'درخواستت ثبت شد. پاسخ مدیریت در بخش حساب کاربری نمایش داده می‌شود.';
+    feedback.style.color = 'var(--success)';
+    showToast('درخواست خرید ثبت شد؛ هیچ پرداختی انجام نشده است.');
+    selectedProductForRequest = null;
+    await loadAccountData(currentSession);
+    window.setTimeout(() => requestDialog.close(), 1100);
+  } catch (error) {
+    feedback.textContent = `ثبت درخواست انجام نشد: ${error.message || 'خطای نامشخص'}`;
+    feedback.style.color = '#ff9caa';
+  } finally {
+    submit.disabled = false;
+  }
+}
+
 async function loadAccountData(session) {
   const user = session?.user;
-  if (!user) return renderSignedOut();
+  if (!user) {
+    $('#userRequestsPanel')?.classList.add('hidden');
+    return renderSignedOut();
+  }
   $('#sessionPill').classList.add('signed-in');
   $('#sessionPill').innerHTML = '<i></i> واردشده';
   $('#accountTitle').textContent = 'حساب تو فعال است';
@@ -195,25 +346,37 @@ async function loadAccountData(session) {
   $('#accountData').classList.remove('hidden');
   $('#accountMessage').textContent = 'نشست ورود در این مرورگر ذخیره شده است.';
 
-  const [subscriptionResult, ordersResult] = await Promise.all([
+  const [subscriptionResult, ordersResult, requestsResult, profileResult] = await Promise.all([
     supabase.from('subscriptions').select('plan_code,status,starts_at,expires_at,revoked_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-    supabase.from('store_orders').select('id,status,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5)
+    supabase.from('store_orders').select('id,status,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5),
+    supabase.from('purchase_requests').select('id,product_code,purchase_type,billing_interval,customer_note,status,admin_response,quoted_amount_toman,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(10),
+    supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
   ]);
   if (subscriptionResult.error) {
     $('#subscriptionValue').textContent = 'نامشخص';
     console.warn('Subscription lookup:', subscriptionResult.error.message);
   } else {
     const sub = subscriptionResult.data;
-    const active = sub && sub.status === 'active' && !sub.revoked_at && Date.parse(sub.expires_at) > Date.now();
+    const active = sub && sub.status === 'active' && !sub.revoked_at && (!sub.expires_at || Date.parse(sub.expires_at) > Date.now());
     $('#subscriptionValue').textContent = active ? 'فعال' : sub ? 'غیرفعال / منقضی' : 'بدون اشتراک';
     $('#planValue').textContent = sub?.plan_code ? String(sub.plan_code).toUpperCase() : '—';
   }
-  if (ordersResult.error) {
+  if (ordersResult.error || requestsResult.error) {
     $('#ordersValue').textContent = 'نامشخص';
-    console.warn('Orders lookup:', ordersResult.error.message);
+    console.warn('Request lookup:', requestsResult.error?.message || ordersResult.error?.message);
   } else {
-    $('#ordersValue').textContent = new Intl.NumberFormat('fa-IR').format((ordersResult.data || []).length);
+    const total = (ordersResult.data || []).length + (requestsResult.data || []).length;
+    $('#ordersValue').textContent = new Intl.NumberFormat('fa-IR').format(total);
+    renderUserPurchaseRequests(requestsResult.data || []);
   }
+  if (!profileResult.error && profileResult.data?.role === 'admin') {
+    const adminLink = document.createElement('a');
+    adminLink.className = 'btn btn-primary btn-small';
+    adminLink.href = 'admin.html';
+    adminLink.textContent = 'پنل مدیریت';
+    $('#accountActions').prepend(adminLink);
+  }
+  if (profileResult.error) console.warn('Admin role lookup:', profileResult.error.message);
 }
 
 async function signOut() {
@@ -299,6 +462,8 @@ function wireUi() {
   $('#openAuthAccount').addEventListener('click', () => openAuth('signin'));
   $('#authForm').addEventListener('submit', handleAuthSubmit);
   $('#recoveryForm').addEventListener('submit', handlePasswordRecovery);
+  $('#requestForm').addEventListener('submit', handlePurchaseRequestSubmit);
+  $('#requestPurchaseType').addEventListener('change', () => $('#requestIntervalWrap').classList.toggle('hidden', $('#requestPurchaseType').value === 'one_time'));
   document.querySelectorAll('.auth-tab').forEach((tab) => tab.addEventListener('click', () => setAuthMode(tab.dataset.mode)));
   $('#menuToggle').addEventListener('click', () => {
     const nav = $('#mainNav');
