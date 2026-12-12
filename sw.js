@@ -8,7 +8,6 @@ const CORE_FILES = [
   "./",
   "./index.html",
   "./quran-offline.fa.json",
-  "./manifest.webmanifest",
   "./app-icon-192.png",
   "./admin.html",
   "./app-icon.svg",
@@ -119,7 +118,7 @@ self.addEventListener("fetch", event => {
     return;
   }
 
-  const isAppAsset = ["app-icon.svg", "app-icon-192.png", "favicon.png", "offline.html", "manifest.webmanifest", "quran-offline.fa.json"].some(name => url.pathname.endsWith("/" + name));
+  const isAppAsset = ["app-icon.svg", "app-icon-192.png", "favicon.png", "offline.html", "quran-offline.fa.json"].some(name => url.pathname.endsWith("/" + name));
   if (!isAppAsset) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
