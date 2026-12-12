@@ -35,11 +35,34 @@ function setAuthFeedback(message, isError = false) {
   el.style.color = isError ? '#ff9caa' : 'var(--accent)';
 }
 
+// Always return Auth confirmation and recovery links to the published MAZESTA page.
+// This prevents localhost development URLs from leaking into production email links.
+const PRODUCTION_REDIRECT_URL = 'https://ngodstar9-lab.github.io/site-cs2/mazesta/';
+
 function pageRedirectUrl() {
-  const url = new URL(window.location.href);
-  url.hash = '';
-  url.search = '';
-  return url.toString();
+  return PRODUCTION_REDIRECT_URL;
+}
+
+function friendlyAuthError(error) {
+  const code = error?.code || '';
+  const message = error?.message || '';
+
+  if (code === 'invalid_credentials') {
+    return 'ایمیل یا گذرواژه درست نیست. اگر حساب را قبلاً ساخته‌ای، از تب «بازیابی رمز» برای تعیین گذرواژهٔ تازه استفاده کن.';
+  }
+  if (code === 'email_not_confirmed') {
+    return 'ایمیل حساب هنوز تأیید نشده است. صندوق ورودی و پوشهٔ Spam را بررسی کن و لینک تأیید را باز کن.';
+  }
+  if (code === 'over_email_send_rate_limit' || message.includes('For security purposes')) {
+    return 'ارسال ایمیل در بازهٔ کوتاه محدود شده است. ایمیل قبلی را بررسی کن و درخواست تازه را پشت‌سرهم نفرست.';
+  }
+  if (code === 'user_already_exists' || code === 'email_exists') {
+    return 'با این ایمیل حساب وجود دارد. از بخش ورود یا بازیابی گذرواژه استفاده کن.';
+  }
+  if (code === 'weak_password') {
+    return 'گذرواژه انتخابی ضعیف است؛ یک گذرواژهٔ قوی‌تر وارد کن.';
+  }
+  return message || 'خطای نامشخص رخ داد. دوباره تلاش کن.';
 }
 
 function openAuth(mode = 'signin') {
@@ -234,7 +257,7 @@ async function handleAuthSubmit(event) {
       window.setTimeout(() => authDialog.close(), 550);
     }
   } catch (error) {
-    setAuthFeedback(error.message || 'خطای نامشخص رخ داد.', true);
+    setAuthFeedback(friendlyAuthError(error), true);
   } finally {
     submit.disabled = false;
     submit.textContent = authMode === 'signup' ? 'ساخت حساب' : authMode === 'reset' ? 'ارسال لینک بازیابی' : 'ورود به حساب';
@@ -246,20 +269,27 @@ async function handlePasswordRecovery(event) {
   const first = $('#newPassword').value;
   const second = $('#newPasswordAgain').value;
   const feedback = $('#recoveryFeedback');
+  const submit = event.currentTarget.querySelector('button[type="submit"]');
+
   if (first.length < 8 || first !== second) {
     feedback.textContent = first !== second ? 'گذرواژه‌ها یکسان نیستند.' : 'گذرواژه باید حداقل ۸ نویسه داشته باشد.';
     feedback.style.color = '#ff9caa';
     return;
   }
-  const { error } = await supabase.auth.updateUser({ password: first });
-  if (error) {
-    feedback.textContent = error.message;
+
+  submit.disabled = true;
+  try {
+    const { error } = await supabase.auth.updateUser({ password: first });
+    if (error) throw error;
+    feedback.textContent = 'گذرواژه تغییر کرد. حالا می‌توانی وارد حساب شوی.';
+    feedback.style.color = 'var(--success)';
+    window.setTimeout(() => recoveryDialog.close(), 1000);
+  } catch (error) {
+    feedback.textContent = friendlyAuthError(error);
     feedback.style.color = '#ff9caa';
-    return;
+  } finally {
+    submit.disabled = false;
   }
-  feedback.textContent = 'گذرواژه تغییر کرد. حالا می‌توانی وارد حساب شوی.';
-  feedback.style.color = 'var(--success)';
-  window.setTimeout(() => recoveryDialog.close(), 1000);
 }
 
 function wireUi() {
