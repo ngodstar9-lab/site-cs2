@@ -22,6 +22,11 @@ jobs:
           node-version: 20
       - name: Validate HTML references, accessibility basics, and JavaScript syntax
         run: node scripts/check-site.mjs
+      - name: Validate MAZESTA request and admin modules
+        run: |
+          node --check mazesta/app.js
+          node --check mazesta/admin.js
+          test -s mazesta/admin.html
 
   axe-accessibility:
     runs-on: ubuntu-latest
