@@ -910,9 +910,8 @@ if ("serviceWorker" in navigator) {
   } catch (error) {
    console.warn("Noor Quran old web-app cleanup:", error);
   }
- }
-
-);
+ });
+}
 
 // یادداشت‌های شخصی آیات، ذخیره محلی و مستقل از حساب کاربری
 function getAyahNotes(){try{const x=JSON.parse(localStorage.getItem("noor-quran-ayah-notes")||"[]");return Array.isArray(x)?x:[]}catch{return []}}
