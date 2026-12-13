@@ -208,7 +208,10 @@ try {
       return json({ id: user.id, email: user.email, display_name: "Test Admin", role: "admin", created_at: "2026-01-01T00:00:00.000Z" });
     }
     if (url.pathname.endsWith("/rest/v1/purchase_requests")) {
-      if (request.method() === "PATCH") return route.fulfill({ status: 204, headers: corsHeaders, body: "" });
+      if (request.method() === "PATCH") {
+        if (body.status) testRequestStatus = body.status;
+        return route.fulfill({ status: 204, headers: corsHeaders, body: "" });
+      }
       return json([{
         id: "44444444-4444-4444-8444-444444444444",
         user_id: user.id,
