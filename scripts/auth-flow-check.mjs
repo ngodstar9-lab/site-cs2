@@ -396,11 +396,12 @@ try {
   assert.ok(apiCalls.some(call => call.method === "PATCH" && call.path.endsWith("/rest/v1/purchase_requests") && call.body.status === "accepted_by_customer"));
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator("#accountContent").waitFor({ state: "visible" });
-  assert.equal(await page.locator("#accountEmail").textContent(), "admin-updated@example.test");
+  // Supabase keeps the previous email active until the new address confirms the change.
+  assert.equal(await page.locator("#accountEmail").textContent(), "existing@example.test");
   const secondTab = await page.context().newPage();
   await secondTab.goto("http://127.0.0.1:4174/mazesta/account.html", { waitUntil: "domcontentloaded" });
   await secondTab.locator("#accountContent").waitFor({ state: "visible" });
-  assert.equal(await secondTab.locator("#accountEmail").textContent(), "admin-updated@example.test");
+  assert.equal(await secondTab.locator("#accountEmail").textContent(), "existing@example.test");
   console.log("✓ customer account page shows owned data and keeps the login after reload and new tab");
 
   // Returning to the storefront must use the exact same persisted auth key.
