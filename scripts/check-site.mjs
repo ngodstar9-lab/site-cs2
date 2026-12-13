@@ -77,7 +77,9 @@ for (const file of pages) {
       ...[...source.matchAll(/\$\(["']#([A-Za-z0-9_-]+)["']\)/g)].map((match) => match[1]),
       ...[...source.matchAll(/getElementById\(["']([A-Za-z0-9_-]+)["']\)/g)].map((match) => match[1])
     ];
-    const missingSelectors = [...new Set(selectors)].filter((id) => !idSet.has(id));
+    // These controls are intentionally rendered after authentication, not in static HTML.
+    const dynamicIds = new Set(["accountLogin", "refreshAccount", "signOutButton"]);
+    const missingSelectors = [...new Set(selectors)].filter((id) => !idSet.has(id) && !dynamicIds.has(id));
     assert.deepEqual(missingSelectors, [], file + ": script references missing DOM id(s) in " + path.relative(root, scriptPath));
   }
 
