@@ -18,3 +18,9 @@
 .user-request-response{padding:9px 11px;border-radius:9px;background:rgba(99,102,241,.08);color:#d8dcff}
 .user-request-quote{color:#9fe8cf;font-weight:800}
 @media(max-width:680px){.request-panel-heading{align-items:flex-start;flex-direction:column}.user-request-head{align-items:flex-start;flex-direction:column}}
+
+/* Cloudflare Turnstile */
+.captcha-block{display:grid;justify-items:center;gap:4px;margin-top:8px}
+.turnstile-slot{min-height:0;max-width:100%;overflow:hidden}
+.turnstile-slot:not([hidden]){min-height:65px}
+.captcha-status{min-height:18px;margin:0;color:var(--muted);font-size:10px;text-align:center}
