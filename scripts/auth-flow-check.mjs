@@ -131,8 +131,25 @@ try {
     try { body = bodyText ? JSON.parse(bodyText) : {}; } catch {}
     apiCalls.push({ method: request.method(), path: url.pathname, url: url.href, body });
 
+    if (request.method() === "OPTIONS") {
+      return route.fulfill({
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+          "access-control-allow-headers": "apikey, authorization, content-type, x-client-info, accept-profile, content-profile, range",
+          "access-control-max-age": "86400"
+        },
+        body: ""
+      });
+    }
     const json = (payload, status = 200) => route.fulfill({
       status,
+      headers: {
+        "access-control-allow-origin": "*",
+        "access-control-allow-headers": "apikey, authorization, content-type, x-client-info",
+        "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+      },
       contentType: "application/json",
       body: JSON.stringify(payload)
     });
@@ -186,7 +203,7 @@ try {
   await page.locator("#authPasswordConfirm").fill("NotARealPassword-12345");
   await page.locator("#authSubmit").click();
   await page.locator("#authFeedback").filter({ hasText: "این ایمیل از قبل حساب دارد" }).waitFor();
-  assert.match(page.locator("#authFeedback").textContent ? await page.locator("#authFeedback").textContent() : "", /از قبل حساب دارد/);
+  assert.match(await page.locator("#authFeedback").textContent(), /از قبل حساب دارد/);
   const duplicateCall = apiCalls.find(call => call.path.endsWith("/auth/v1/signup"));
   assert.equal(duplicateCall?.body?.gotrue_meta_security?.captcha_token, "cloudflare-e2e-token");
   assert.match(duplicateCall?.url || "", /verify\.html/);
