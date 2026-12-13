@@ -5,7 +5,7 @@ const $ = (selector) => document.querySelector(selector);
 let currentAdmin = null;
 let productMap = new Map();
 let allRequests = [];
-let resetCooldownUntil = Number(sessionStorage.getItem('mazesta-admin-reset-cooldown') || 0);
+let resetCooldownUntil = Number(localStorage.getItem('mazesta-admin-reset-cooldown') || 0);
 let resetCooldownTicker = 0;
 const adminCaptcha = new TurnstileGate({
   container: $('#adminTurnstile'),
@@ -73,7 +73,7 @@ function updateResetCooldownButton() {
   if (!remaining) {
     button.disabled = false;
     button.textContent = 'فراموشی گذرواژه';
-    sessionStorage.removeItem('mazesta-admin-reset-cooldown');
+    localStorage.removeItem('mazesta-admin-reset-cooldown');
     if (resetCooldownTicker) window.clearInterval(resetCooldownTicker);
     resetCooldownTicker = 0;
     return;
@@ -84,7 +84,7 @@ function updateResetCooldownButton() {
 
 function startResetCooldown(durationMs) {
   resetCooldownUntil = Date.now() + durationMs;
-  sessionStorage.setItem('mazesta-admin-reset-cooldown', String(resetCooldownUntil));
+  localStorage.setItem('mazesta-admin-reset-cooldown', String(resetCooldownUntil));
   updateResetCooldownButton();
   if (resetCooldownTicker) window.clearInterval(resetCooldownTicker);
   resetCooldownTicker = window.setInterval(updateResetCooldownButton, 1000);
