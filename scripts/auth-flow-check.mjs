@@ -411,6 +411,22 @@ try {
   assert.equal(apiCalls.some(call => call.method === "PATCH" && call.path.endsWith("/rest/v1/purchase_requests") && call.body.admin_response), false);
   console.log("✓ admin purchase request updates use the protected server function");
 
+  // Customer delivery buttons must visibly open a populated guide, not only write to clipboard.
+  await firstRequest.locator("button", { hasText: "نمایش راهنمای نصب برای مشتری" }).click();
+  await page.locator("#deliveryGuideDialog[open]").waitFor();
+  assert.equal(await page.locator("#deliveryGuideRecipient").textContent(), "existing@example.test");
+  assert.match(await page.locator("#deliveryGuideSubject").inputValue(), /نصب اولیه/);
+  assert.match(await page.locator("#deliveryGuideBody").inputValue(), /SETUP_MAZESTA_ASTRAL\.bat/);
+  assert.match(await page.locator("#deliveryGuideBody").inputValue(), /VERIFY_MAZESTA_1503\.bat/);
+  assert.match(await page.locator("#deliveryGuideBody").inputValue(), /MAZESTA_ASTRAL_15_0_3_WINDOWS_INSTALL_BUNDLE\.zip/);
+  assert.ok(apiCalls.some(call => call.path.endsWith("/rest/v1/subscriptions") && call.url.includes("user_id=eq." + user.id)));
+  await page.locator("#deliveryGuideClose").click();
+  await firstRequest.locator("button", { hasText: "نمایش راهنمای به‌روزرسانی" }).click();
+  await page.locator("#deliveryGuideDialog[open]").waitFor();
+  assert.match(await page.locator("#deliveryGuideBody").inputValue(), /UPDATE_ONLY\.bat/);
+  await page.locator("#deliveryGuideCloseBottom").click();
+  console.log("✓ request delivery buttons verify active subscription and display install/update email guides in a visible dialog");
+
   // Exercise subscription lookup, grant and suspension through the protected admin Edge Function.
   await page.locator("#subscriptionUserEmail").fill("subscription-user@example.test");
   await page.locator("#subscriptionUserSearchButton").click();
@@ -426,6 +442,14 @@ try {
   assert.equal(grantCall?.body?.plan_code, "team");
   assert.equal(grantCall?.body?.days, 45);
   assert.equal(grantCall?.body?.admin_note, "E2E subscription integration");
+
+  const subscriptionRow = page.locator("#subscriptionsList .subscription-row").filter({ hasText: "subscription-user@example.test" });
+  await subscriptionRow.locator("button", { hasText: "نمایش راهنمای نصب اولیه" }).click();
+  await page.locator("#deliveryGuideDialog[open]").waitFor();
+  assert.equal(await page.locator("#deliveryGuideRecipient").textContent(), "subscription-user@example.test");
+  assert.match(await page.locator("#deliveryGuidePlan").textContent(), /PRO/);
+  assert.match(await page.locator("#deliveryGuideBody").inputValue(), /اعتبار تا/);
+  await page.locator("#deliveryGuideClose").click();
   page.on("dialog", dialog => dialog.accept());
   await page.locator("#subscriptionsList .subscription-row").filter({ hasText: "subscription-user@example.test" }).locator("button", { hasText: "تعلیق دسترسی" }).click();
   await page.locator("#subscriptionAdminNotice").filter({ hasText: "عملیات تعلیق موقت" }).waitFor();
