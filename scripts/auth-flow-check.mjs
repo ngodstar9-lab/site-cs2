@@ -173,14 +173,12 @@ try {
       const recovery = body.type === "recovery";
       const verifiedUser = { ...user, email_confirmed_at: "2026-01-01T00:00:00.000Z" };
       return json({
-        user: verifiedUser,
-        session: recovery ? {
-          access_token: "mock-access-token",
-          token_type: "bearer",
-          expires_in: 3600,
-          refresh_token: "mock-refresh-token",
-          user: verifiedUser
-        } : null
+        access_token: "mock-access-token",
+        token_type: "bearer",
+        expires_in: 3600,
+        expires_at: Math.floor(Date.now() / 1000) + 3600,
+        refresh_token: "mock-refresh-token",
+        user: verifiedUser
       });
     }
     if (url.pathname.endsWith("/auth/v1/user") && request.method() === "PUT") {
