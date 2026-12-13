@@ -478,15 +478,19 @@ async function saveRequest(id, statusControl, responseControl, quoteControl, but
   }
 
   button.disabled = true;
-  const updateData = {
-    status,
-    admin_response: adminResponse,
-    quoted_amount_toman: quoteAmount,
-    responded_at: ['offer_sent', 'rejected', 'completed'].includes(status) ? new Date().toISOString() : null
-  };
   try {
-    const { error } = await supabase.from('purchase_requests').update(updateData).eq('id', id);
+    const { data, error } = await supabase.functions.invoke('admin-purchase-requests', {
+      body: {
+        action: 'update',
+        request_id: id,
+        status,
+        admin_response: adminResponse,
+        quoted_amount_toman: quoteAmount
+      }
+    });
     if (error) throw error;
+    if (data?.error) throw new Error(data.error);
+    if (!data?.ok) throw new Error('پاسخ معتبر از سرویس امن دریافت نشد.');
     setNotice($('#adminDashboardNotice'), 'درخواست با موفقیت به‌روزرسانی شد.', 'success');
     await loadRequests();
   } catch (error) {
