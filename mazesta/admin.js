@@ -5,6 +5,8 @@ const $ = (selector) => document.querySelector(selector);
 let currentAdmin = null;
 let productMap = new Map();
 let allRequests = [];
+let resetCooldownUntil = Number(sessionStorage.getItem('mazesta-admin-reset-cooldown') || 0);
+let resetCooldownTicker = 0;
 const adminCaptcha = new TurnstileGate({
   container: $('#adminTurnstile'),
   status: $('#adminCaptchaStatus')
@@ -58,6 +60,34 @@ function showDashboard(user) {
   $('#adminDashboard').classList.remove('hidden');
   $('#adminSignOut').classList.remove('hidden');
   $('#adminWelcome').textContent = user?.email ? `واردشده با ${user.email} · مدیریت امن درخواست‌ها` : 'مدیریت درخواست‌ها، پاسخ‌ها و پیشنهادهای قیمت.';
+  const emailLabel = $('#adminCurrentEmail');
+  if (emailLabel) emailLabel.textContent = user?.email || '—';
+  const displayName = $('#adminDisplayName');
+  if (displayName && !displayName.dataset.edited) displayName.value = user?.user_metadata?.display_name || '';
+}
+
+function updateResetCooldownButton() {
+  const button = $('#adminForgotPassword');
+  if (!button) return;
+  const remaining = Math.max(0, resetCooldownUntil - Date.now());
+  if (!remaining) {
+    button.disabled = false;
+    button.textContent = 'فراموشی گذرواژه';
+    sessionStorage.removeItem('mazesta-admin-reset-cooldown');
+    if (resetCooldownTicker) window.clearInterval(resetCooldownTicker);
+    resetCooldownTicker = 0;
+    return;
+  }
+  button.disabled = true;
+  button.textContent = `ارسال دوباره پس از ${Math.ceil(remaining / 1000)} ثانیه`;
+}
+
+function startResetCooldown(durationMs) {
+  resetCooldownUntil = Date.now() + durationMs;
+  sessionStorage.setItem('mazesta-admin-reset-cooldown', String(resetCooldownUntil));
+  updateResetCooldownButton();
+  if (resetCooldownTicker) window.clearInterval(resetCooldownTicker);
+  resetCooldownTicker = window.setInterval(updateResetCooldownButton, 1000);
 }
 
 async function verifyAdmin(session) {
@@ -119,35 +149,170 @@ async function handleLogin(event) {
 }
 
 async function handlePasswordReset() {
-  const email = $('#adminEmail').value.trim().toLowerCase();
+  const emailInput = $('#adminEmail');
+  const email = emailInput.value.trim().toLowerCase();
   const button = $('#adminForgotPassword');
   const notice = $('#adminLoginNotice');
-  if (!email) {
-    setNotice(notice, 'ابتدا ایمیلی را وارد کن که با آن حساب MAZESTA را ساخته‌ای.', 'error');
-    $('#adminEmail').focus();
+  if (button.disabled || Date.now() < resetCooldownUntil) {
+    updateResetCooldownButton();
     return;
   }
+  if (!email || !emailInput.checkValidity()) {
+    setNotice(notice, 'ابتدا ایمیل معتبر حساب مدیریتی را وارد کن؛ نیازی به واردکردن گذرواژه نیست.', 'error');
+    emailInput.focus();
+    return;
+  }
+
   button.disabled = true;
-  setNotice(notice, 'در حال ارسال لینک بازیابی…');
+  setNotice(notice, 'در حال ارسال درخواست بازیابی…');
+  let cooldownStarted = false;
   try {
     const captchaToken = adminCaptcha.getToken();
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: 'https://ngodstar9-lab.github.io/site-cs2/mazesta/verify.html',
+      redirectTo: MAZESTA_VERIFY_URL,
       ...(captchaToken ? { captchaToken } : {})
     });
     if (error) throw error;
-    setNotice(notice, 'درخواست بازیابی ثبت شد. ایمیل را باز کن؛ در صفحهٔ MAZESTA دکمهٔ «تأیید و ادامه» را بزن و گذرواژهٔ تازه را انتخاب کن.', 'success');
+
+    startResetCooldown(60 * 1000);
+    cooldownStarted = true;
+    setNotice(notice, 'درخواست بازیابی ارسال شد. ایمیل قبلی را باز کن؛ در صفحهٔ بازشده «تأیید و ادامه» را بزن و گذرواژهٔ تازه را انتخاب کن. ایمیل‌های تکراری پشت‌سرهم نفرست.', 'success');
   } catch (error) {
     if (error?.code === 'over_email_send_rate_limit') {
-      setNotice(notice, 'ارسال ایمیل موقتاً محدود شده است. ایمیل قبلی را بررسی کن و درخواست تازه را پشت‌سرهم نفرست.', 'error');
+      startResetCooldown(15 * 60 * 1000);
+      cooldownStarted = true;
+      setNotice(notice, 'Supabase ارسال ایمیل تازه را به‌دلیل درخواست‌های متعدد موقتاً محدود کرده است. ایمیل قبلی و پوشهٔ Spam را بررسی کن؛ درخواست تازه را پشت‌سرهم نفرست.', 'error');
+    } else if (error?.code === 'captcha_failed' || error?.code === 'captcha_required') {
+      setNotice(notice, 'بررسی ضدربات تأیید نشد. آزمون Cloudflare را کامل کن و دوباره تلاش کن.', 'error');
+    } else if (error?.code === 'redirect_url_not_allowed' || /redirect url/i.test(String(error?.message || ''))) {
+      setNotice(notice, 'آدرس verify.html در Supabase → Authentication → URL Configuration → Redirect URLs ثبت نشده است.', 'error');
     } else {
-      setNotice(notice, error.message || 'ارسال لینک بازیابی ناموفق بود.', 'error');
+      setNotice(notice, error.message || 'ارسال لینک بازیابی انجام نشد.', 'error');
     }
   } finally {
-    button.disabled = false;
+    if (!cooldownStarted) button.disabled = false;
     adminCaptcha.reset();
     adminCaptcha.mount().catch((error) => console.error('Admin Turnstile refresh failed:', error));
+    updateResetCooldownButton();
   }
+}
+
+async function handleAdminEmailUpdate(event) {
+  event.preventDefault();
+  const nextEmail = $('#adminNewEmail').value.trim().toLowerCase();
+  const button = $('#adminEmailUpdateButton');
+  const notice = $('#adminSettingsNotice');
+  if (!currentAdmin) return setNotice(notice, 'ابتدا با حساب مدیر وارد شو.', 'error');
+  if (!nextEmail || !$('#adminNewEmail').checkValidity()) return setNotice(notice, 'یک ایمیل معتبر وارد کن.', 'error');
+  if (nextEmail === String(currentAdmin.email || '').toLowerCase()) return setNotice(notice, 'این همان ایمیل فعلی حساب است.', 'error');
+
+  button.disabled = true;
+  setNotice(notice, 'در حال ثبت درخواست تغییر ایمیل…');
+  try {
+    const { error } = await supabase.auth.updateUser(
+      { email: nextEmail },
+      { emailRedirectTo: MAZESTA_VERIFY_URL }
+    );
+    if (error) throw error;
+    setNotice(notice, 'درخواست تغییر ایمیل ثبت شد. صندوق ایمیل جدید را بررسی و پیوند تأیید را باز کن؛ در صورت فعال بودن تأیید دو مرحله‌ای ایمیل، صندوق ایمیل فعلی را هم بررسی کن.', 'success');
+    $('#adminNewEmail').value = '';
+  } catch (error) {
+    setNotice(notice, error.message || 'تغییر ایمیل انجام نشد. شاید لازم باشد دوباره وارد شوی.', 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function handleAdminPasswordChange(event) {
+  event.preventDefault();
+  const first = $('#adminNewPassword').value;
+  const second = $('#adminNewPasswordAgain').value;
+  const button = $('#adminPasswordUpdateButton');
+  const notice = $('#adminSettingsNotice');
+  if (!currentAdmin) return setNotice(notice, 'ابتدا با حساب مدیر وارد شو.', 'error');
+  if (first.length < 12) return setNotice(notice, 'گذرواژه باید حداقل ۱۲ نویسه داشته باشد.', 'error');
+  if (first !== second) return setNotice(notice, 'تکرار گذرواژه با گذرواژهٔ تازه یکسان نیست.', 'error');
+
+  button.disabled = true;
+  setNotice(notice, 'در حال تغییر گذرواژه…');
+  try {
+    const { error } = await supabase.auth.updateUser({ password: first });
+    if (error) throw error;
+    setNotice(notice, 'گذرواژهٔ حساب مدیر با موفقیت تغییر کرد.', 'success');
+    $('#adminNewPassword').value = '';
+    $('#adminNewPasswordAgain').value = '';
+  } catch (error) {
+    const message = String(error?.message || '');
+    setNotice(notice, /recent|reauth|nonce/i.test(message)
+      ? 'برای امنیت، نشست ورودت قدیمی شده است. از حساب خارج شو، دوباره با گذرواژهٔ فعلی وارد شو و سپس گذرواژهٔ تازه را ثبت کن.'
+      : (message || 'تغییر گذرواژه انجام نشد.'), 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function handleAdminDisplayNameSave(event) {
+  event.preventDefault();
+  const name = $('#adminDisplayName').value.trim();
+  const button = $('#adminDisplayNameButton');
+  const notice = $('#adminSettingsNotice');
+  if (!currentAdmin) return setNotice(notice, 'ابتدا با حساب مدیر وارد شو.', 'error');
+  if (name.length > 80) return setNotice(notice, 'نام نمایشی نباید بیشتر از ۸۰ نویسه باشد.', 'error');
+
+  button.disabled = true;
+  try {
+    const { error } = await supabase.from('profiles')
+      .update({ display_name: name, updated_at: new Date().toISOString() })
+      .eq('id', currentAdmin.id);
+    if (error) throw error;
+    setNotice(notice, 'نام نمایشی ذخیره شد.', 'success');
+  } catch (error) {
+    setNotice(notice, error.message || 'ذخیرهٔ نام نمایشی انجام نشد.', 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function filteredRequests() {
+  const filter = $('#statusFilter').value;
+  const query = ($('#requestSearch')?.value || '').trim().toLocaleLowerCase('fa-IR');
+  return allRequests.filter((row) => {
+    if (filter !== 'all' && row.status !== filter) return false;
+    if (!query) return true;
+    const productName = productMap.get(row.product_code)?.name_fa || '';
+    const haystack = [
+      row.customer_email, row.product_code, productName,
+      row.customer_note, row.admin_response, row.id
+    ].join(' ').toLocaleLowerCase('fa-IR');
+    return haystack.includes(query);
+  });
+}
+
+function exportRequestsCsv() {
+  const rows = filteredRequests();
+  if (!rows.length) {
+    setNotice($('#adminDashboardNotice'), 'درخواستی برای خروجی با فیلتر فعلی پیدا نشد.', 'error');
+    return;
+  }
+  const headers = ['شناسه', 'ایمیل مشتری', 'کد پلن', 'نوع درخواست', 'وضعیت', 'مبلغ پیشنهادی (تومان)', 'توضیحات مشتری', 'پاسخ مدیریت', 'تاریخ ثبت'];
+  const fields = ['id', 'customer_email', 'product_code', 'purchase_type', 'status', 'quoted_amount_toman', 'customer_note', 'admin_response', 'created_at'];
+  const cell = (value) => {
+    let text = value === null || value === undefined ? '' : String(value);
+    if (/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""').replace(/\r?\n/g, ' ') + '"';
+  };
+  const csv = '\ufeff' + [headers, ...rows.map((row) => fields.map((field) => row[field]))]
+    .map((line) => line.map(cell).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'mazesta-requests-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+  setNotice($('#adminDashboardNotice'), 'خروجی CSV فیلترشده آماده شد.', 'success');
 }
 
 async function signOut() {
@@ -259,12 +424,11 @@ function renderRequest(row) {
 function renderRequests() {
   const list = $('#requestsList');
   list.replaceChildren();
-  const filter = $('#statusFilter').value;
-  const rows = filter === 'all' ? allRequests : allRequests.filter((row) => row.status === filter);
+  const rows = filteredRequests();
   if (!rows.length) {
     const empty = document.createElement('div');
     empty.className = 'empty-state';
-    empty.textContent = 'درخواستی با این وضعیت پیدا نشد.';
+    empty.textContent = 'درخواستی با این فیلتر پیدا نشد.';
     list.append(empty);
     return;
   }
@@ -338,6 +502,12 @@ async function init() {
   $('#deniedSignOut').addEventListener('click', signOut);
   $('#refreshRequests').addEventListener('click', loadRequests);
   $('#statusFilter').addEventListener('change', renderRequests);
+  $('#requestSearch').addEventListener('input', renderRequests);
+  $('#exportRequests').addEventListener('click', exportRequestsCsv);
+  $('#adminEmailUpdateForm').addEventListener('submit', handleAdminEmailUpdate);
+  $('#adminPasswordUpdateForm').addEventListener('submit', handleAdminPasswordChange);
+  $('#adminDisplayNameForm').addEventListener('submit', handleAdminDisplayNameSave);
+  updateResetCooldownButton();
 
   adminCaptcha.mount().catch((error) => {
     console.error('Admin Turnstile initialization failed:', error);
@@ -359,6 +529,10 @@ async function init() {
           setNotice($('#adminLoginNotice'), 'بررسی دوبارهٔ دسترسی مدیر انجام نشد. صفحه را تازه‌سازی کن.', 'error');
         });
       });
+    } else if (event === 'USER_UPDATED' && session?.user) {
+      currentAdmin = session.user;
+      showDashboard(session.user);
+      setNotice($('#adminSettingsNotice'), 'اطلاعات حساب به‌روزرسانی شد.', 'success');
     }
   });
 
