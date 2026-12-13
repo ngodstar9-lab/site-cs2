@@ -4,7 +4,8 @@ const $ = (selector) => document.querySelector(selector);
 const params = new URLSearchParams(window.location.search);
 const tokenHash = params.get('token_hash') || '';
 const verificationType = params.get('type') || '';
-const supportedType = verificationType === 'email' || verificationType === 'recovery';
+const supportedType = ['email', 'recovery', 'email_change'].includes(verificationType);
+const hasPkceCode = params.has('code');
 
 function setFeedback(message, isError = false) {
   const element = $('#verifyFeedback');
@@ -17,6 +18,46 @@ function showInvalidLink(message) {
   $('#verifyIntro').textContent = message;
   $('#verifyLinkPanel').classList.add('verify-hidden');
   setFeedback('از صفحهٔ MAZESTA یک درخواست تازه برای تأیید ایمیل یا بازیابی گذرواژه ثبت کن.', true);
+}
+
+function showPasswordRecoveryForm() {
+  $('#verifyLinkPanel').classList.add('verify-hidden');
+  $('#verifyDonePanel').classList.add('verify-hidden');
+  $('#verifyTitle').textContent = 'انتخاب گذرواژهٔ تازه';
+  $('#verifyIntro').textContent = 'پیوند بازیابی تأیید شد. حالا گذرواژهٔ تازه را دو بار وارد کن.';
+  $('#verifyPasswordForm').classList.remove('verify-hidden');
+  setFeedback('نشست بازیابی معتبر است؛ گذرواژهٔ تازه را وارد کن.');
+  $('#verifyNewPassword').focus();
+}
+
+async function syncProfileEmail(session) {
+  const user = session?.user;
+  if (!user?.id || !user?.email) return;
+  const { error } = await supabase.from('profiles')
+    .update({ email: user.email, updated_at: new Date().toISOString() })
+    .eq('id', user.id);
+  if (error) console.warn('MAZESTA profile email sync:', error.message);
+}
+
+supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'PASSWORD_RECOVERY') {
+    showPasswordRecoveryForm();
+  } else if (event === 'USER_UPDATED' && session?.user?.email) {
+    queueMicrotask(() => syncProfileEmail(session).catch((error) => console.warn('Profile email sync failed:', error)));
+  } else if (hasPkceCode && event === 'SIGNED_IN' && verificationType !== 'recovery') {
+    $('#verifyLinkPanel').classList.add('verify-hidden');
+    $('#verifyTitle').textContent = 'تأیید انجام شد';
+    $('#verifyIntro').textContent = 'حساب تأیید شد. حالا می‌توانی به MAZESTA برگردی.';
+    $('#verifyDonePanel').classList.remove('verify-hidden');
+    setFeedback('پیوند ایمیل با موفقیت تأیید شد.');
+  }
+});
+
+if (hasPkceCode) {
+  $('#verifyLinkPanel').classList.add('verify-hidden');
+  $('#verifyTitle').textContent = 'در حال تأیید پیوند…';
+  $('#verifyIntro').textContent = 'در حال بررسی پیوند امن Supabase هستیم. صفحه را نبند.';
+  setFeedback('در حال ساخت نشست امن…');
 }
 
 async function confirmEmailAction() {
@@ -37,11 +78,14 @@ async function confirmEmailAction() {
     $('#verifyLinkPanel').classList.add('verify-hidden');
 
     if (verificationType === 'recovery') {
-      $('#verifyTitle').textContent = 'انتخاب گذرواژهٔ تازه';
-      $('#verifyIntro').textContent = 'پیوند بازیابی تأیید شد. حالا گذرواژهٔ تازه را دو بار وارد کن.';
-      $('#verifyPasswordForm').classList.remove('verify-hidden');
-      $('#verifyNewPassword').focus();
+      showPasswordRecoveryForm();
       setFeedback('تأیید انجام شد. هنوز گذرواژه تغییر نکرده است.');
+    } else if (verificationType === 'email_change') {
+      $('#verifyTitle').textContent = 'ایمیل حساب تغییر کرد';
+      $('#verifyIntro').textContent = 'تأیید تغییر ایمیل انجام شد. آدرس جدید در حساب کاربری ذخیره شد.';
+      $('#verifyDonePanel').classList.remove('verify-hidden');
+      await syncProfileEmail((await supabase.auth.getSession()).data?.session);
+      setFeedback('ایمیل حساب با موفقیت تأیید و به‌روزرسانی شد.');
     } else {
       $('#verifyTitle').textContent = 'ایمیل تأیید شد';
       $('#verifyIntro').textContent = 'حساب تأیید شد. می‌توانی به MAZESTA برگردی و از همان حساب وارد شوی.';
@@ -97,9 +141,9 @@ async function saveNewPassword(event) {
   }
 }
 
-if (!tokenHash || !supportedType) {
-  showInvalidLink('این صفحه از یک پیوند تأیید معتبر باز نشده است.');
-} else {
+if (tokenHash && supportedType) {
   $('#verifyEmailButton').addEventListener('click', confirmEmailAction);
+} else if (!hasPkceCode) {
+  showInvalidLink('این صفحه از یک پیوند تأیید معتبر باز نشده است.');
 }
 $('#verifyPasswordForm').addEventListener('submit', saveNewPassword);
