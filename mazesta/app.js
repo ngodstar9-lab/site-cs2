@@ -142,8 +142,9 @@ function renderProducts(products) {
   grid.replaceChildren();
   products.forEach((product, index) => {
     const card = document.createElement('article');
-    card.className = `plan-card ${index === 1 ? 'featured' : ''}`;
-    const label = index === 1 ? 'پیشنهادی' : index === 0 ? 'شروع' : 'تیمی';
+    card.className = `plan-card ${product.code === 'pro' ? 'featured' : ''}`;
+    const labels = { starter: 'اقتصادی', plus: 'متعادل', pro: 'پیشنهادی', team: 'کامل' };
+    const label = labels[product.code] || 'پلن MAZESTA';
     const heading = document.createElement('div');
     heading.className = 'plan-label';
     heading.textContent = label;
@@ -566,6 +567,8 @@ async function init() {
       });
     });
     if (event === 'PASSWORD_RECOVERY') {
+      // Supabase has already exchanged the recovery code for a valid session.
+      window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
       if (authDialog.open) authDialog.close();
       if (!recoveryDialog.open) recoveryDialog.showModal();
     }
