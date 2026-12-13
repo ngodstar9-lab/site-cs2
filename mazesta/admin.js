@@ -1,18 +1,5 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
+import { supabase, MAZESTA_VERIFY_URL } from './auth-client.js';
 import { TurnstileGate } from './turnstile.js';
-
-const SUPABASE_URL = 'https://hikjvtvtexzdpkrstugx.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_kqMNndRFoqWrzRAdcBmk0A_gkqBrgej';
-
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-    detectSessionInUrl: true,
-    flowType: 'pkce',
-    storage: window.localStorage
-  }
-});
 
 const $ = (selector) => document.querySelector(selector);
 let currentAdmin = null;
