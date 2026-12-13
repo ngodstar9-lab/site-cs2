@@ -334,6 +334,25 @@ async function init() {
   $('#deniedSignOut').addEventListener('click', signOut);
   $('#refreshRequests').addEventListener('click', loadRequests);
   $('#statusFilter').addEventListener('change', renderRequests);
+
+  // Keep the protected dashboard in sync when another tab signs out or changes account.
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_OUT') {
+      currentAdmin = null;
+      showLogin();
+      setNotice($('#adminLoginNotice'), 'نشست ورود پایان یافت. دوباره وارد شو.');
+    } else if (event === 'SIGNED_IN' && session?.user) {
+      queueMicrotask(() => {
+        verifyAdmin(session).catch((error) => {
+          console.error('Admin session revalidation failed:', error);
+          currentAdmin = null;
+          showLogin();
+          setNotice($('#adminLoginNotice'), 'بررسی دوبارهٔ دسترسی مدیر انجام نشد. صفحه را تازه‌سازی کن.', 'error');
+        });
+      });
+    }
+  });
+
   const { data, error } = await supabase.auth.getSession();
   if (error) {
     showLogin();
