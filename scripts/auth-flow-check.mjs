@@ -387,7 +387,7 @@ try {
   await page.goto("http://127.0.0.1:4174/mazesta/account.html", { waitUntil: "domcontentloaded" });
   await page.locator("#accountContent").waitFor({ state: "visible" });
   await page.locator("#accountRequests .account-list-card button").filter({ hasText: "پذیرفتن پیشنهاد" }).click();
-  await page.locator("#accountRequests").filter({ hasText: "پذیرش پیشنهاد، پرداخت" }).waitFor();
+  await page.locator("#accountPageNotice").filter({ hasText: "اطلاعات حساب به‌روز است" }).waitFor();
   assert.ok(apiCalls.some(call => call.method === "PATCH" && call.path.endsWith("/rest/v1/purchase_requests") && call.body.status === "accepted_by_customer"));
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.locator("#accountContent").waitFor({ state: "visible" });
