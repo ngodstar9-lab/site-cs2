@@ -41,6 +41,8 @@ async function syncProfileEmail(session) {
 
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') {
+    // The client has exchanged the PKCE recovery code; remove one-time values from the address bar.
+    window.history.replaceState({}, document.title, window.location.pathname);
     showPasswordRecoveryForm();
   } else if ((event === 'USER_UPDATED' || event === 'SIGNED_IN') && session?.user?.email) {
     queueMicrotask(() => syncProfileEmail(session).catch((error) => console.warn('Profile email sync failed:', error)));
