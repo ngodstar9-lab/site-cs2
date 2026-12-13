@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111329">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="تأیید امن ایمیل و بازیابی گذرواژه MAZESTA ASTRAL">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://hikjvtvtexzdpkrstugx.supabase.co; form-action 'self'; frame-ancestors 'none'">
+  <title>تأیید ایمیل | MAZESTA ASTRAL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="assets/mazesta-mark.svg" type="image/svg+xml">
+  <style>
+    .verify-wrap{width:min(560px,calc(100% - 32px));margin:9vh auto 70px}
+    .verify-panel{padding:clamp(22px,5vw,36px);border:1px solid var(--line);border-radius:22px;background:rgba(26,32,66,.86);box-shadow:var(--shadow)}
+    .verify-mark{width:54px;height:54px;margin-bottom:18px}
+    .verify-panel h1{font-size:clamp(23px,5vw,31px);margin:8px 0 12px}
+    .verify-panel p{color:var(--muted);font-size:13px;line-height:2}
+    .verify-actions{display:grid;gap:12px;margin-top:22px}
+    .verify-actions .btn{width:100%;text-align:center}
+    .verify-feedback{min-height:26px;margin-top:14px;color:var(--accent);font-size:12px;line-height:1.9;overflow-wrap:anywhere}
+    .verify-feedback.error{color:#ff9caa}
+    .verify-form{display:grid;gap:10px;margin-top:18px}
+    .verify-form label{font-size:12px;color:#c6cbed}
+    .verify-form input{width:100%;min-height:46px;padding:12px;border:1px solid var(--line);border-radius:11px;background:#111633;color:var(--text);font:inherit;direction:ltr;text-align:left}
+    .verify-hidden{display:none!important}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <img src="assets/mazesta-mark.svg" alt="" class="brand-mark">
+      <span class="brand-copy"><strong>MAZESTA</strong><small>ASTRAL</small></span>
+    </a>
+  </header>
+  <main class="verify-wrap">
+    <section class="verify-panel">
+      <img class="verify-mark" src="assets/mazesta-mark.svg" alt="">
+      <div class="eyebrow">SECURE EMAIL ACTION</div>
+      <h1 id="verifyTitle">تأیید درخواست</h1>
+      <p id="verifyIntro">برای ادامه، دکمهٔ زیر را خودت بزن. صرفاً بازشدن این صفحه، پیوند یک‌بارمصرف را مصرف نمی‌کند.</p>
+      <div id="verifyLinkPanel">
+        <div class="verify-actions">
+          <button class="btn btn-primary" id="verifyEmailButton" type="button">تأیید و ادامه</button>
+          <a class="btn btn-ghost" href="index.html">بازگشت به MAZESTA</a>
+        </div>
+      </div>
+      <form class="verify-form verify-hidden" id="verifyPasswordForm">
+        <label for="verifyNewPassword">گذرواژهٔ تازه</label>
+        <input id="verifyNewPassword" type="password" minlength="12" autocomplete="new-password" required>
+        <label for="verifyNewPasswordAgain">تکرار گذرواژهٔ تازه</label>
+        <input id="verifyNewPasswordAgain" type="password" minlength="12" autocomplete="new-password" required>
+        <button class="btn btn-primary" id="verifyPasswordButton" type="submit">ذخیرهٔ گذرواژه</button>
+      </form>
+      <div class="verify-actions verify-hidden" id="verifyDonePanel">
+        <a class="btn btn-primary" href="admin.html">رفتن به پنل مدیریت</a>
+        <a class="btn btn-ghost" href="index.html">رفتن به صفحهٔ اصلی</a>
+      </div>
+      <p class="verify-feedback" id="verifyFeedback" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <script type="module" src="verify.js"></script>
+</body>
+</html>
