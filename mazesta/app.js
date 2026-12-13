@@ -160,18 +160,19 @@ function renderProducts(products) {
 }
 
 async function loadProducts() {
-  const { data, error } = await supabase
-    .from('store_products')
-    .select('code,name_fa,tagline_fa,description_fa,features,billing_interval,price_minor,currency,is_active,checkout_enabled,sort_order')
-    .eq('is_active', true)
-    .order('sort_order', { ascending: true });
-  if (error) {
-    $('#plansGrid').innerHTML = '<div class="loading-card">دریافت پلن‌ها ممکن نشد. اتصال سایت به Supabase را بررسی کن.</div>';
-    console.error('Product catalog error:', error.message);
-    return;
+  try {
+    const { data, error } = await supabase
+      .from('store_products')
+      .select('code,name_fa,tagline_fa,description_fa,features,billing_interval,price_minor,currency,is_active,checkout_enabled,sort_order')
+      .eq('is_active', true)
+      .order('sort_order', { ascending: true });
+    if (error) throw error;
+    productCatalog = new Map((data || []).map((product) => [product.code, product]));
+    renderProducts(data || []);
+  } catch (error) {
+    $('#plansGrid').innerHTML = '<div class="loading-card">دریافت پلن‌ها ممکن نشد. اتصال اینترنت و Supabase را بررسی کن و دوباره صفحه را تازه‌سازی کن.</div>';
+    console.error('Product catalog error:', error);
   }
-  productCatalog = new Map((data || []).map((product) => [product.code, product]));
-  renderProducts(data || []);
 }
 
 function renderSignedOut() {
@@ -267,14 +268,23 @@ function renderUserPurchaseRequests(requests) {
 async function acceptPurchaseOffer(id, button) {
   if (!currentSession?.user) return openAuth('signin');
   button.disabled = true;
-  const { error } = await supabase
-    .from('purchase_requests')
-    .update({ status: 'accepted_by_customer' })
-    .eq('id', id);
-  button.disabled = false;
-  if (error) return showToast(`پذیرش پیشنهاد انجام نشد: ${error.message}`);
+  try {
+    const { error } = await supabase
+      .from('purchase_requests')
+      .update({ status: 'accepted_by_customer' })
+      .eq('id', id);
+    if (error) throw error;
+  } catch (error) {
+    showToast(`پذیرش پیشنهاد انجام نشد: ${error.message || 'خطای ارتباط'}`);
+    return;
+  } finally {
+    button.disabled = false;
+  }
   showToast('پیشنهاد ثبت شد؛ مدیریت از پذیرش تو باخبر می‌شود.');
-  await loadAccountData(currentSession);
+  await loadAccountData(currentSession).catch((refreshError) => {
+    console.error('Account refresh after offer acceptance:', refreshError);
+    $('#accountMessage').textContent = 'پیشنهاد ثبت شد، اما تازه‌سازی اطلاعات حساب انجام نشد.';
+  });
 }
 
 async function openPurchaseRequest(product) {
@@ -321,7 +331,10 @@ async function handlePurchaseRequestSubmit(event) {
     feedback.style.color = 'var(--success)';
     showToast('درخواست خرید ثبت شد؛ هیچ پرداختی انجام نشده است.');
     selectedProductForRequest = null;
-    await loadAccountData(currentSession);
+    await loadAccountData(currentSession).catch((refreshError) => {
+      console.error('Account refresh after request submission:', refreshError);
+      $('#accountMessage').textContent = 'درخواست ثبت شد؛ برای دیدن آخرین وضعیت، حساب را تازه‌سازی کن.';
+    });
     window.setTimeout(() => requestDialog.close(), 1100);
   } catch (error) {
     feedback.textContent = `ثبت درخواست انجام نشد: ${error.message || 'خطای نامشخص'}`;
@@ -347,12 +360,19 @@ async function loadAccountData(session) {
   $('#accountData').classList.remove('hidden');
   $('#accountMessage').textContent = 'نشست ورود در این مرورگر ذخیره شده است.';
 
-  const [subscriptionResult, ordersResult, requestsResult, profileResult] = await Promise.all([
-    supabase.from('subscriptions').select('plan_code,status,starts_at,expires_at,revoked_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-    supabase.from('store_orders').select('id,status,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5),
-    supabase.from('purchase_requests').select('id,product_code,purchase_type,billing_interval,customer_note,status,admin_response,quoted_amount_toman,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(10),
-    supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
-  ]);
+  let subscriptionResult, ordersResult, requestsResult, profileResult;
+  try {
+    [subscriptionResult, ordersResult, requestsResult, profileResult] = await Promise.all([
+      supabase.from('subscriptions').select('plan_code,status,starts_at,expires_at,revoked_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
+      supabase.from('store_orders').select('id,status,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5),
+      supabase.from('purchase_requests').select('id,product_code,purchase_type,billing_interval,customer_note,status,admin_response,quoted_amount_toman,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(10),
+      supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
+    ]);
+  } catch (error) {
+    console.error('Account data request failed:', error);
+    $('#accountMessage').textContent = 'دریافت اطلاعات حساب انجام نشد. اتصال اینترنت را بررسی و دوباره تلاش کن.';
+    return;
+  }
   if (subscriptionResult.error) {
     $('#subscriptionValue').textContent = 'نامشخص';
     console.warn('Subscription lookup:', subscriptionResult.error.message);
@@ -479,18 +499,26 @@ function wireUi() {
 
 async function init() {
   wireUi();
-  await loadProducts();
-  const { data, error } = await supabase.auth.getSession();
-  if (error) console.warn('Session restore:', error.message);
-  currentSession = data?.session || null;
-  await loadAccountData(currentSession);
+  // Subscribe before any network awaits so PKCE recovery events cannot be missed.
   supabase.auth.onAuthStateChange((event, session) => {
     currentSession = session;
-    queueMicrotask(() => loadAccountData(session));
+    queueMicrotask(() => {
+      loadAccountData(session).catch((error) => {
+        console.error('Account refresh after auth event:', error);
+        $('#accountMessage').textContent = 'به‌روزرسانی حساب انجام نشد. صفحه را تازه‌سازی کن.';
+      });
+    });
     if (event === 'PASSWORD_RECOVERY') {
+      if (authDialog.open) authDialog.close();
       if (!recoveryDialog.open) recoveryDialog.showModal();
     }
   });
+
+  await loadProducts();
+  const { data, error } = await supabase.auth.getSession();
+  if (error) console.warn('Session restore:', error.message);
+  currentSession = data?.session ?? currentSession;
+  await loadAccountData(currentSession);
 }
 
 init().catch((error) => {
