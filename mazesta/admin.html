@@ -60,6 +60,7 @@
     .subscription-data span{display:block;color:var(--muted);font-size:9px}
     .subscription-data strong{display:block;margin-top:4px;font-size:11px;overflow-wrap:anywhere}
     .subscription-row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+    .subscription-delivery-note{margin-top:12px;padding:10px 12px;border:1px dashed rgba(120,214,220,.25);border-radius:10px;color:var(--muted);font-size:10px;line-height:1.9}
     .subscription-selected{margin:10px 0;padding:10px 12px;border:1px solid rgba(120,214,220,.25);border-radius:10px;background:rgba(120,214,220,.06);font-size:11px;overflow-wrap:anywhere}
     @media(max-width:760px){.subscription-admin-grid{grid-template-columns:1fr}.subscription-data{grid-template-columns:1fr 1fr}.subscription-row-head{flex-direction:column}}
     @media(max-width:680px){.admin-toolbar-advanced{align-items:stretch;flex-direction:column}.admin-toolbar-advanced label{width:100%}.admin-current-account{align-items:flex-start;flex-direction:column}}
@@ -198,7 +199,8 @@
       <section class="admin-panel subscription-admin-panel" id="subscriptionAdminPanel" aria-labelledby="subscriptionAdminTitle">
         <div class="eyebrow">ASTRAL ACCESS CONTROL</div>
         <h2 id="subscriptionAdminTitle">مدیریت کاربران و اشتراک اپ ASTRAL</h2>
-        <p class="request-card-meta">حساب‌ها با ایمیل جست‌وجو می‌شوند. از همین پنل می‌توانی طرح را فعال کنی، دسترسی را موقتاً تعلیق یا کامل لغو کنی. نقش مدیر از اشتراک جداست.</p>
+        <p class="request-card-meta">حساب‌ها با ایمیل جست‌وجو می‌شوند. چهار پلن Starter، Plus، Pro و Team از همین پنل فعال یا تمدید می‌شوند. نقش مدیر از اشتراک جداست.</p>
+        <p class="request-card-meta">تحویل بسته: دکمه‌های هر اشتراک متن راهنمای نصب اولیه یا به‌روزرسانی را برای کپی آماده می‌کنند. برای ارسال، فایل ZIP نسخهٔ ۱۵.۰.۳ را باید دستی به ایمیل ضمیمه کنی؛ ارسال خودکار و فضای دانلود عمومی هنوز متصل نیست.</p>
         <div class="subscription-admin-grid">
           <div class="subscription-admin-card">
             <h3>پیدا کردن حساب کاربر</h3>
@@ -215,9 +217,10 @@
             <form class="admin-form" id="subscriptionGrantForm">
               <label for="subscriptionPlan">طرح اشتراک</label>
               <select id="subscriptionPlan" required>
-                <option value="starter">Starter</option>
-                <option value="pro" selected>Pro</option>
-                <option value="team">Team</option>
+                <option value="starter">Starter · اقتصادی</option>
+                <option value="plus">Plus · متعادل</option>
+                <option value="pro" selected>Pro · پیشرفته</option>
+                <option value="team">Team · کامل</option>
               </select>
               <label for="subscriptionDays">مدت اشتراک (روز)</label>
               <input id="subscriptionDays" type="number" min="1" max="366" step="1" value="30" required>
@@ -242,6 +245,6 @@
       </div>
     </section>
   </main>
-  <script type="module" src="admin.js?v=20261213-subscriptions"></script>
+  <script type="module" src="admin.js?v=20261213-subscriptions-v2"></script>
 </body>
 </html>
