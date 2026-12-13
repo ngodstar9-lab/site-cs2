@@ -13,21 +13,54 @@
 - حساب کاربر فقط سفارش‌های متعلق به خودش را می‌خواند.
 
 ## تنظیم ضروری Supabase Auth
-در Supabase Dashboard → Authentication → URL Configuration این نشانی را به Redirect URLs اضافه کن:
+در Supabase Dashboard → Authentication → URL Configuration، این دو نشانی را دقیقاً به **Redirect URLs** اضافه کن (هرکدام یک خط):
 
-`https://ngodstar9-lab.github.io/site-cs2/mazesta/`
-
-Site URL پروژه را تغییر نده مگر آنکه بخواهی سایت MAZESTA مقصد پیش‌فرض تمام ایمیل‌های Auth آن پروژه باشد؛ چون پروژه Supabase با برنامه‌های دیگر نیز استفاده می‌شود.
-
-در Authentication → Email Templates، قالب **Reset Password** باید لینک کامل زیر را داشته باشد تا مقصد تعیین‌شده در کد حفظ شود؛ آدرس ثابت localhost یا متغیر `{{ .SiteURL }}` را به‌عنوان مقصد بازیابی قرار نده:
-
-```html
-<h2>Reset your password</h2>
-<p>برای انتخاب گذرواژهٔ تازه، روی پیوند زیر بزن:</p>
-<p><a href="{{ .ConfirmationURL }}">تغییر گذرواژه</a></p>
+```text
+https://ngodstar9-lab.github.io/site-cs2/mazesta/
+https://ngodstar9-lab.github.io/site-cs2/mazesta/verify.html
 ```
 
-برای تحویل ایمیل قابل‌اعتماد، SMTP سفارشی معتبر تنظیم شود.
+**Site URL پروژه را تغییر نده**؛ ممکن است سرویس‌های دیگر نیز از همین پروژه استفاده کنند.
+
+### قالب‌های ایمیل Supabase
+
+در Authentication → Email Templates، قالب **Confirm signup** را جداگانه تنظیم کن:
+
+- Subject: `تأیید حساب MAZESTA`
+- Body:
+
+```html
+<h2>تأیید حساب MAZESTA</h2>
+<p>برای تأیید ایمیل و فعال‌سازی حساب، روی پیوند زیر بزن:</p>
+<p><a href="https://ngodstar9-lab.github.io/site-cs2/mazesta/verify.html?token_hash={{ .TokenHash }}&amp;type=email">تأیید ایمیل</a></p>
+<p>اگر این درخواست از طرف تو نبوده، این پیام را نادیده بگیر.</p>
+```
+
+قالب **Reset Password** را هم جداگانه تنظیم کن:
+
+- Subject: `بازیابی گذرواژهٔ MAZESTA`
+- Body:
+
+```html
+<h2>بازیابی گذرواژهٔ MAZESTA</h2>
+<p>برای بازنشانی گذرواژه، پیوند زیر را باز کن و در صفحهٔ MAZESTA روی «تأیید و ادامه» بزن:</p>
+<p><a href="https://ngodstar9-lab.github.io/site-cs2/mazesta/verify.html?token_hash={{ .TokenHash }}&amp;type=recovery">بازنشانی گذرواژه</a></p>
+<p>اگر این درخواست از طرف تو نبوده، این پیام را نادیده بگیر.</p>
+```
+
+صفحهٔ `verify.html` قبل از کلیک روی دکمه، توکن یک‌بارمصرف را به Supabase نمی‌فرستد؛ بنابراین بازشدن خودکار لینک توسط پیش‌نمایشگر ایمیل نباید آن را مصرف کند.
+
+### Cloudflare Turnstile (ضدربات)
+
+1. در Cloudflare یک Turnstile Widget برای hostname زیر بساز و حالت **Managed** را انتخاب کن:
+   `ngodstar9-lab.github.io`
+2. Site Key عمومی را در `mazesta/config.js` در مقدار `turnstileSiteKey` قرار بده.
+3. Secret Key محرمانه را فقط در Supabase → Authentication → Settings → Bot and Abuse Protection وارد کن؛ Enable CAPTCHA protection را روشن کن و Provider را روی **Cloudflare Turnstile** بگذار.
+4. هرگز Secret Key را در GitHub، فایل JavaScript، پیام یا مرورگر قرار نده. اگر Site Key هنوز خالی باشد، ویجت عمداً مخفی می‌ماند و ضدربات هنوز فعال نیست.
+
+حالت Managed برای بازدیدکننده‌های عادی کم‌مزاحمت است و فقط در صورت نیاز چالش نشان می‌دهد. برای آزمایش دستیِ challenge اجباری می‌توان از کلیدهای آزمایشی رسمی Cloudflare در محیط تست استفاده کرد؛ کلید آزمایشی نباید روی سایت عملیاتی قرار بگیرد.
+
+برای تحویل پایدار ایمیل در محیط واقعی ممکن است لازم باشد SMTP اختصاصی معتبر تنظیم شود.
 
 ## پرداخت
 بخش پرداخت فقط نمایشی است. هیچ درگاهی متصل نیست و هیچ مبلغی دریافت نمی‌شود. پلن‌های فعلی قیمت ندارند و `checkout_enabled=false` دارند. قبل از فروش باید درگاه سازگار با کشور و حساب فروشنده، ارز، مالیات، کارمزد و webhook سمت سرور تنظیم و آزمایش شود.
@@ -35,8 +68,11 @@ Site URL پروژه را تغییر نده مگر آنکه بخواهی سایت
 ## تست
 - `node --check mazesta/app.js`
 - `node --check mazesta/admin.js`
-- `node scripts/check-site.mjs` تمام صفحات ریشه و MAZESTA، شناسه‌های DOM، منابع محلی و CSP را بررسی می‌کند.
-- `node scripts/a11y-check.mjs` صفحات Noor Quran و هر دو صفحهٔ MAZESTA را با axe بررسی می‌کند.
+- `node --check mazesta/turnstile.js`
+- `node --check mazesta/verify.js`
+- `node scripts/check-site.mjs` صفحات اصلی، پنل و صفحهٔ تأیید، شناسه‌های DOM، منابع محلی و CSP را بررسی می‌کند.
+- `node scripts/a11y-check.mjs` دسترس‌پذیری صفحات را با axe بررسی می‌کند.
+- `node scripts/auth-flow-check.mjs` با Playwright ثبت‌نام تکراری، ثبت‌نام تازه، ورود ناموفق، حفظ گذرواژه، CAPTCHA، بازیابی و تأیید ایمیل را با APIهای mock آزمایش می‌کند؛ هیچ حساب یا گذرواژهٔ واقعی تغییر نمی‌کند.
 
 نکته: کلید درج‌شده در `app.js` فقط Supabase publishable key عمومی است؛ هرگز service_role یا secret key را در کد مرورگر قرار نده.
 
