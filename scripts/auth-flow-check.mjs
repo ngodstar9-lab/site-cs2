@@ -1,0 +1,263 @@
+import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { createRequire } from "node:module";
+
+const root = process.cwd();
+const moduleRoot = process.env.A11Y_NODE_MODULES;
+if (!moduleRoot) throw new Error("A11Y_NODE_MODULES must point to the temporary Playwright dependencies.");
+
+const require = createRequire(path.join(moduleRoot, "package.json"));
+const { chromium } = require("playwright");
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml"
+};
+
+const server = createServer(async (req, res) => {
+  try {
+    const pathname = decodeURIComponent(new URL(req.url, "http://127.0.0.1").pathname);
+    const relative = pathname === "/" ? "index.html" : pathname.slice(1);
+    const file = path.resolve(root, relative);
+    if (!file.startsWith(root + path.sep) && file !== path.join(root, "index.html")) {
+      res.writeHead(403).end("Forbidden");
+      return;
+    }
+    const body = await readFile(file);
+    res.writeHead(200, { "Content-Type": MIME[path.extname(file)] || "application/octet-stream" });
+    res.end(body);
+  } catch {
+    res.writeHead(404).end("Not found");
+  }
+});
+
+await new Promise(resolve => server.listen(4174, "127.0.0.1", resolve));
+const browser = await chromium.launch({ headless: true });
+const apiCalls = [];
+const signupResponses = [
+  {
+    user: {
+      id: "11111111-1111-4111-8111-111111111111",
+      aud: "authenticated",
+      role: "authenticated",
+      email: "existing@example.test",
+      identities: [],
+      app_metadata: { provider: "email", providers: ["email"] },
+      user_metadata: {},
+      created_at: "2026-01-01T00:00:00.000Z",
+      updated_at: "2026-01-01T00:00:00.000Z"
+    },
+    session: null
+  },
+  {
+    user: {
+      id: "22222222-2222-4222-8222-222222222222",
+      aud: "authenticated",
+      role: "authenticated",
+      email: "new@example.test",
+      identities: [{ identity_id: "33333333-3333-4333-8333-333333333333", provider: "email" }],
+      app_metadata: { provider: "email", providers: ["email"] },
+      user_metadata: {},
+      created_at: "2026-01-01T00:00:00.000Z",
+      updated_at: "2026-01-01T00:00:00.000Z"
+    },
+    session: null
+  }
+];
+let signupIndex = 0;
+let verifyCount = 0;
+let verifyRequests = [];
+
+const user = {
+  id: "11111111-1111-4111-8111-111111111111",
+  aud: "authenticated",
+  role: "authenticated",
+  email: "existing@example.test",
+  app_metadata: { provider: "email", providers: ["email"] },
+  user_metadata: {},
+  identities: [],
+  created_at: "2026-01-01T00:00:00.000Z",
+  updated_at: "2026-01-01T00:00:00.000Z"
+};
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+  await page.addInitScript(() => {
+    window.MAZESTA_CONFIG = { turnstileSiteKey: "1x00000000000000000000AA" };
+    let nextId = 0;
+    const widgets = new Map();
+    function draw(widget) {
+      widget.element.replaceChildren();
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.testid = "turnstile-pass";
+      button.textContent = "Complete test challenge";
+      button.addEventListener("click", () => widget.options.callback("cloudflare-e2e-token"));
+      widget.element.append(button);
+    }
+    window.turnstile = {
+      render(element, options) {
+        const id = ++nextId;
+        const widget = { element, options };
+        widgets.set(id, widget);
+        draw(widget);
+        return id;
+      },
+      reset(id) {
+        const widget = widgets.get(id);
+        if (widget) {
+          widget.options["expired-callback"]?.();
+          draw(widget);
+        }
+      },
+      remove(id) {
+        const widget = widgets.get(id);
+        if (widget) widget.element.replaceChildren();
+        widgets.delete(id);
+      }
+    };
+  });
+
+  await page.route("https://hikjvtvtexzdpkrstugx.supabase.co/**", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const bodyText = request.postData() || "";
+    let body = {};
+    try { body = bodyText ? JSON.parse(bodyText) : {}; } catch {}
+    apiCalls.push({ method: request.method(), path: url.pathname, url: url.href, body });
+
+    const json = (payload, status = 200) => route.fulfill({
+      status,
+      contentType: "application/json",
+      body: JSON.stringify(payload)
+    });
+
+    if (url.pathname.endsWith("/rest/v1/store_products")) return json([]);
+    if (url.pathname.endsWith("/auth/v1/signup")) {
+      return json(signupResponses[Math.min(signupIndex++, signupResponses.length - 1)]);
+    }
+    if (url.pathname.endsWith("/auth/v1/token")) {
+      return json({
+        code: "invalid_credentials",
+        error: "invalid_grant",
+        error_description: "Invalid login credentials",
+        msg: "Invalid login credentials"
+      }, 400);
+    }
+    if (url.pathname.endsWith("/auth/v1/recover")) return json({});
+    if (url.pathname.endsWith("/auth/v1/verify")) {
+      verifyCount += 1;
+      verifyRequests.push(body);
+      const recovery = body.type === "recovery";
+      const verifiedUser = { ...user, email_confirmed_at: "2026-01-01T00:00:00.000Z" };
+      return json({
+        user: verifiedUser,
+        session: recovery ? {
+          access_token: "mock-access-token",
+          token_type: "bearer",
+          expires_in: 3600,
+          refresh_token: "mock-refresh-token",
+          user: verifiedUser
+        } : null
+      });
+    }
+    if (url.pathname.endsWith("/auth/v1/user") && request.method() === "PUT") {
+      return json({ ...user, email_confirmed_at: "2026-01-01T00:00:00.000Z" });
+    }
+    if (url.pathname.endsWith("/auth/v1/user")) {
+      return json({ message: "no active test session" }, 401);
+    }
+    if (url.pathname.endsWith("/auth/v1/logout")) return route.fulfill({ status: 204, body: "" });
+    return json({});
+  });
+
+  // Duplicate account: Supabase deliberately returns an obfuscated user with no identities.
+  await page.goto("http://127.0.0.1:4174/mazesta/index.html", { waitUntil: "domcontentloaded" });
+  await page.locator("#openAuthTop").click();
+  await page.locator('.auth-tab[data-mode="signup"]').click();
+  await page.locator("#authTurnstile [data-testid='turnstile-pass']").click();
+  await page.locator("#authEmail").fill("existing@example.test");
+  await page.locator("#authPassword").fill("NotARealPassword-12345");
+  await page.locator("#authPasswordConfirm").fill("NotARealPassword-12345");
+  await page.locator("#authSubmit").click();
+  await page.locator("#authFeedback").filter({ hasText: "این ایمیل از قبل حساب دارد" }).waitFor();
+  assert.match(page.locator("#authFeedback").textContent ? await page.locator("#authFeedback").textContent() : "", /از قبل حساب دارد/);
+  const duplicateCall = apiCalls.find(call => call.path.endsWith("/auth/v1/signup"));
+  assert.equal(duplicateCall?.body?.gotrue_meta_security?.captcha_token, "cloudflare-e2e-token");
+  assert.match(duplicateCall?.url || "", /verify\.html/);
+  console.log("✓ duplicate signup is not reported as a successful new registration");
+
+  // A fresh account gets a confirmation-pending message, not a false signed-in state.
+  await page.locator('.auth-tab[data-mode="signup"]').click();
+  await page.locator("#authTurnstile [data-testid='turnstile-pass']").click();
+  await page.locator("#authEmail").fill("new@example.test");
+  await page.locator("#authPassword").fill("NotARealPassword-67890");
+  await page.locator("#authPasswordConfirm").fill("NotARealPassword-67890");
+  await page.locator("#authSubmit").click();
+  await page.locator("#authFeedback").filter({ hasText: "ایمیل تأیید را باز کن" }).waitFor();
+  console.log("✓ new signup waits for email verification instead of pretending there is a session");
+
+  // Failed login keeps the entered password and sends the Turnstile token to Supabase.
+  await page.locator('.auth-tab[data-mode="signin"]').click();
+  await page.locator("#authTurnstile [data-testid='turnstile-pass']").click();
+  await page.locator("#authEmail").fill("existing@example.test");
+  await page.locator("#authPassword").fill("WrongButTestOnly-12345");
+  await page.locator("#authSubmit").click();
+  await page.locator("#authFeedback").filter({ hasText: "ایمیل یا گذرواژه" }).waitFor();
+  assert.equal(await page.locator("#authPassword").inputValue(), "WrongButTestOnly-12345");
+  const signinCall = apiCalls.find(call => call.path.endsWith("/auth/v1/token"));
+  assert.equal(signinCall?.body?.gotrue_meta_security?.captcha_token, "cloudflare-e2e-token");
+  console.log("✓ failed login preserves the password field and submits the CAPTCHA token");
+
+  // Password reset uses the safe verification page and is CAPTCHA-protected.
+  await page.locator('.auth-tab[data-mode="reset"]').click();
+  await page.locator("#authTurnstile [data-testid='turnstile-pass']").click();
+  await page.locator("#authEmail").fill("existing@example.test");
+  await page.locator("#authSubmit").click();
+  await page.locator("#authFeedback").filter({ hasText: "بازیابی" }).waitFor();
+  const resetCall = apiCalls.find(call => call.path.endsWith("/auth/v1/recover"));
+  assert.equal(resetCall?.body?.gotrue_meta_security?.captcha_token, "cloudflare-e2e-token");
+  assert.equal(new URL(resetCall.url).searchParams.get("redirect_to"), "https://ngodstar9-lab.github.io/site-cs2/mazesta/verify.html");
+  console.log("✓ password recovery includes CAPTCHA and redirects to verify.html");
+
+  // Admin login is also protected and retains the password after rejection.
+  await page.goto("http://127.0.0.1:4174/mazesta/admin.html", { waitUntil: "domcontentloaded" });
+  await page.locator("#adminTurnstile [data-testid='turnstile-pass']").click();
+  await page.locator("#adminEmail").fill("existing@example.test");
+  await page.locator("#adminPassword").fill("WrongButTestOnly-12345");
+  await page.locator("#adminLoginButton").click();
+  await page.locator("#adminLoginNotice").filter({ hasText: "با حساب مطابقت ندارد" }).waitFor();
+  assert.equal(await page.locator("#adminPassword").inputValue(), "WrongButTestOnly-12345");
+  const adminLoginCall = apiCalls.filter(call => call.path.endsWith("/auth/v1/token")).at(-1);
+  assert.equal(adminLoginCall?.body?.gotrue_meta_security?.captcha_token, "cloudflare-e2e-token");
+  console.log("✓ admin login uses Turnstile and retains the password after rejection");
+
+  // Opening a verification email URL must not consume its one-time token before user action.
+  await page.goto("http://127.0.0.1:4174/mazesta/verify.html?token_hash=email-token-test&type=email", { waitUntil: "domcontentloaded" });
+  assert.equal(verifyCount, 0);
+  await page.locator("#verifyEmailButton").click();
+  await page.locator("#verifyTitle").filter({ hasText: "ایمیل تأیید شد" }).waitFor();
+  assert.equal(verifyCount, 1);
+  assert.equal(verifyRequests[0]?.token_hash, "email-token-test");
+  console.log("✓ email confirmation token is exchanged only after the visitor clicks");
+
+  // Recovery token is also explicit; the new password is sent only after the second form is submitted.
+  await page.goto("http://127.0.0.1:4174/mazesta/verify.html?token_hash=recovery-token-test&type=recovery", { waitUntil: "domcontentloaded" });
+  await page.locator("#verifyEmailButton").click();
+  await page.locator("#verifyPasswordForm").waitFor({ state: "visible" });
+  await page.locator("#verifyNewPassword").fill("TestOnly-LongPassword-2026");
+  await page.locator("#verifyNewPasswordAgain").fill("TestOnly-LongPassword-2026");
+  await page.locator("#verifyPasswordButton").click();
+  await page.locator("#verifyTitle").filter({ hasText: "گذرواژه تغییر کرد" }).waitFor();
+  const updateCall = apiCalls.find(call => call.method === "PUT" && call.path.endsWith("/auth/v1/user"));
+  assert.equal(updateCall?.body?.password, "TestOnly-LongPassword-2026");
+  console.log("✓ recovery flow verifies first and updates the password only after explicit submit");
+} finally {
+  await browser.close();
+  await new Promise(resolve => server.close(resolve));
+}
