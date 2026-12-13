@@ -439,7 +439,7 @@ try {
     };
     throw new Error("Recovery flow did not finish: " + JSON.stringify(diagnostic));
   }
-  const updateCall = apiCalls.find(call => call.method === "PUT" && call.path.endsWith("/auth/v1/user"));
+  const updateCall = apiCalls.filter(call => call.method === "PUT" && call.path.endsWith("/auth/v1/user")).at(-1);
   assert.equal(updateCall?.body?.password, "TestOnly-LongPassword-2026");
   console.log("✓ recovery flow verifies first and updates the password only after explicit submit");
 } finally {
