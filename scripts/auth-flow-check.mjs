@@ -87,7 +87,8 @@ const user = {
 };
 
 try {
-  const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
+  const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
+  const page = await context.newPage();
   await page.addInitScript(() => {
     window.MAZESTA_CONFIG = { turnstileSiteKey: "1x00000000000000000000AA" };
     let nextId = 0;
@@ -398,7 +399,7 @@ try {
   await page.locator("#accountContent").waitFor({ state: "visible" });
   // Supabase keeps the previous email active until the new address confirms the change.
   assert.equal(await page.locator("#accountEmail").textContent(), "existing@example.test");
-  const secondTab = await page.context().newPage();
+  const secondTab = await context.newPage();
   await secondTab.goto("http://127.0.0.1:4174/mazesta/account.html", { waitUntil: "domcontentloaded" });
   await secondTab.locator("#accountContent").waitFor({ state: "visible" });
   assert.equal(await secondTab.locator("#accountEmail").textContent(), "existing@example.test");
