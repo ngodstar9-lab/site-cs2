@@ -416,7 +416,19 @@ function renderRequest(row) {
   save.className = 'btn btn-primary btn-small';
   save.textContent = 'ذخیره وضعیت و پاسخ';
   save.addEventListener('click', () => saveRequest(row.id, status, response, quote, save));
-  footer.append(id, save);
+  const deliveryInstall = document.createElement('button');
+  deliveryInstall.type = 'button';
+  deliveryInstall.className = 'btn btn-ghost btn-small';
+  deliveryInstall.textContent = 'راهنمای نصب برای این مشتری';
+  deliveryInstall.addEventListener('click', () => prepareRequestDelivery(row, 'install'));
+
+  const deliveryUpdate = document.createElement('button');
+  deliveryUpdate.type = 'button';
+  deliveryUpdate.className = 'btn btn-ghost btn-small';
+  deliveryUpdate.textContent = 'راهنمای به‌روزرسانی';
+  deliveryUpdate.addEventListener('click', () => prepareRequestDelivery(row, 'update'));
+
+  footer.append(id, save, deliveryInstall, deliveryUpdate);
   card.append(footer);
 
   return card;
@@ -612,7 +624,7 @@ async function grantSubscription(event) {
 }
 
 async function copyCustomerDelivery(row, kind) {
-  const email = String(row.user?.email || '').trim();
+  const email = String(row.user?.email || row.customer_email || '').trim();
   if (!email) {
     setNotice($('#subscriptionAdminNotice'), 'برای این اشتراک ایمیل ثبت نشده است؛ ارسال بسته ممکن نیست.', 'error');
     return;
@@ -645,6 +657,41 @@ async function copyCustomerDelivery(row, kind) {
     setNotice($('#subscriptionAdminNotice'), `متن ${install ? 'نصب اولیه' : 'به‌روزرسانی'} برای ${email} کپی شد. اکنون آن را در ایمیل بچسبان و فایل ZIP نام‌برده را دستی ضمیمه کن.`, 'success');
   } catch (error) {
     setNotice($('#subscriptionAdminNotice'), 'کپی خودکار انجام نشد. مجوز Clipboard مرورگر را بررسی کن.', 'error');
+  }
+}
+
+async function prepareRequestDelivery(row, kind) {
+  const email = String(row.customer_email || '').trim();
+  if (!row.user_id || !email) {
+    setNotice($('#adminDashboardNotice'), 'برای این درخواست ایمیل یا شناسهٔ حساب موجود نیست.', 'error');
+    return;
+  }
+  try {
+    const { data: sub, error } = await supabase.from('subscriptions')
+      .select('plan_code,status,starts_at,expires_at,revoked_at')
+      .eq('user_id', row.user_id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    const now = Date.now();
+    const starts = sub?.starts_at ? Date.parse(sub.starts_at) : NaN;
+    const expires = sub?.expires_at ? Date.parse(sub.expires_at) : NaN;
+    const active = Boolean(sub && sub.status === 'active' && !sub.revoked_at &&
+      Number.isFinite(starts) && starts <= now &&
+      Number.isFinite(expires) && expires > now);
+    if (!active) {
+      setNotice($('#adminDashboardNotice'), 'برای این حساب اشتراک فعال پیدا نشد. ابتدا در بخش مدیریت اشتراک، دسترسی را فعال کن؛ بعد بسته را بفرست.', 'error');
+      return;
+    }
+    await copyCustomerDelivery({
+      customer_email: email,
+      plan_code: sub.plan_code,
+      expires_at: sub.expires_at,
+      user: { email }
+    }, kind);
+  } catch (error) {
+    setNotice($('#adminDashboardNotice'), 'بررسی اشتراک پیش از تحویل بسته ناموفق بود: ' + (error.message || 'خطای ارتباط'), 'error');
   }
 }
 
