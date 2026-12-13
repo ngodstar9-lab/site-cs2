@@ -100,6 +100,7 @@ function setAuthMode(mode) {
   const passwordFields = $('#passwordFields');
   const confirmFields = $('#confirmFields');
   const password = $('#authPassword');
+  const passwordConfirm = $('#authPasswordConfirm');
   if (mode === 'signup') {
     title.textContent = 'حساب MAZESTA بساز';
     intro.textContent = 'ایمیل و یک گذرواژهٔ قوی وارد کن.';
@@ -108,6 +109,7 @@ function setAuthMode(mode) {
     confirmFields.classList.remove('hidden');
     password.autocomplete = 'new-password';
     password.required = true;
+    passwordConfirm.required = true;
   } else if (mode === 'reset') {
     title.textContent = 'بازیابی گذرواژه';
     intro.textContent = 'لینک بازیابی به ایمیلت ارسال می‌شود.';
@@ -115,6 +117,7 @@ function setAuthMode(mode) {
     passwordFields.classList.add('hidden');
     confirmFields.classList.add('hidden');
     password.required = false;
+    passwordConfirm.required = false;
   } else {
     title.textContent = 'به MAZESTA خوش آمدی';
     intro.textContent = 'با ایمیل و گذرواژه وارد حساب خودت شو.';
@@ -123,6 +126,7 @@ function setAuthMode(mode) {
     confirmFields.classList.add('hidden');
     password.autocomplete = 'current-password';
     password.required = true;
+    passwordConfirm.required = false;
   }
   setAuthFeedback('');
   authCaptcha.reset();
