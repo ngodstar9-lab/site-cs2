@@ -491,8 +491,8 @@ async function saveRequest(id, statusControl, responseControl, quoteControl, but
     if (error) throw error;
     if (data?.error) throw new Error(data.error);
     if (!data?.ok) throw new Error('پاسخ معتبر از سرویس امن دریافت نشد.');
-    setNotice($('#adminDashboardNotice'), 'درخواست با موفقیت به‌روزرسانی شد.', 'success');
     await loadRequests();
+    setNotice($('#adminDashboardNotice'), 'درخواست با موفقیت به‌روزرسانی شد.', 'success');
   } catch (error) {
     setNotice($('#adminDashboardNotice'), `ذخیره انجام نشد: ${error.message || 'خطای ارتباط'}`, 'error');
   } finally {
