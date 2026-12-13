@@ -600,8 +600,6 @@ async function grantSubscription(event) {
     });
     setNotice($('#subscriptionAdminNotice'), `اشتراک ${data.subscription?.plan_code || $('#subscriptionPlan').value} برای ${selectedSubscriptionUser.email} به مدت ${days} روز فعال شد.`, 'success');
     await loadSubscriptions();
-    const searchForm = $('#subscriptionUserSearchForm');
-    if (searchForm) await findSubscriptionUser({ preventDefault() {} });
   } catch (error) {
     setNotice($('#subscriptionAdminNotice'), `فعال‌سازی اشتراک ناموفق بود: ${error.message}`, 'error');
   } finally {
