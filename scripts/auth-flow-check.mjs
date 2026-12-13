@@ -209,6 +209,15 @@ try {
     if (url.pathname.endsWith("/auth/v1/user")) return json(user);
     if (url.pathname.endsWith("/auth/v1/logout")) return route.fulfill({ status: 204, headers: corsHeaders, body: "" });
 
+    if (url.pathname.endsWith("/functions/v1/admin-subscriptions")) {
+      const account = { id: "55555555-5555-4555-8555-555555555555", email: "subscription-user@example.test", display_name: "Subscription Test", created_at: "2026-12-01T10:00:00.000Z" };
+      const subscription = { id: "66666666-6666-4666-8666-666666666666", user_id: account.id, plan_code: "pro", status: "active", starts_at: "2026-12-13T00:00:00.000Z", expires_at: "2027-01-27T00:00:00.000Z", revoked_at: null, created_at: "2026-12-13T00:00:00.000Z", admin_note: "E2E subscription integration", user: account };
+      if (body.action === "find_users") return json({ ok: true, users: [account] });
+      if (body.action === "list") return json({ ok: true, subscriptions: [subscription] });
+      if (body.action === "grant") return json({ ok: true, user: account, subscription: { ...subscription, plan_code: body.plan_code } });
+      if (body.action === "suspend" || body.action === "revoke") return json({ ok: true, subscription: { ...subscription, status: body.action === "suspend" ? "suspended" : "revoked" } });
+      return json({ error: "Unsupported action" }, 400);
+    }
     if (url.pathname.endsWith("/rest/v1/profiles")) {
       if (request.method() === "PATCH") return route.fulfill({ status: 204, headers: corsHeaders, body: "" });
       return json({ id: user.id, email: user.email, display_name: "Test Admin", role: "admin", created_at: "2026-01-01T00:00:00.000Z" });
@@ -388,6 +397,27 @@ try {
   const downloadedCsv = await csvDownload;
   assert.match(downloadedCsv.suggestedFilename(), /mazesta-requests-.*\.csv/);
   console.log("✓ admin request search and CSV export work");
+  // Exercise subscription lookup, grant and suspension through the protected admin Edge Function.
+  await page.locator("#subscriptionUserEmail").fill("subscription-user@example.test");
+  await page.locator("#subscriptionUserSearchButton").click();
+  await page.locator("#subscriptionUserResult").filter({ hasText: "subscription-user@example.test" }).waitFor();
+  await page.locator("#subscriptionUserResult button").click();
+  await page.locator("#subscriptionPlan").selectOption("team");
+  await page.locator("#subscriptionDays").fill("45");
+  await page.locator("#subscriptionAdminNote").fill("E2E subscription integration");
+  await page.locator("#subscriptionGrantButton").click();
+  await page.locator("#subscriptionAdminNotice").filter({ hasText: "به مدت 45 روز فعال شد" }).waitFor();
+  const grantCall = apiCalls.filter(call => call.path.endsWith("/functions/v1/admin-subscriptions") && call.body.action === "grant").at(-1);
+  assert.equal(grantCall?.body?.user_id, "55555555-5555-4555-8555-555555555555");
+  assert.equal(grantCall?.body?.plan_code, "team");
+  assert.equal(grantCall?.body?.days, 45);
+  assert.equal(grantCall?.body?.admin_note, "E2E subscription integration");
+  page.on("dialog", dialog => dialog.accept());
+  await page.locator("#subscriptionsList .subscription-row").filter({ hasText: "subscription-user@example.test" }).locator("button", { hasText: "تعلیق دسترسی" }).click();
+  await page.locator("#subscriptionAdminNotice").filter({ hasText: "عملیات تعلیق موقت" }).waitFor();
+  const suspendCall = apiCalls.filter(call => call.path.endsWith("/functions/v1/admin-subscriptions") && call.body.action === "suspend").at(-1);
+  assert.equal(suspendCall?.body?.subscription_id, "66666666-6666-4666-8666-666666666666");
+  console.log("✓ website admin searches a customer, grants a plan, and suspends the same subscription via the protected Edge Function");
 
   // The customer account page restores the same session and lets the owner accept an offer.
   await page.goto("http://127.0.0.1:4174/mazesta/account.html", { waitUntil: "domcontentloaded" });
