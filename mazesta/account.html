@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111329">
+  <meta name="description" content="مدیریت حساب، اشتراک، سفارش‌ها و درخواست‌های MAZESTA ASTRAL">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://hikjvtvtexzdpkrstugx.supabase.co; form-action 'self'; frame-ancestors 'none'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>حساب من | MAZESTA ASTRAL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="assets/mazesta-mark.svg" type="image/svg+xml">
+  <style>
+    .account-page-wrap{width:min(1120px,calc(100% - 34px));margin:46px auto 90px}
+    .account-page-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:24px}
+    .account-page-heading h1{font-size:clamp(28px,5vw,42px);margin:7px 0}
+    .account-page-heading p{margin:0;color:var(--muted);font-size:12px}
+    .account-page-actions{display:flex;gap:9px;flex-wrap:wrap}
+    .account-hero-card,.account-panel{border:1px solid var(--line);border-radius:20px;background:rgba(26,32,66,.78);box-shadow:var(--shadow)}
+    .account-hero-card{display:flex;align-items:center;gap:16px;padding:22px;margin-bottom:17px}
+    .account-hero-avatar{display:grid;place-items:center;flex:0 0 56px;height:56px;border-radius:17px;background:linear-gradient(135deg,#a5b4fc,#6366f1);color:#111329;font-size:25px;font-weight:900}
+    .account-hero-copy{display:grid;gap:5px;flex:1;min-width:0}
+    .account-hero-copy strong{font-size:17px}
+    .account-hero-copy span{color:var(--muted);font-size:11px;direction:ltr;text-align:right;overflow-wrap:anywhere}
+    .account-hero-badge{padding:6px 11px;border:1px solid rgba(129,140,248,.24);border-radius:20px;background:rgba(129,140,248,.12);color:var(--accent);font-size:10px}
+    .account-overview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:17px 0}
+    .account-overview-tile{padding:17px;border:1px solid var(--line);border-radius:14px;background:rgba(19,24,52,.65)}
+    .account-overview-tile span{display:block;color:var(--muted);font-size:10px}
+    .account-overview-tile strong{display:block;margin-top:8px;font-size:17px}
+    .account-content-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:17px}
+    .account-panel{padding:22px;min-width:0}
+    .account-panel h2{margin:0 0 7px;font-size:17px}
+    .account-panel-intro{margin:0 0 15px;color:var(--muted);font-size:10px;line-height:1.9}
+    .account-form{display:grid;gap:9px}
+    .account-form label{margin-top:5px;color:#c6cbed;font-size:11px}
+    .account-form input{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;outline:none;background:#111633;color:var(--text);font:inherit;font-size:12px}
+    .account-form input:focus{border-color:var(--primary-2);box-shadow:0 0 0 3px rgba(129,140,248,.12)}
+    .account-form button{margin-top:7px}
+    .account-feedback{min-height:22px;margin:10px 0 0;font-size:10px;line-height:1.9;overflow-wrap:anywhere}
+    .account-feedback.error{color:#ff9caa}.account-feedback.success{color:var(--success)}
+    .account-list{display:grid;gap:10px}
+    .account-list-card{padding:14px;border:1px solid var(--line);border-radius:13px;background:rgba(19,24,52,.65)}
+    .account-list-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .account-list-head strong{font-size:12px}
+    .account-list-meta,.account-list-note{margin:7px 0 0;color:var(--muted);font-size:10px;line-height:1.9;overflow-wrap:anywhere}
+    .account-list-response{margin:8px 0 0;padding:9px 11px;border-radius:9px;background:rgba(99,102,241,.08);color:#d8dcff;font-size:10px;line-height:1.8}
+    .account-list-quote{margin:8px 0 0;color:#9fe8cf;font-size:11px;font-weight:800}
+    .account-list-empty{padding:20px;border:1px dashed var(--line);border-radius:13px;color:var(--muted);font-size:11px;text-align:center}
+    .account-list-card button{margin-top:10px}
+    .account-page-notice{min-height:22px;color:var(--muted);font-size:11px;line-height:1.8}
+    .account-signedout{max-width:560px;margin:10vh auto;padding:30px;border:1px solid var(--line);border-radius:20px;background:rgba(26,32,66,.86);text-align:center}
+    .account-signedout h1{font-size:24px}.account-signedout p{color:var(--muted);font-size:12px;line-height:2}
+    .account-hidden{display:none!important}
+    @media(max-width:760px){.account-content-grid{grid-template-columns:1fr}.account-overview-grid{grid-template-columns:1fr}.account-page-heading{align-items:flex-start;flex-direction:column}.account-hero-card{align-items:flex-start;flex-wrap:wrap}.account-hero-badge{margin-inline-start:72px}}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <img src="assets/mazesta-mark.svg" alt="" class="brand-mark">
+      <span class="brand-copy"><strong>MAZESTA</strong><small>ASTRAL</small></span>
+    </a>
+    <div class="account-page-actions">
+      <a class="btn btn-ghost btn-small" href="index.html">بازگشت به سایت</a>
+      <a class="btn btn-ghost btn-small account-hidden" id="accountAdminLink" href="admin.html">پنل مدیریت</a>
+      <button class="btn btn-primary btn-small account-hidden" id="accountSignOut" type="button">خروج از حساب</button>
+    </div>
+  </header>
+
+  <main class="account-page-wrap">
+    <section class="account-signedout account-hidden" id="accountSignedOut">
+      <div class="eyebrow">YOUR MAZESTA ACCOUNT</div>
+      <h1>برای مشاهدهٔ حساب وارد شو</h1>
+      <p>با ورود به همان حساب قبلی، اطلاعات اشتراک، سفارش‌ها و درخواست‌هایت نمایش داده می‌شود. نشست ورود روی همین مرورگر ذخیره می‌شود تا دفعهٔ بعد دوباره رمز وارد نکنی.</p>
+      <a class="btn btn-primary" href="index.html?openLogin=1#account">ورود به حساب MAZESTA</a>
+    </section>
+
+    <section id="accountContent" class="account-hidden">
+      <div class="account-page-heading">
+        <div>
+          <div class="eyebrow">YOUR MAZESTA · PERSONAL SPACE</div>
+          <h1>حساب من</h1>
+          <p>تنظیمات امنیتی، اشتراک، سفارش‌ها و درخواست‌های تو در یکجا.</p>
+        </div>
+        <div class="account-page-actions">
+          <button class="btn btn-ghost btn-small" id="accountRefresh" type="button">تازه‌سازی اطلاعات</button>
+          <a class="btn btn-primary btn-small" href="index.html#plans">مشاهدهٔ پلن‌ها</a>
+        </div>
+      </div>
+
+      <section class="account-hero-card" aria-label="خلاصه حساب">
+        <div class="account-hero-avatar" id="accountAvatar">M</div>
+        <div class="account-hero-copy">
+          <strong id="accountDisplayName">حساب MAZESTA</strong>
+          <span id="accountEmail">—</span>
+        </div>
+        <span class="account-hero-badge" id="accountRoleBadge">کاربر</span>
+      </section>
+
+      <div class="account-overview-grid">
+        <article class="account-overview-tile"><span>وضعیت اشتراک</span><strong id="accountSubscription">در حال بررسی…</strong></article>
+        <article class="account-overview-tile"><span>پلن فعلی</span><strong id="accountPlan">—</strong></article>
+        <article class="account-overview-tile"><span>سفارش / درخواست</span><strong id="accountActivityCount">۰</strong></article>
+      </div>
+
+      <div class="account-content-grid">
+        <section class="account-panel">
+          <h2>اطلاعات پروفایل</h2>
+          <p class="account-panel-intro">نام نمایشی حساب خودت را تغییر بده. این نام در بخش‌های مختلف MAZESTA نشان داده می‌شود.</p>
+          <form id="accountProfileForm" class="account-form">
+            <label for="accountDisplayNameInput">نام نمایشی</label>
+            <input id="accountDisplayNameInput" maxlength="80" autocomplete="nickname" placeholder="نام دلخواه">
+            <button class="btn btn-primary" id="accountProfileSave" type="submit">ذخیرهٔ پروفایل</button>
+          </form>
+          <p class="account-feedback" id="accountProfileFeedback" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="account-panel">
+          <h2>تغییر ایمیل</h2>
+          <p class="account-panel-intro">ایمیل تازه پس از تأیید پیوندی که برایت فرستاده می‌شود جایگزین ایمیل فعلی خواهد شد.</p>
+          <form id="accountEmailForm" class="account-form">
+            <label for="accountNewEmail">ایمیل جدید</label>
+            <input id="accountNewEmail" type="email" autocomplete="email" placeholder="new-email@example.com" required>
+            <button class="btn btn-primary" id="accountEmailSave" type="submit">ارسال درخواست تغییر ایمیل</button>
+          </form>
+          <p class="account-feedback" id="accountEmailFeedback" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="account-panel">
+          <h2>تغییر گذرواژه</h2>
+          <p class="account-panel-intro">برای امنیت بیشتر، حداقل ۱۲ نویسه و یک گذرواژهٔ منحصربه‌فرد انتخاب کن.</p>
+          <form id="accountPasswordForm" class="account-form">
+            <label for="accountNewPassword">گذرواژهٔ تازه</label>
+            <input id="accountNewPassword" type="password" minlength="12" autocomplete="new-password" placeholder="حداقل ۱۲ نویسه" required>
+            <label for="accountNewPasswordAgain">تکرار گذرواژه</label>
+            <input id="accountNewPasswordAgain" type="password" minlength="12" autocomplete="new-password" placeholder="گذرواژه را دوباره وارد کن" required>
+            <button class="btn btn-primary" id="accountPasswordSave" type="submit">ذخیرهٔ گذرواژهٔ تازه</button>
+          </form>
+          <p class="account-feedback" id="accountPasswordFeedback" role="status" aria-live="polite"></p>
+        </section>
+
+        <section class="account-panel">
+          <h2>اشتراک فعلی</h2>
+          <p class="account-panel-intro">وضعیت اشتراک از پایگاه داده خوانده می‌شود و با زمان شروع، پایان و لغو آن تطبیق داده می‌شود.</p>
+          <div class="account-list-card">
+            <div class="account-list-head"><strong id="accountSubPlan">بدون اشتراک</strong><span class="request-status" id="accountSubStatus">نامشخص</span></div>
+            <p class="account-list-meta" id="accountSubDates">تاریخ شروع و پایان در اینجا نمایش داده می‌شود.</p>
+          </div>
+        </section>
+      </div>
+
+      <div class="account-content-grid">
+        <section class="account-panel">
+          <h2>درخواست‌های من</h2>
+          <p class="account-panel-intro">درخواست‌ها، پاسخ مدیریت و پیشنهاد قیمت را ببین و پیشنهادهای ارسالی را از همین‌جا بپذیر.</p>
+          <div class="account-list" id="accountRequests"><div class="account-list-empty">در حال دریافت درخواست‌ها…</div></div>
+        </section>
+        <section class="account-panel">
+          <h2>سفارش‌های من</h2>
+          <p class="account-panel-intro">تاریخچهٔ سفارش‌ها و وضعیت آن‌ها از پایگاه داده خوانده می‌شود. این نسخه پرداخت آنلاین را فعال نکرده است.</p>
+          <div class="account-list" id="accountOrders"><div class="account-list-empty">در حال دریافت سفارش‌ها…</div></div>
+        </section>
+      </div>
+      <p class="account-page-notice" id="accountPageNotice" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-main"><a class="brand" href="index.html"><img src="assets/mazesta-mark.svg" alt="" class="brand-mark"><span class="brand-copy"><strong>MAZESTA</strong><small>ASTRAL</small></span></a><p>Build your own universe.</p></div>
+    <div class="footer-bottom"><span>© MAZESTA ASTRAL</span><span>حساب امن و یکپارچه</span><a href="index.html#plans">پلن‌ها</a></div>
+  </footer>
+  <script type="module" src="account.js"></script>
+</body>
+</html>
