@@ -4,19 +4,22 @@ import path from "node:path";
 import vm from "node:vm";
 
 const root = process.cwd();
-const pages = ["index.html", "admin.html", "download.html", "privacy.html", "offline.html"];
+const pages = ["index.html", "admin.html", "download.html", "privacy.html", "offline.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/404.html"];
 
 function attr(tag, name) {
   const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])(.*?)\\1", "i"));
   return match?.[2] ?? null;
 }
 
-function localPath(value) {
+function localPath(value, fromFile) {
   if (!value || value.startsWith("#") || value.startsWith("?")) return null;
   if (/^(?:[a-z]+:|\/\/)/i.test(value)) return null;
   const pathname = value.split(/[?#]/, 1)[0];
   if (!pathname) return null;
-  return path.resolve(root, decodeURIComponent(pathname));
+  const decoded = decodeURIComponent(pathname);
+  return decoded.startsWith("/")
+    ? path.resolve(root, decoded.slice(1))
+    : path.resolve(root, path.dirname(fromFile), decoded);
 }
 
 for (const file of pages) {
@@ -59,10 +62,23 @@ for (const file of pages) {
   for (const match of html.matchAll(/<(?:a|link|script|img|source)\b[^>]*>/gi)) {
     const tag = match[0];
     const value = attr(tag, "href") ?? attr(tag, "src");
-    const target = localPath(value);
+    const target = localPath(value, file);
     if (target && path.extname(target)) {
       assert.ok(existsSync(target), file + ": missing local asset " + value);
     }
+  }
+
+  const referencedScripts = [...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi)]
+    .map((match) => localPath(match[1], file))
+    .filter((target) => target && existsSync(target));
+  for (const scriptPath of referencedScripts) {
+    const source = readFileSync(scriptPath, "utf8");
+    const selectors = [
+      ...[...source.matchAll(/\$\(["']#([A-Za-z0-9_-]+)["']\)/g)].map((match) => match[1]),
+      ...[...source.matchAll(/getElementById\(["']([A-Za-z0-9_-]+)["']\)/g)].map((match) => match[1])
+    ];
+    const missingSelectors = [...new Set(selectors)].filter((id) => !idSet.has(id));
+    assert.deepEqual(missingSelectors, [], file + ": script references missing DOM id(s) in " + path.relative(root, scriptPath));
   }
 
   const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
@@ -99,7 +115,7 @@ assert.match(indexHtml, /quran_user_backups/);
 assert.ok(indexHtml.includes("quran-offline.fa.json"));
 assert.doesNotMatch(sw, /manifest\.webmanifest/);
 
-for (const file of ["index.html", "admin.html"]) {
+for (const file of ["index.html", "admin.html", "mazesta/index.html", "mazesta/admin.html"]) {
   const html = readFileSync(path.join(root, file), "utf8");
   assert.match(html, /Content-Security-Policy/);
   assert.match(html, /object-src\s+['"]none['"]/);
@@ -109,4 +125,4 @@ for (const file of ["index.html", "admin.html"]) {
 const publicClientFiles = ["index.html", "admin.html"].map((file) => readFileSync(path.join(root, file), "utf8")).join("\n");
 assert.doesNotMatch(publicClientFiles, /sb_secret_[A-Za-z0-9_-]+|service_role/i, "A server-only Supabase key must never be shipped to the browser.");
 
-console.log("All Noor Quran website checks passed.");
+console.log("All Noor Quran and MAZESTA static-site checks passed.");
