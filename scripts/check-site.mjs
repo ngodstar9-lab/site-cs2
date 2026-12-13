@@ -4,7 +4,7 @@ import path from "node:path";
 import vm from "node:vm";
 
 const root = process.cwd();
-const pages = ["index.html", "admin.html", "download.html", "privacy.html", "offline.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/404.html"];
+const pages = ["index.html", "admin.html", "download.html", "privacy.html", "offline.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/account.html", "mazesta/404.html"];
 
 function attr(tag, name) {
   const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])(.*?)\\1", "i"));
@@ -78,7 +78,7 @@ for (const file of pages) {
       ...[...source.matchAll(/getElementById\(["']([A-Za-z0-9_-]+)["']\)/g)].map((match) => match[1])
     ];
     // These controls are intentionally rendered after authentication, not in static HTML.
-    const dynamicIds = new Set(["accountLogin", "refreshAccount", "signOutButton"]);
+    const dynamicIds = new Set(["accountLogin", "accountPageLink", "refreshAccount", "signOutButton"]);
     const missingSelectors = [...new Set(selectors)].filter((id) => !idSet.has(id) && !dynamicIds.has(id));
     assert.deepEqual(missingSelectors, [], file + ": script references missing DOM id(s) in " + path.relative(root, scriptPath));
   }
@@ -117,7 +117,7 @@ assert.match(indexHtml, /quran_user_backups/);
 assert.ok(indexHtml.includes("quran-offline.fa.json"));
 assert.doesNotMatch(sw, /manifest\.webmanifest/);
 
-for (const file of ["index.html", "admin.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html"]) {
+for (const file of ["index.html", "admin.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/account.html"]) {
   const html = readFileSync(path.join(root, file), "utf8");
   assert.match(html, /Content-Security-Policy/);
   assert.match(html, /object-src\s+['"]none['"]/);
