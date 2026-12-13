@@ -1,4 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
+import { TurnstileGate } from './turnstile.js';
 
 // The publishable key is designed for browser use. Never put a service_role key here.
 const SUPABASE_URL = 'https://hikjvtvtexzdpkrstugx.supabase.co';
@@ -18,6 +19,10 @@ const $ = (selector) => document.querySelector(selector);
 const authDialog = $('#authDialog');
 const recoveryDialog = $('#recoveryDialog');
 const requestDialog = $('#requestDialog');
+const authCaptcha = new TurnstileGate({
+  container: $('#authTurnstile'),
+  status: $('#authCaptchaStatus')
+});
 let authMode = 'signin';
 let currentSession = null;
 let selectedProductForRequest = null;
@@ -40,7 +45,7 @@ function setAuthFeedback(message, isError = false) {
 
 // Always return Auth confirmation and recovery links to the published MAZESTA page.
 // This prevents localhost development URLs from leaking into production email links.
-const PRODUCTION_REDIRECT_URL = 'https://ngodstar9-lab.github.io/site-cs2/mazesta/';
+const PRODUCTION_REDIRECT_URL = 'https://ngodstar9-lab.github.io/site-cs2/mazesta/verify.html';
 
 function pageRedirectUrl() {
   return PRODUCTION_REDIRECT_URL;
@@ -65,12 +70,25 @@ function friendlyAuthError(error) {
   if (code === 'weak_password') {
     return 'گذرواژه انتخابی ضعیف است؛ یک گذرواژهٔ قوی‌تر وارد کن.';
   }
+  if (code === 'captcha_failed' || code === 'captcha_required') {
+    return 'بررسی ضدربات تأیید نشد. آزمون Cloudflare را دوباره انجام بده.';
+  }
+  if (code === 'redirect_url_not_allowed' || message.toLowerCase().includes('redirect url')) {
+    return 'آدرس بازگشت در Supabase مجاز نیست. نشانی verify.html باید در Redirect URLs ثبت شود.';
+  }
+  if (code === 'otp_expired' || message.toLowerCase().includes('one-time token')) {
+    return 'پیوند ایمیل قبلاً استفاده شده یا اعتبارش تمام شده است. درخواست تازه‌ای بفرست.';
+  }
   return message || 'خطای نامشخص رخ داد. دوباره تلاش کن.';
 }
 
 function openAuth(mode = 'signin') {
   setAuthMode(mode);
   if (!authDialog.open) authDialog.showModal();
+  authCaptcha.mount().catch((error) => {
+    console.error('Cloudflare Turnstile initialization failed:', error);
+    setAuthFeedback('بارگذاری آزمون ضدربات انجام نشد. اتصال اینترنت را بررسی کن.', true);
+  });
 }
 
 function setAuthMode(mode) {
@@ -107,6 +125,13 @@ function setAuthMode(mode) {
     password.required = true;
   }
   setAuthFeedback('');
+  authCaptcha.reset();
+  if (authDialog.open) {
+    authCaptcha.mount().catch((error) => {
+      console.error('Cloudflare Turnstile initialization failed:', error);
+      setAuthFeedback('بارگذاری آزمون ضدربات انجام نشد. اتصال اینترنت را بررسی کن.', true);
+    });
+  }
 }
 
 function formatPrice(product) {
@@ -437,24 +462,40 @@ async function handleAuthSubmit(event) {
   submit.textContent = 'در حال انجام…';
   setAuthFeedback('');
   try {
+    const captchaToken = authCaptcha.getToken();
+    const captchaOptions = captchaToken ? { captchaToken } : {};
+
     if (authMode === 'signup') {
       const confirm = $('#authPasswordConfirm').value;
       if (password.length < 8) throw new Error('گذرواژه باید حداقل ۸ نویسه داشته باشد.');
       if (password !== confirm) throw new Error('تکرار گذرواژه با گذرواژه یکسان نیست.');
-      const { data, error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: pageRedirectUrl() } });
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: { emailRedirectTo: pageRedirectUrl(), ...captchaOptions }
+      });
       if (error) throw error;
-      if (data.session) {
+      if (Array.isArray(data.user?.identities) && data.user.identities.length === 0) {
+        setAuthFeedback('این ایمیل از قبل حساب دارد. ساخت حساب تازه انجام نشد و این گذرواژه روی حساب قبلی تنظیم نشده است. از بخش ورود یا بازیابی رمز استفاده کن.', true);
+      } else if (data.session) {
         setAuthFeedback('حساب ساخته شد و وارد شدی.');
         showToast('حساب MAZESTA ساخته شد.');
       } else {
-        setAuthFeedback('حساب ساخته شد. ایمیلت را برای تأیید باز کن، سپس وارد شو.');
+        setAuthFeedback('درخواست ساخت حساب ثبت شد. ایمیل تأیید را باز کن؛ صفحهٔ MAZESTA باز می‌شود و با زدن دکمهٔ «تأیید ایمیل» حساب فعال می‌شود.');
       }
     } else if (authMode === 'reset') {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: pageRedirectUrl() });
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: pageRedirectUrl(),
+        ...captchaOptions
+      });
       if (error) throw error;
-      setAuthFeedback('اگر این ایمیل حساب داشته باشد، لینک بازیابی برایش ارسال می‌شود.');
+      setAuthFeedback('درخواست بازیابی ثبت شد. ایمیل «بازیابی گذرواژه» را باز کن؛ در صفحهٔ MAZESTA تأیید را بزن و گذرواژهٔ تازه را انتخاب کن.');
     } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      const { error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+        options: captchaOptions
+      });
       if (error) throw error;
       setAuthFeedback('ورود موفق بود.');
       showToast('خوش آمدی!');
@@ -463,8 +504,14 @@ async function handleAuthSubmit(event) {
   } catch (error) {
     setAuthFeedback(friendlyAuthError(error), true);
   } finally {
+    // Keep the entered sign-in password visible after a failed attempt.
+    if (authMode === 'signin') $('#authPassword').value = password;
     submit.disabled = false;
     submit.textContent = authMode === 'signup' ? 'ساخت حساب' : authMode === 'reset' ? 'ارسال لینک بازیابی' : 'ورود به حساب';
+    authCaptcha.reset();
+    if (authDialog.open) {
+      authCaptcha.mount().catch((error) => console.error('Turnstile refresh failed:', error));
+    }
   }
 }
 
