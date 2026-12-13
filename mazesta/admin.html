@@ -60,7 +60,22 @@
     .subscription-data span{display:block;color:var(--muted);font-size:9px}
     .subscription-data strong{display:block;margin-top:4px;font-size:11px;overflow-wrap:anywhere}
     .subscription-row-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
-    .subscription-delivery-note{margin-top:12px;padding:10px 12px;border:1px dashed rgba(120,214,220,.25);border-radius:10px;color:var(--muted);font-size:10px;line-height:1.9}
+    .delivery-guide-dialog{width:min(760px,calc(100% - 24px));max-width:760px;max-height:min(92vh,920px);margin:auto;padding:0;border:1px solid rgba(139,160,255,.32);border-radius:20px;background:#111633;color:#eef1ff;box-shadow:0 28px 90px rgba(0,0,0,.62)}
+    .delivery-guide-dialog::backdrop{background:rgba(3,6,22,.78);backdrop-filter:blur(7px)}
+    .delivery-guide-inner{display:grid;gap:14px;padding:22px;max-height:92vh;overflow:auto}
+    .delivery-guide-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+    .delivery-guide-head h2{margin:4px 0;font-size:20px}
+    .delivery-guide-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+    .delivery-guide-meta>div{min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.035)}
+    .delivery-guide-meta span{display:block;color:var(--muted);font-size:9px}
+    .delivery-guide-meta strong{display:block;margin-top:5px;font-size:11px;overflow-wrap:anywhere;direction:ltr}
+    .delivery-guide-field{display:grid;gap:6px;color:#cbd2f2;font-size:11px}
+    .delivery-guide-field input,.delivery-guide-field textarea{width:100%;border:1px solid var(--line);border-radius:11px;background:#090e27;color:#edf0ff;padding:11px;font:inherit;font-size:11px;line-height:1.9}
+    .delivery-guide-field textarea{min-height:290px;resize:vertical;white-space:pre-wrap}
+    .delivery-guide-actions{display:flex;flex-wrap:wrap;gap:9px}
+    .delivery-guide-notice{margin:0;min-height:20px;color:var(--muted);font-size:10px;line-height:1.8}
+    .delivery-guide-note{margin:0;padding:11px;border:1px solid rgba(247,213,138,.2);border-radius:11px;background:rgba(247,213,138,.06);color:#e6d7ab;font-size:10px;line-height:1.9}
+    @media(max-width:640px){.delivery-guide-meta{grid-template-columns:1fr}.delivery-guide-inner{padding:16px}.delivery-guide-head{align-items:flex-start}.delivery-guide-field textarea{min-height:240px}}
     .subscription-selected{margin:10px 0;padding:10px 12px;border:1px solid rgba(120,214,220,.25);border-radius:10px;background:rgba(120,214,220,.06);font-size:11px;overflow-wrap:anywhere}
     @media(max-width:760px){.subscription-admin-grid{grid-template-columns:1fr}.subscription-data{grid-template-columns:1fr 1fr}.subscription-row-head{flex-direction:column}}
     @media(max-width:680px){.admin-toolbar-advanced{align-items:stretch;flex-direction:column}.admin-toolbar-advanced label{width:100%}.admin-current-account{align-items:flex-start;flex-direction:column}}
@@ -245,6 +260,36 @@
       </div>
     </section>
   </main>
-  <script type="module" src="admin.js?v=20261213-subscriptions-v2"></script>
+  <dialog class="delivery-guide-dialog" id="deliveryGuideDialog" aria-labelledby="deliveryGuideTitle">
+    <div class="delivery-guide-inner">
+      <div class="delivery-guide-head">
+        <div>
+          <div class="eyebrow">CUSTOMER DELIVERY</div>
+          <h2 id="deliveryGuideTitle">راهنمای تحویل MAZESTA ASTRAL</h2>
+          <p class="request-card-meta" id="deliveryGuideIntro">متن آمادهٔ مشتری در این پنجره نمایش داده می‌شود.</p>
+        </div>
+        <button class="dialog-close" id="deliveryGuideClose" type="button" aria-label="بستن راهنما">×</button>
+      </div>
+      <div class="delivery-guide-meta">
+        <div><span>ایمیل مشتری</span><strong id="deliveryGuideRecipient">—</strong></div>
+        <div><span>پلن و اعتبار</span><strong id="deliveryGuidePlan">—</strong></div>
+        <div><span>فایل پیوست</span><strong id="deliveryGuidePackage">—</strong></div>
+      </div>
+      <label class="delivery-guide-field" for="deliveryGuideSubject">موضوع ایمیل
+        <input id="deliveryGuideSubject" type="text" readonly>
+      </label>
+      <label class="delivery-guide-field" for="deliveryGuideBody">متن کامل راهنما
+        <textarea id="deliveryGuideBody" rows="14" readonly spellcheck="false"></textarea>
+      </label>
+      <p class="delivery-guide-note">این پنجره فقط راهنمای ایمیل را آماده می‌کند و خودش ایمیل ارسال نمی‌کند. فایل ZIP باید از پوشهٔ بستهٔ انتشار به ایمیل ضمیمه شود.</p>
+      <div class="delivery-guide-actions">
+        <button class="btn btn-primary" id="deliveryGuideCopy" type="button">کپی موضوع و متن ایمیل</button>
+        <button class="btn btn-ghost" id="deliveryGuideOpenEmail" type="button">بازکردن برنامهٔ ایمیل</button>
+        <button class="btn btn-ghost" id="deliveryGuideCloseBottom" type="button">بستن</button>
+      </div>
+      <p class="delivery-guide-notice" id="deliveryGuideNotice" role="status" aria-live="polite"></p>
+    </div>
+  </dialog>
+  <script type="module" src="admin.js?v=20261213-delivery-v3"></script>
 </body>
 </html>
