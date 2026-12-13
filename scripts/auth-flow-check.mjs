@@ -398,6 +398,19 @@ try {
   const downloadedCsv = await csvDownload;
   assert.match(downloadedCsv.suggestedFilename(), /mazesta-requests-.*\.csv/);
   console.log("✓ admin request search and CSV export work");
+  const firstRequest = page.locator("#requestsList .request-card").first();
+  await firstRequest.locator('textarea[aria-label="پاسخ قابل مشاهده برای مشتری"]').fill("E2E secure admin response");
+  await firstRequest.locator('input[aria-label="مبلغ پیشنهادی به تومان"]').fill("275000");
+  await firstRequest.locator("button", { hasText: "ذخیره وضعیت و پاسخ" }).click();
+  await page.locator("#adminDashboardNotice").filter({ hasText: "درخواست با موفقیت به‌روزرسانی شد" }).waitFor();
+  const purchaseUpdateCall = apiCalls.filter(call => call.path.endsWith("/functions/v1/admin-purchase-requests")).at(-1);
+  assert.equal(purchaseUpdateCall?.body?.action, "update");
+  assert.equal(purchaseUpdateCall?.body?.request_id, "44444444-4444-4444-8444-444444444444");
+  assert.equal(purchaseUpdateCall?.body?.admin_response, "E2E secure admin response");
+  assert.equal(purchaseUpdateCall?.body?.quoted_amount_toman, 275000);
+  assert.equal(apiCalls.some(call => call.method === "PATCH" && call.path.endsWith("/rest/v1/purchase_requests") && call.body.admin_response), false);
+  console.log("✓ admin purchase request updates use the protected server function");
+
   // Exercise subscription lookup, grant and suspension through the protected admin Edge Function.
   await page.locator("#subscriptionUserEmail").fill("subscription-user@example.test");
   await page.locator("#subscriptionUserSearchButton").click();
