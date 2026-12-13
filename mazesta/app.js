@@ -369,8 +369,8 @@ async function loadAccountData(session) {
   try {
     [subscriptionResult, ordersResult, requestsResult, profileResult] = await Promise.all([
       supabase.from('subscriptions').select('plan_code,status,starts_at,expires_at,revoked_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
-      supabase.from('store_orders').select('id,status,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(5),
-      supabase.from('purchase_requests').select('id,product_code,purchase_type,billing_interval,customer_note,status,admin_response,quoted_amount_toman,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(10),
+      supabase.from('store_orders').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
+      supabase.from('purchase_requests').select('id,product_code,purchase_type,billing_interval,customer_note,status,admin_response,quoted_amount_toman,created_at', { count: 'exact' }).eq('user_id', user.id).order('created_at', { ascending: false }).limit(10),
       supabase.from('profiles').select('role').eq('id', user.id).maybeSingle()
     ]);
   } catch (error) {
@@ -383,7 +383,18 @@ async function loadAccountData(session) {
     console.warn('Subscription lookup:', subscriptionResult.error.message);
   } else {
     const sub = subscriptionResult.data;
-    const active = sub && sub.status === 'active' && !sub.revoked_at && (!sub.expires_at || Date.parse(sub.expires_at) > Date.now());
+    const now = Date.now();
+    const startsAt = sub?.starts_at ? Date.parse(sub.starts_at) : Number.NaN;
+    const expiresAt = sub?.expires_at ? Date.parse(sub.expires_at) : Number.NaN;
+    const active = Boolean(
+      sub &&
+      sub.status === 'active' &&
+      !sub.revoked_at &&
+      Number.isFinite(startsAt) &&
+      startsAt <= now &&
+      Number.isFinite(expiresAt) &&
+      expiresAt > now
+    );
     $('#subscriptionValue').textContent = active ? 'فعال' : sub ? 'غیرفعال / منقضی' : 'بدون اشتراک';
     $('#planValue').textContent = sub?.plan_code ? String(sub.plan_code).toUpperCase() : '—';
   }
@@ -391,7 +402,7 @@ async function loadAccountData(session) {
     $('#ordersValue').textContent = 'نامشخص';
     console.warn('Request lookup:', requestsResult.error?.message || ordersResult.error?.message);
   } else {
-    const total = (ordersResult.data || []).length + (requestsResult.data || []).length;
+    const total = (ordersResult.count || 0) + (requestsResult.count || 0);
     $('#ordersValue').textContent = new Intl.NumberFormat('fa-IR').format(total);
     renderUserPurchaseRequests(requestsResult.data || []);
   }
