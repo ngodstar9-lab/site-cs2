@@ -4,7 +4,7 @@ import path from "node:path";
 import vm from "node:vm";
 
 const root = process.cwd();
-const pages = ["index.html", "admin.html", "download.html", "privacy.html", "offline.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/404.html"];
+const pages = ["index.html", "admin.html", "download.html", "privacy.html", "offline.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/404.html"];
 
 function attr(tag, name) {
   const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])(.*?)\\1", "i"));
@@ -117,7 +117,7 @@ assert.match(indexHtml, /quran_user_backups/);
 assert.ok(indexHtml.includes("quran-offline.fa.json"));
 assert.doesNotMatch(sw, /manifest\.webmanifest/);
 
-for (const file of ["index.html", "admin.html", "mazesta/index.html", "mazesta/admin.html"]) {
+for (const file of ["index.html", "admin.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html"]) {
   const html = readFileSync(path.join(root, file), "utf8");
   assert.match(html, /Content-Security-Policy/);
   assert.match(html, /object-src\s+['"]none['"]/);
@@ -126,5 +126,18 @@ for (const file of ["index.html", "admin.html", "mazesta/index.html", "mazesta/a
 
 const publicClientFiles = ["index.html", "admin.html"].map((file) => readFileSync(path.join(root, file), "utf8")).join("\n");
 assert.doesNotMatch(publicClientFiles, /sb_secret_[A-Za-z0-9_-]+|service_role/i, "A server-only Supabase key must never be shipped to the browser.");
+for (const file of ["mazesta/config.js", "mazesta/turnstile.js", "mazesta/verify.js"]) {
+  assert.ok(existsSync(path.join(root, file)), "Missing auth security module: " + file);
+}
+const turnstileHelper = readFileSync(path.join(root, "mazesta/turnstile.js"), "utf8");
+assert.match(turnstileHelper, /challenges\.cloudflare\.com\/turnstile\/v0\/api\.js/);
+assert.match(turnstileHelper, /getToken\(\)/);
+const publicApp = readFileSync(path.join(root, "mazesta/app.js"), "utf8");
+const adminApp = readFileSync(path.join(root, "mazesta/admin.js"), "utf8");
+assert.match(publicApp, /captchaToken/);
+assert.match(adminApp, /captchaToken/);
+assert.match(publicApp, /identities\.length === 0/);
+assert.match(publicApp, /verify\.html/);
+assert.match(adminApp, /verify\.html/);
 
 console.log("All Noor Quran and MAZESTA static-site checks passed.");
