@@ -5,6 +5,7 @@ const $ = (selector) => document.querySelector(selector);
 let currentAdmin = null;
 let productMap = new Map();
 let allRequests = [];
+let selectedSubscriptionUser = null;
 let resetCooldownUntil = Number(localStorage.getItem('mazesta-admin-reset-cooldown') || 0);
 let resetCooldownTicker = 0;
 const adminCaptcha = new TurnstileGate({
@@ -109,7 +110,7 @@ async function verifyAdmin(session) {
   }
   currentAdmin = user;
   showDashboard(user);
-  await loadRequests();
+  await Promise.all([loadRequests(), loadSubscriptions()]);
   return true;
 }
 
@@ -495,6 +496,244 @@ async function saveRequest(id, statusControl, responseControl, quoteControl, but
   }
 }
 
+
+const subscriptionStatusLabels = {
+  active: 'فعال',
+  suspended: 'تعلیق‌شده',
+  expired: 'منقضی‌شده',
+  revoked: 'لغوشده',
+  cancelled: 'لغوشده'
+};
+
+async function subscriptionApi(payload) {
+  const { data, error } = await supabase.functions.invoke('admin-subscriptions', { body: payload });
+  if (error) throw new Error(error.message || 'ارتباط با سرویس مدیریت اشتراک ناموفق بود.');
+  if (data?.error) throw new Error(data.error);
+  return data || {};
+}
+
+function renderSubscriptionUser(user) {
+  const host = $('#subscriptionUserResult');
+  host.replaceChildren();
+  const card = document.createElement('div');
+  card.className = 'subscription-user-result';
+  const details = document.createElement('div');
+  const email = document.createElement('strong');
+  email.textContent = user.email || 'بدون ایمیل';
+  const meta = document.createElement('small');
+  meta.textContent = [user.display_name || 'بدون نام نمایشی', user.created_at ? `عضویت: ${formatDate(user.created_at)}` : ''].filter(Boolean).join(' · ');
+  details.append(email, meta);
+  const choose = document.createElement('button');
+  choose.type = 'button';
+  choose.className = 'btn btn-primary btn-small';
+  choose.textContent = selectedSubscriptionUser?.id === user.id ? 'انتخاب شده' : 'انتخاب حساب';
+  choose.disabled = selectedSubscriptionUser?.id === user.id;
+  choose.addEventListener('click', () => {
+    selectedSubscriptionUser = user;
+    $('#subscriptionSelectedUser').textContent = `حساب انتخاب‌شده: ${user.email || user.id}`;
+    $('#subscriptionGrantButton').disabled = false;
+    choose.textContent = 'انتخاب شده';
+    choose.disabled = true;
+    setNotice($('#subscriptionAdminNotice'), 'حساب کاربر انتخاب شد. طرح و مدت را مشخص کن.', 'success');
+  });
+  card.append(details, choose);
+  host.append(card);
+}
+
+async function findSubscriptionUser(event) {
+  event.preventDefault();
+  const emailInput = $('#subscriptionUserEmail');
+  const email = emailInput.value.trim().toLowerCase();
+  if (!emailInput.checkValidity() || !email) {
+    setNotice($('#subscriptionAdminNotice'), 'یک ایمیل کامل و معتبر وارد کن.', 'error');
+    emailInput.focus();
+    return;
+  }
+  const button = $('#subscriptionUserSearchButton');
+  button.disabled = true;
+  setNotice($('#subscriptionAdminNotice'), 'در حال جست‌وجوی حساب…');
+  $('#subscriptionUserResult').replaceChildren();
+  try {
+    const data = await subscriptionApi({ action: 'find_users', query: email });
+    const users = Array.isArray(data.users) ? data.users : [];
+    if (!users.length) {
+      $('#subscriptionUserResult').textContent = 'حسابی با این ایمیل پیدا نشد. ابتدا کاربر باید در سایت MAZESTA ثبت‌نام کرده باشد.';
+      selectedSubscriptionUser = null;
+      $('#subscriptionSelectedUser').textContent = 'ابتدا حساب کاربر را جست‌وجو و انتخاب کن.';
+      $('#subscriptionGrantButton').disabled = true;
+      setNotice($('#subscriptionAdminNotice'), 'کاربری با این ایمیل پیدا نشد.', 'error');
+      return;
+    }
+    selectedSubscriptionUser = null;
+    $('#subscriptionSelectedUser').textContent = 'یکی از حساب‌های پیدا‌شده را انتخاب کن.';
+    $('#subscriptionGrantButton').disabled = true;
+    users.forEach(renderSubscriptionUser);
+    setNotice($('#subscriptionAdminNotice'), `${users.length} حساب پیدا شد. حساب درست را انتخاب کن.`, 'success');
+  } catch (error) {
+    setNotice($('#subscriptionAdminNotice'), `جست‌وجوی کاربر ناموفق بود: ${error.message}`, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function grantSubscription(event) {
+  event.preventDefault();
+  if (!selectedSubscriptionUser?.id) {
+    setNotice($('#subscriptionAdminNotice'), 'ابتدا یک حساب کاربری را جست‌وجو و انتخاب کن.', 'error');
+    return;
+  }
+  const days = Number($('#subscriptionDays').value);
+  if (!Number.isInteger(days) || days < 1 || days > 366) {
+    setNotice($('#subscriptionAdminNotice'), 'مدت اشتراک باید عدد صحیح بین ۱ تا ۳۶۶ روز باشد.', 'error');
+    return;
+  }
+  const button = $('#subscriptionGrantButton');
+  button.disabled = true;
+  setNotice($('#subscriptionAdminNotice'), 'در حال ثبت و فعال‌سازی اشتراک…');
+  try {
+    const data = await subscriptionApi({
+      action: 'grant',
+      user_id: selectedSubscriptionUser.id,
+      plan_code: $('#subscriptionPlan').value,
+      days,
+      admin_note: $('#subscriptionAdminNote').value.trim()
+    });
+    setNotice($('#subscriptionAdminNotice'), `اشتراک ${data.subscription?.plan_code || $('#subscriptionPlan').value} برای ${selectedSubscriptionUser.email} به مدت ${days} روز فعال شد.`, 'success');
+    await loadSubscriptions();
+    const searchForm = $('#subscriptionUserSearchForm');
+    if (searchForm) await findSubscriptionUser({ preventDefault() {} });
+  } catch (error) {
+    setNotice($('#subscriptionAdminNotice'), `فعال‌سازی اشتراک ناموفق بود: ${error.message}`, 'error');
+  } finally {
+    button.disabled = !selectedSubscriptionUser?.id;
+  }
+}
+
+function renderSubscriptions(rows) {
+  const host = $('#subscriptionsList');
+  host.replaceChildren();
+  if (!rows.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.textContent = 'هنوز اشتراکی ثبت نشده است.';
+    host.append(empty);
+    return;
+  }
+  rows.forEach((row) => {
+    const card = document.createElement('article');
+    card.className = 'subscription-row';
+    const head = document.createElement('div');
+    head.className = 'subscription-row-head';
+    const titleWrap = document.createElement('div');
+    const title = document.createElement('h3');
+    title.textContent = row.user?.email || row.user?.display_name || row.user_id || 'حساب کاربر';
+    const subline = document.createElement('p');
+    subline.className = 'request-card-meta';
+    subline.textContent = `طرح ${String(row.plan_code || '—').toUpperCase()} · شناسه: ${String(row.id || '').slice(0, 8)}`;
+    titleWrap.append(title, subline);
+    const badge = document.createElement('span');
+    badge.className = 'subscription-state';
+    badge.textContent = subscriptionStatusLabels[row.status] || row.status || 'نامشخص';
+    head.append(titleWrap, badge);
+    const dataGrid = document.createElement('div');
+    dataGrid.className = 'subscription-data';
+    const fields = [
+      ['شروع', formatDate(row.starts_at)],
+      ['پایان', formatDate(row.expires_at)],
+      ['ثبت شده', formatDate(row.created_at)]
+    ];
+    fields.forEach(([label, value]) => {
+      const field = document.createElement('div');
+      const caption = document.createElement('span');
+      caption.textContent = label;
+      const strong = document.createElement('strong');
+      strong.textContent = value;
+      field.append(caption, strong);
+      dataGrid.append(field);
+    });
+    card.append(head, dataGrid);
+    if (row.admin_note) {
+      const note = document.createElement('p');
+      note.className = 'request-card-meta';
+      note.textContent = `یادداشت مدیر: ${row.admin_note}`;
+      card.append(note);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'subscription-row-actions';
+    const manage = document.createElement('button');
+    manage.type = 'button';
+    manage.className = 'btn btn-ghost btn-small';
+    manage.textContent = 'تمدید / فعال‌سازی دوباره';
+    manage.addEventListener('click', () => {
+      selectedSubscriptionUser = {
+        id: row.user_id,
+        email: row.user?.email || '',
+        display_name: row.user?.display_name || ''
+      };
+      $('#subscriptionSelectedUser').textContent = `حساب انتخاب‌شده: ${selectedSubscriptionUser.email || selectedSubscriptionUser.id}`;
+      $('#subscriptionPlan').value = ['starter', 'pro', 'team'].includes(row.plan_code) ? row.plan_code : 'pro';
+      $('#subscriptionGrantButton').disabled = false;
+      $('#subscriptionAdminNote').value = '';
+      $('#subscriptionAdminPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setNotice($('#subscriptionAdminNotice'), 'طرح و مدت تازه را انتخاب و ثبت کن. این کار یک دورهٔ جدید می‌سازد.', 'success');
+    });
+    actions.append(manage);
+    if (row.status === 'active') {
+      const suspend = document.createElement('button');
+      suspend.type = 'button';
+      suspend.className = 'btn btn-ghost btn-small';
+      suspend.textContent = 'تعلیق دسترسی';
+      suspend.addEventListener('click', () => changeSubscriptionStatus(row, 'suspend', suspend));
+      const revoke = document.createElement('button');
+      revoke.type = 'button';
+      revoke.className = 'btn btn-ghost btn-small';
+      revoke.textContent = 'لغو کامل';
+      revoke.addEventListener('click', () => changeSubscriptionStatus(row, 'revoke', revoke));
+      actions.append(suspend, revoke);
+    } else if (row.status === 'suspended') {
+      const revoke = document.createElement('button');
+      revoke.type = 'button';
+      revoke.className = 'btn btn-ghost btn-small';
+      revoke.textContent = 'لغو کامل';
+      revoke.addEventListener('click', () => changeSubscriptionStatus(row, 'revoke', revoke));
+      actions.append(revoke);
+    }
+    card.append(actions);
+    host.append(card);
+  });
+}
+
+async function changeSubscriptionStatus(row, action, button) {
+  const verb = action === 'suspend' ? 'تعلیق موقت' : 'لغو کامل';
+  const email = row.user?.email || row.user_id;
+  if (!window.confirm(`دسترسی ${email} به MAZESTA ASTRAL با عملیات «${verb}» تغییر کند؟`)) return;
+  button.disabled = true;
+  try {
+    await subscriptionApi({ action, subscription_id: row.id });
+    setNotice($('#subscriptionAdminNotice'), `عملیات ${verb} برای ${email} انجام شد.`, 'success');
+    await loadSubscriptions();
+  } catch (error) {
+    setNotice($('#subscriptionAdminNotice'), `تغییر وضعیت ناموفق بود: ${error.message}`, 'error');
+    button.disabled = false;
+  }
+}
+
+async function loadSubscriptions() {
+  if (!currentAdmin) return;
+  const host = $('#subscriptionsList');
+  host.innerHTML = '<div class="empty-state">در حال دریافت فهرست اشتراک‌ها…</div>';
+  try {
+    const data = await subscriptionApi({ action: 'list' });
+    renderSubscriptions(Array.isArray(data.subscriptions) ? data.subscriptions : []);
+  } catch (error) {
+    host.replaceChildren();
+    const message = document.createElement('div');
+    message.className = 'empty-state';
+    message.textContent = `دریافت اشتراک‌ها ناموفق بود: ${error.message}`;
+    host.append(message);
+  }
+}
+
 async function init() {
   $('#adminLoginForm').addEventListener('submit', handleLogin);
   $('#adminForgotPassword').addEventListener('click', handlePasswordReset);
@@ -507,6 +746,9 @@ async function init() {
   $('#adminEmailUpdateForm').addEventListener('submit', handleAdminEmailUpdate);
   $('#adminPasswordUpdateForm').addEventListener('submit', handleAdminPasswordChange);
   $('#adminDisplayNameForm').addEventListener('submit', handleAdminDisplayNameSave);
+  $('#subscriptionUserSearchForm').addEventListener('submit', findSubscriptionUser);
+  $('#subscriptionGrantForm').addEventListener('submit', grantSubscription);
+  $('#refreshSubscriptions').addEventListener('click', loadSubscriptions);
   updateResetCooldownButton();
 
   adminCaptcha.mount().catch((error) => {
