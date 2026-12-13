@@ -55,7 +55,7 @@ function friendlyAuthError(error) {
   const code = error?.code || '';
   const message = error?.message || '';
 
-  if (code === 'invalid_credentials') {
+  if (code === 'invalid_credentials' || code === 'invalid_grant' || /invalid login credentials/i.test(message)) {
     return 'ایمیل یا گذرواژه درست نیست. اگر حساب را قبلاً ساخته‌ای، از تب «بازیابی رمز» برای تعیین گذرواژهٔ تازه استفاده کن.';
   }
   if (code === 'email_not_confirmed') {
