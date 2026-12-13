@@ -42,8 +42,15 @@ async function syncProfileEmail(session) {
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') {
     showPasswordRecoveryForm();
-  } else if (event === 'USER_UPDATED' && session?.user?.email) {
+  } else if ((event === 'USER_UPDATED' || event === 'SIGNED_IN') && session?.user?.email) {
     queueMicrotask(() => syncProfileEmail(session).catch((error) => console.warn('Profile email sync failed:', error)));
+    if (hasPkceCode && verificationType !== 'recovery') {
+      $('#verifyLinkPanel').classList.add('verify-hidden');
+      $('#verifyTitle').textContent = 'تأیید انجام شد';
+      $('#verifyIntro').textContent = 'تأیید ایمیل حساب انجام شد. می‌توانی به MAZESTA برگردی.';
+      $('#verifyDonePanel').classList.remove('verify-hidden');
+      setFeedback('پیوند ایمیل با موفقیت تأیید شد.');
+    }
   } else if (hasPkceCode && event === 'SIGNED_IN' && verificationType !== 'recovery') {
     $('#verifyLinkPanel').classList.add('verify-hidden');
     $('#verifyTitle').textContent = 'تأیید انجام شد';
