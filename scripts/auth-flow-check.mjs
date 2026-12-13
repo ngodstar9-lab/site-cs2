@@ -288,7 +288,18 @@ try {
   await page.locator("#verifyNewPassword").fill("TestOnly-LongPassword-2026");
   await page.locator("#verifyNewPasswordAgain").fill("TestOnly-LongPassword-2026");
   await page.locator("#verifyPasswordButton").click();
-  await page.locator("#verifyTitle").filter({ hasText: "گذرواژه تغییر کرد" }).waitFor();
+  try {
+    await page.locator("#verifyTitle").filter({ hasText: "گذرواژه تغییر کرد" }).waitFor({ timeout: 10000 });
+  } catch {
+    const diagnostic = {
+      title: await page.locator("#verifyTitle").textContent(),
+      feedback: await page.locator("#verifyFeedback").textContent(),
+      recoveryFormVisible: await page.locator("#verifyPasswordForm").isVisible(),
+      passwordLength: (await page.locator("#verifyNewPassword").inputValue()).length,
+      recentCalls: apiCalls.slice(-8).map(call => ({ method: call.method, path: call.path, body: call.body }))
+    };
+    throw new Error("Recovery flow did not finish: " + JSON.stringify(diagnostic));
+  }
   const updateCall = apiCalls.find(call => call.method === "PUT" && call.path.endsWith("/auth/v1/user"));
   assert.equal(updateCall?.body?.password, "TestOnly-LongPassword-2026");
   console.log("✓ recovery flow verifies first and updates the password only after explicit submit");
