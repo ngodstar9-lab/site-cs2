@@ -73,6 +73,7 @@ let signupIndex = 0;
 let verifyCount = 0;
 let verifyRequests = [];
 
+let testRequestStatus = "offer_sent";
 const user = {
   id: "11111111-1111-4111-8111-111111111111",
   aud: "authenticated",
