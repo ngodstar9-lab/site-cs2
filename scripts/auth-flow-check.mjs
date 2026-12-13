@@ -223,10 +223,26 @@ try {
   await page.locator('.auth-tab[data-mode="signin"]').click();
   assert.equal(await page.locator("#authPasswordConfirm").evaluate(element => element.required), false);
   await page.locator("#authTurnstile [data-testid='turnstile-pass']").click();
+  await page.locator("#authCaptchaStatus").filter({ hasText: "تأیید شد" }).waitFor();
   await page.locator("#authEmail").fill("existing@example.test");
   await page.locator("#authPassword").fill("WrongButTestOnly-12345");
   await page.locator("#authSubmit").click();
-  await page.locator("#authFeedback").filter({ hasText: "ایمیل یا گذرواژه" }).waitFor();
+  try {
+    await page.waitForFunction(() => {
+      const feedback = document.querySelector("#authFeedback")?.textContent || "";
+      return feedback.includes("ایمیل یا گذرواژه") || feedback.includes("آزمون امنیتی");
+    }, { timeout: 10000 });
+  } catch {
+    const diagnostic = {
+      feedback: await page.locator("#authFeedback").textContent(),
+      captchaStatus: await page.locator("#authCaptchaStatus").textContent(),
+      passwordConfirmRequired: await page.locator("#authPasswordConfirm").evaluate(element => element.required),
+      passwordValuePresent: Boolean(await page.locator("#authPassword").inputValue()),
+      recentCalls: apiCalls.slice(-8).map(call => ({ method: call.method, path: call.path, captcha: Boolean(call.body?.gotrue_meta_security?.captcha_token) }))
+    };
+    throw new Error("Login flow did not return feedback: " + JSON.stringify(diagnostic));
+  }
+  assert.match(await page.locator("#authFeedback").textContent(), /ایمیل یا گذرواژه/);
   assert.equal(await page.locator("#authPassword").inputValue(), "WrongButTestOnly-12345");
   const signinCall = apiCalls.find(call => call.path.endsWith("/auth/v1/token"));
   assert.equal(signinCall?.body?.gotrue_meta_security?.captcha_token, "cloudflare-e2e-token");
