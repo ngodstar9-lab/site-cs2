@@ -147,9 +147,15 @@ async function handlePasswordReset() {
 }
 
 async function signOut() {
-  await supabase.auth.signOut();
-  currentAdmin = null;
-  showLogin();
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+    currentAdmin = null;
+    showLogin();
+    setNotice($('#adminLoginNotice'), 'از حساب خارج شدی.', 'success');
+  } catch (error) {
+    setNotice($('#adminLoginNotice'), `خروج انجام نشد: ${error.message || 'خطای ارتباط'}`, 'error');
+  }
 }
 
 function updateStats(rows) {
@@ -266,26 +272,27 @@ async function loadRequests() {
   const list = $('#requestsList');
   list.innerHTML = '<div class="empty-state">در حال دریافت درخواست‌ها…</div>';
   setNotice($('#adminDashboardNotice'), '');
-  const [requestsResult, productsResult] = await Promise.all([
-    supabase.from('purchase_requests')
-      .select('id,user_id,customer_email,product_code,purchase_type,billing_interval,customer_note,status,admin_response,quoted_amount_toman,created_at,updated_at,responded_at')
-      .order('created_at', { ascending: false })
-      .limit(200),
-    supabase.from('store_products').select('code,name_fa')
-  ]);
-  if (productsResult.error) {
-    setNotice($('#adminDashboardNotice'), `دریافت نام پلن‌ها ناموفق بود: ${productsResult.error.message}`, 'error');
-  } else {
-    productMap = new Map((productsResult.data || []).map((p) => [p.code, p]));
+  try {
+    const [requestsResult, productsResult] = await Promise.all([
+      supabase.from('purchase_requests')
+        .select('id,user_id,customer_email,product_code,purchase_type,billing_interval,customer_note,status,admin_response,quoted_amount_toman,created_at,updated_at,responded_at')
+        .order('created_at', { ascending: false })
+        .limit(200),
+      supabase.from('store_products').select('code,name_fa')
+    ]);
+    if (productsResult.error) {
+      setNotice($('#adminDashboardNotice'), `دریافت نام پلن‌ها ناموفق بود: ${productsResult.error.message}`, 'error');
+    } else {
+      productMap = new Map((productsResult.data || []).map((p) => [p.code, p]));
+    }
+    if (requestsResult.error) throw requestsResult.error;
+    allRequests = requestsResult.data || [];
+    updateStats(allRequests);
+    renderRequests();
+  } catch (error) {
+    list.replaceChildren();
+    setNotice($('#adminDashboardNotice'), `دریافت درخواست‌ها ناموفق بود: ${error.message || 'خطای ارتباط'}`, 'error');
   }
-  if (requestsResult.error) {
-    list.innerHTML = '';
-    setNotice($('#adminDashboardNotice'), `دریافت درخواست‌ها ناموفق بود: ${requestsResult.error.message}`, 'error');
-    return;
-  }
-  allRequests = requestsResult.data || [];
-  updateStats(allRequests);
-  renderRequests();
 }
 
 async function saveRequest(id, statusControl, responseControl, quoteControl, button) {
@@ -308,14 +315,16 @@ async function saveRequest(id, statusControl, responseControl, quoteControl, but
     quoted_amount_toman: quoteAmount,
     responded_at: ['offer_sent', 'rejected', 'completed'].includes(status) ? new Date().toISOString() : null
   };
-  const { error } = await supabase.from('purchase_requests').update(updateData).eq('id', id);
-  button.disabled = false;
-  if (error) {
-    setNotice($('#adminDashboardNotice'), `ذخیره انجام نشد: ${error.message}`, 'error');
-    return;
+  try {
+    const { error } = await supabase.from('purchase_requests').update(updateData).eq('id', id);
+    if (error) throw error;
+    setNotice($('#adminDashboardNotice'), 'درخواست با موفقیت به‌روزرسانی شد.', 'success');
+    await loadRequests();
+  } catch (error) {
+    setNotice($('#adminDashboardNotice'), `ذخیره انجام نشد: ${error.message || 'خطای ارتباط'}`, 'error');
+  } finally {
+    button.disabled = false;
   }
-  setNotice($('#adminDashboardNotice'), 'درخواست با موفقیت به‌روزرسانی شد.', 'success');
-  await loadRequests();
 }
 
 async function init() {
