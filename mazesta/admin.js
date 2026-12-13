@@ -419,13 +419,13 @@ function renderRequest(row) {
   const deliveryInstall = document.createElement('button');
   deliveryInstall.type = 'button';
   deliveryInstall.className = 'btn btn-ghost btn-small';
-  deliveryInstall.textContent = 'راهنمای نصب برای این مشتری';
+  deliveryInstall.textContent = 'نمایش راهنمای نصب برای مشتری';
   deliveryInstall.addEventListener('click', () => prepareRequestDelivery(row, 'install'));
 
   const deliveryUpdate = document.createElement('button');
   deliveryUpdate.type = 'button';
   deliveryUpdate.className = 'btn btn-ghost btn-small';
-  deliveryUpdate.textContent = 'راهنمای به‌روزرسانی';
+  deliveryUpdate.textContent = 'نمایش راهنمای به‌روزرسانی';
   deliveryUpdate.addEventListener('click', () => prepareRequestDelivery(row, 'update'));
 
   footer.append(id, save, deliveryInstall, deliveryUpdate);
@@ -623,17 +623,22 @@ async function grantSubscription(event) {
   }
 }
 
-async function copyCustomerDelivery(row, kind) {
+function isActiveSubscription(row) {
+  const starts = row?.starts_at ? Date.parse(row.starts_at) : NaN;
+  const expires = row?.expires_at ? Date.parse(row.expires_at) : NaN;
+  return Boolean(row && row.status === 'active' && !row.revoked_at &&
+    Number.isFinite(starts) && starts <= Date.now() &&
+    Number.isFinite(expires) && expires > Date.now());
+}
+
+function makeCustomerDelivery(row, kind) {
   const email = String(row.user?.email || row.customer_email || '').trim();
-  if (!email) {
-    setNotice($('#subscriptionAdminNotice'), 'برای این اشتراک ایمیل ثبت نشده است؛ ارسال بسته ممکن نیست.', 'error');
-    return;
-  }
   const install = kind === 'install';
   const fileName = 'MAZESTA_ASTRAL_15_0_3_WINDOWS_INSTALL_BUNDLE.zip';
+  const subject = `MAZESTA ASTRAL | ${install ? 'راهنمای نصب اولیه' : 'راهنمای به‌روزرسانی'} | ${String(row.plan_code || '').toUpperCase()}`;
   const steps = install
-    ? '۱) فایل ZIP را استخراج کن.\n۲) برای نصب اولیه SETUP_MAZESTA_ASTRAL.bat را اجرا کن.\n۳) پس از نصب، VERIFY_MAZESTA_1503.bat را اجرا کن.\n۴) برنامه را از میان‌بر MAZESTA ASTRAL باز کن.'
-    : '۱) اگر MAZESTA نصب است، برنامه را ببند.\n۲) ZIP را در پوشه‌ای تازه استخراج کن.\n۳) UPDATE_ONLY.bat را اجرا کن؛ این گزینه فقط برای نصب موجود است.\n۴) پس از به‌روزرسانی VERIFY_MAZESTA_1503.bat را اجرا کن.';
+    ? '۱) فایل ZIP پیوست را در یک پوشهٔ تازه استخراج کن.\n۲) برای نصب اولیه فایل SETUP_MAZESTA_ASTRAL.bat را اجرا کن.\n۳) پس از پایان نصب، VERIFY_MAZESTA_1503.bat را اجرا کن.\n۴) برنامه را از میان‌بر MAZESTA ASTRAL باز کن و با حساب Cloud خودت وارد شو.'
+    : '۱) ابتدا MAZESTA ASTRAL را کامل ببند.\n۲) فایل ZIP پیوست را در یک پوشهٔ تازه استخراج کن.\n۳) UPDATE_ONLY.bat را اجرا کن؛ این گزینه فقط برای برنامه‌ای است که قبلاً نصب شده.\n۴) پس از پایان به‌روزرسانی، VERIFY_MAZESTA_1503.bat را اجرا کن و سپس برنامه را باز کن.';
   const body = [
     'سلام،',
     '',
@@ -641,31 +646,100 @@ async function copyCustomerDelivery(row, kind) {
     `پلن: ${String(row.plan_code || '').toUpperCase()}`,
     `اعتبار تا: ${formatDate(row.expires_at)}`,
     '',
-    `فایل پیوست: ${fileName}`,
+    `فایل پیوست موردنیاز: ${fileName}`,
     '',
     steps,
     '',
-    'برای بازنشانی قفل محلی، پس از اجرای برنامه گزینه «ورود با ایمیل بازیابی» را انتخاب کن. اگر گذرواژه Cloud را فراموش کرده‌ای، ابتدا ایمیل بازیابی Supabase را دریافت کن؛ سپس با رمز جدید Cloud می‌توانی برای قفل محلی رمز تازه تعریف کنی.',
+    'بازیابی قفل محلی: از فایل UNLOCK_MAZESTA_ASTRAL.bat استفاده کن و طبق راهنمای بازیابی داخل برنامه، با همان حساب Cloud احراز هویت کن. این ابزار اشتراک یا ورود Cloud را دور نمی‌زند.',
     '',
-    'نکته: برای استفاده از امکانات محافظت‌شده، اتصال اینترنت و ورود به همان حساب MAZESTA Cloud لازم است.',
+    'برای دسترسی به قابلیت‌های پلن، اتصال اینترنت و ورود به همان حساب MAZESTA Cloud لازم است.',
+    '',
+    'اگر هنگام نصب یا Verify خطایی دیدی، متن کامل خطا یا گزارش Verify را برای پشتیبانی بفرست.',
     '',
     'با احترام،',
     'پشتیبانی MAZESTA ASTRAL'
-  ].join('\n');
+  ].join('\\n');
+  return { email, subject, body, fileName, install };
+}
+
+function openCustomerDelivery(row, kind, noticeElement = $('#subscriptionAdminNotice')) {
+  const email = String(row.user?.email || row.customer_email || '').trim();
+  if (!email) {
+    setNotice(noticeElement, 'ایمیل مشتری در این رکورد ثبت نشده است؛ راهنمای ارسال آماده نشد.', 'error');
+    return false;
+  }
+  if (!isActiveSubscription(row)) {
+    setNotice(noticeElement, 'برای این حساب اشتراک فعال و معتبر پیدا نشد. ابتدا اشتراک را فعال یا تمدید کن.', 'error');
+    return false;
+  }
+
+  const guide = makeCustomerDelivery(row, kind);
+  $('#deliveryGuideTitle').textContent = guide.install ? 'راهنمای نصب اولیه برای مشتری' : 'راهنمای به‌روزرسانی برای مشتری';
+  $('#deliveryGuideIntro').textContent = 'خروجی آماده شده است؛ متن را می‌توانی ببینی، کپی کنی یا در برنامهٔ ایمیل باز کنی.';
+  $('#deliveryGuideRecipient').textContent = guide.email;
+  $('#deliveryGuidePlan').textContent = `${String(row.plan_code || '—').toUpperCase()} · ${formatDate(row.expires_at)}`;
+  $('#deliveryGuidePackage').textContent = guide.fileName;
+  $('#deliveryGuideSubject').value = guide.subject;
+  $('#deliveryGuideBody').value = guide.body;
+  $('#deliveryGuideNotice').textContent = 'راهنما آماده است. فایل ZIP را هنگام ارسال ایمیل ضمیمه کن.';
+  $('#deliveryGuideCopy').disabled = false;
+  $('#deliveryGuideOpenEmail').dataset.email = guide.email;
+  $('#deliveryGuideOpenEmail').dataset.subject = guide.subject;
+  $('#deliveryGuideOpenEmail').dataset.body = guide.body;
+
+  const dialog = $('#deliveryGuideDialog');
+  if (!dialog.open) dialog.showModal();
+  setNotice(noticeElement, `راهنمای ${guide.install ? 'نصب' : 'به‌روزرسانی'} برای ${guide.email} آماده و در پنجره نمایش داده شد.`, 'success');
+  return true;
+}
+
+async function copyDeliveryGuide() {
+  const subject = $('#deliveryGuideSubject').value;
+  const body = $('#deliveryGuideBody').value;
+  const text = `Subject: ${subject}\\n\\n${body}`;
+  const notice = $('#deliveryGuideNotice');
   try {
-    await navigator.clipboard.writeText(body);
-    setNotice($('#subscriptionAdminNotice'), `متن ${install ? 'نصب اولیه' : 'به‌روزرسانی'} برای ${email} کپی شد. اکنون آن را در ایمیل بچسبان و فایل ZIP نام‌برده را دستی ضمیمه کن.`, 'success');
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const fallback = document.createElement('textarea');
+      fallback.value = text;
+      fallback.setAttribute('readonly', '');
+      fallback.style.position = 'fixed';
+      fallback.style.opacity = '0';
+      fallback.style.pointerEvents = 'none';
+      document.body.append(fallback);
+      fallback.select();
+      const copied = document.execCommand('copy');
+      fallback.remove();
+      if (!copied) throw new Error('clipboard_unavailable');
+    }
+    notice.textContent = 'موضوع و متن کامل ایمیل کپی شد. حالا در ایمیل مشتری Paste کن و ZIP را پیوست کن.';
+    notice.style.color = 'var(--success)';
+    setNotice($('#adminDashboardNotice'), 'متن راهنمای مشتری کپی شد.', 'success');
+    setNotice($('#subscriptionAdminNotice'), 'متن راهنمای مشتری کپی شد.', 'success');
   } catch (error) {
-    setNotice($('#subscriptionAdminNotice'), 'کپی خودکار انجام نشد. مجوز Clipboard مرورگر را بررسی کن.', 'error');
+    notice.textContent = 'کپی خودکار توسط مرورگر مسدود شد؛ متن کامل هنوز در کادر بالاست و می‌توانی آن را انتخاب و کپی کنی.';
+    notice.style.color = '#ffcb82';
   }
 }
 
+function openDeliveryEmailDraft() {
+  const email = $('#deliveryGuideOpenEmail').dataset.email || '';
+  const subject = $('#deliveryGuideSubject').value;
+  const body = $('#deliveryGuideBody').value;
+  const url = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  window.location.href = url;
+}
+
 async function prepareRequestDelivery(row, kind) {
+  const notice = $('#adminDashboardNotice');
   const email = String(row.customer_email || '').trim();
   if (!row.user_id || !email) {
-    setNotice($('#adminDashboardNotice'), 'برای این درخواست ایمیل یا شناسهٔ حساب موجود نیست.', 'error');
+    setNotice(notice, 'برای این درخواست ایمیل یا شناسهٔ حساب موجود نیست.', 'error');
     return;
   }
+  setNotice(notice, 'در حال بررسی اشتراک مشتری…');
   try {
     const { data: sub, error } = await supabase.from('subscriptions')
       .select('plan_code,status,starts_at,expires_at,revoked_at')
@@ -674,24 +748,20 @@ async function prepareRequestDelivery(row, kind) {
       .limit(1)
       .maybeSingle();
     if (error) throw error;
-    const now = Date.now();
-    const starts = sub?.starts_at ? Date.parse(sub.starts_at) : NaN;
-    const expires = sub?.expires_at ? Date.parse(sub.expires_at) : NaN;
-    const active = Boolean(sub && sub.status === 'active' && !sub.revoked_at &&
-      Number.isFinite(starts) && starts <= now &&
-      Number.isFinite(expires) && expires > now);
-    if (!active) {
-      setNotice($('#adminDashboardNotice'), 'برای این حساب اشتراک فعال پیدا نشد. ابتدا در بخش مدیریت اشتراک، دسترسی را فعال کن؛ بعد بسته را بفرست.', 'error');
+    if (!isActiveSubscription(sub)) {
+      setNotice(notice, 'برای این حساب اشتراک فعال پیدا نشد. ابتدا در بخش مدیریت اشتراک، دسترسی را فعال کن؛ بعد راهنما را آماده کن.', 'error');
       return;
     }
-    await copyCustomerDelivery({
+    openCustomerDelivery({
       customer_email: email,
       plan_code: sub.plan_code,
+      starts_at: sub.starts_at,
       expires_at: sub.expires_at,
-      user: { email }
-    }, kind);
+      status: sub.status,
+      revoked_at: sub.revoked_at
+    }, kind, notice);
   } catch (error) {
-    setNotice($('#adminDashboardNotice'), 'بررسی اشتراک پیش از تحویل بسته ناموفق بود: ' + (error.message || 'خطای ارتباط'), 'error');
+    setNotice(notice, 'بررسی اشتراک قبل از آماده‌سازی راهنما ناموفق بود: ' + (error.message || 'خطای ارتباط'), 'error');
   }
 }
 
@@ -793,13 +863,13 @@ function renderSubscriptions(rows) {
     const installDraft = document.createElement('button');
     installDraft.type = 'button';
     installDraft.className = 'btn btn-ghost btn-small';
-    installDraft.textContent = 'کپی راهنمای نصب اولیه';
-    installDraft.addEventListener('click', () => copyCustomerDelivery(row, 'install'));
+    installDraft.textContent = 'نمایش راهنمای نصب اولیه';
+    installDraft.addEventListener('click', () => openCustomerDelivery(row, 'install', $('#subscriptionAdminNotice')));
     const updateDraft = document.createElement('button');
     updateDraft.type = 'button';
     updateDraft.className = 'btn btn-ghost btn-small';
-    updateDraft.textContent = 'کپی راهنمای به‌روزرسانی';
-    updateDraft.addEventListener('click', () => copyCustomerDelivery(row, 'update'));
+    updateDraft.textContent = 'نمایش راهنمای به‌روزرسانی';
+    updateDraft.addEventListener('click', () => openCustomerDelivery(row, 'update', $('#subscriptionAdminNotice')));
     deliveryActions.append(installDraft, updateDraft);
     card.append(deliveryNote, deliveryActions);
     host.append(card);
@@ -852,6 +922,13 @@ async function init() {
   $('#subscriptionUserSearchForm').addEventListener('submit', findSubscriptionUser);
   $('#subscriptionGrantForm').addEventListener('submit', grantSubscription);
   $('#refreshSubscriptions').addEventListener('click', loadSubscriptions);
+  $('#deliveryGuideCopy').addEventListener('click', copyDeliveryGuide);
+  $('#deliveryGuideOpenEmail').addEventListener('click', openDeliveryEmailDraft);
+  $('#deliveryGuideClose').addEventListener('click', () => $('#deliveryGuideDialog').close());
+  $('#deliveryGuideCloseBottom').addEventListener('click', () => $('#deliveryGuideDialog').close());
+  $('#deliveryGuideDialog').addEventListener('click', (event) => {
+    if (event.target === $('#deliveryGuideDialog')) $('#deliveryGuideDialog').close();
+  });
   updateResetCooldownButton();
 
   adminCaptcha.mount().catch((error) => {
