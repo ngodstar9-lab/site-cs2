@@ -154,7 +154,12 @@ try {
       body: JSON.stringify(payload)
     });
 
-    if (url.pathname.endsWith("/rest/v1/store_products")) return json([]);
+    if (url.pathname.endsWith("/rest/v1/store_products")) return json([{
+      code: "pro", name_fa: "پلن حرفه‌ای", tagline_fa: "پلن آزمایشی",
+      description_fa: "Test", features: [], billing_interval: "month",
+      price_minor: null, currency: "EUR", is_active: true,
+      checkout_enabled: false, sort_order: 1
+    }]);
     if (url.pathname.endsWith("/auth/v1/signup")) {
       return json(signupResponses[Math.min(signupIndex++, signupResponses.length - 1)]);
     }
@@ -192,12 +197,39 @@ try {
       });
     }
     if (url.pathname.endsWith("/auth/v1/user") && request.method() === "PUT") {
-      return json({ ...user, email_confirmed_at: "2026-01-01T00:00:00.000Z" });
+      return json({ ...user, ...body, email_confirmed_at: "2026-01-01T00:00:00.000Z" });
     }
-    if (url.pathname.endsWith("/auth/v1/user")) {
-      return json({ message: "no active test session" }, 401);
-    }
+    if (url.pathname.endsWith("/auth/v1/user")) return json(user);
     if (url.pathname.endsWith("/auth/v1/logout")) return route.fulfill({ status: 204, body: "" });
+
+    if (url.pathname.endsWith("/rest/v1/profiles")) {
+      if (request.method() === "PATCH") return route.fulfill({ status: 204, body: "" });
+      return json({ id: user.id, email: user.email, display_name: "Test Admin", role: "admin", created_at: "2026-01-01T00:00:00.000Z" });
+    }
+    if (url.pathname.endsWith("/rest/v1/purchase_requests")) {
+      if (request.method() === "PATCH") return route.fulfill({ status: 204, body: "" });
+      return json([{
+        id: "44444444-4444-4444-8444-444444444444",
+        user_id: user.id,
+        customer_email: user.email,
+        product_code: "pro",
+        purchase_type: "subscription",
+        billing_interval: "month",
+        customer_note: "test request",
+        status: "offer_sent",
+        admin_response: "Test offer",
+        quoted_amount_toman: 250000,
+        created_at: "2026-12-10T10:00:00.000Z",
+        updated_at: "2026-12-10T10:00:00.000Z",
+        responded_at: "2026-12-10T11:00:00.000Z"
+      }]);
+    }
+    if (url.pathname.endsWith("/rest/v1/store_orders")) return json([]);
+    if (url.pathname.endsWith("/rest/v1/subscriptions")) return json({
+      plan_code: "pro", status: "active",
+      starts_at: "2026-01-01T00:00:00.000Z",
+      expires_at: "2027-01-01T00:00:00.000Z", revoked_at: null
+    });
     return json({});
   });
 
