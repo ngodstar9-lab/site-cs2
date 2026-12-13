@@ -218,6 +218,7 @@ try {
       if (body.action === "suspend" || body.action === "revoke") return json({ ok: true, subscription: { ...subscription, status: body.action === "suspend" ? "suspended" : "revoked" } });
       return json({ error: "Unsupported action" }, 400);
     }
+    if (url.pathname.endsWith("/functions/v1/admin-purchase-requests")) return json({ ok: true, request: { id: body.request_id, status: body.status } });
     if (url.pathname.endsWith("/rest/v1/profiles")) {
       if (request.method() === "PATCH") return route.fulfill({ status: 204, headers: corsHeaders, body: "" });
       return json({ id: user.id, email: user.email, display_name: "Test Admin", role: "admin", created_at: "2026-01-01T00:00:00.000Z" });
