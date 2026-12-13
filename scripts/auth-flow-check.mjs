@@ -200,14 +200,14 @@ try {
       return json({ ...user, ...body, email_confirmed_at: "2026-01-01T00:00:00.000Z" });
     }
     if (url.pathname.endsWith("/auth/v1/user")) return json(user);
-    if (url.pathname.endsWith("/auth/v1/logout")) return route.fulfill({ status: 204, body: "" });
+    if (url.pathname.endsWith("/auth/v1/logout")) return route.fulfill({ status: 204, headers: corsHeaders, body: "" });
 
     if (url.pathname.endsWith("/rest/v1/profiles")) {
-      if (request.method() === "PATCH") return route.fulfill({ status: 204, body: "" });
+      if (request.method() === "PATCH") return route.fulfill({ status: 204, headers: corsHeaders, body: "" });
       return json({ id: user.id, email: user.email, display_name: "Test Admin", role: "admin", created_at: "2026-01-01T00:00:00.000Z" });
     }
     if (url.pathname.endsWith("/rest/v1/purchase_requests")) {
-      if (request.method() === "PATCH") return route.fulfill({ status: 204, body: "" });
+      if (request.method() === "PATCH") return route.fulfill({ status: 204, headers: corsHeaders, body: "" });
       return json([{
         id: "44444444-4444-4444-8444-444444444444",
         user_id: user.id,
@@ -311,6 +311,94 @@ try {
   const adminLoginCall = apiCalls.filter(call => call.path.endsWith("/auth/v1/token")).at(-1);
   assert.equal(adminLoginCall?.body?.gotrue_meta_security?.captcha_token, "cloudflare-e2e-token");
   console.log("✓ admin login uses Turnstile and retains the password after rejection");
+
+  // Password reset must work without filling the password field.
+  await page.locator("#adminPassword").fill("");
+  await page.locator("#adminTurnstile [data-testid='turnstile-pass']").click();
+  await page.locator("#adminForgotPassword").click();
+  await page.locator("#adminLoginNotice").filter({ hasText: "درخواست بازیابی ارسال شد" }).waitFor();
+  assert.equal(await page.locator("#adminPassword").inputValue(), "");
+  assert.equal(await page.locator("#adminForgotPassword").isDisabled(), true);
+  const adminRecoveryCall = apiCalls.filter(call => call.path.endsWith("/auth/v1/recover")).at(-1);
+  assert.equal(adminRecoveryCall?.body?.email, "existing@example.test");
+  assert.equal(adminRecoveryCall?.body?.gotrue_meta_security?.captcha_token, "cloudflare-e2e-token");
+  assert.match(adminRecoveryCall?.url || "", /verify\.html/);
+  console.log("✓ forgot-password works with an empty password and starts a resend cooldown");
+
+  // A normal Supabase PKCE redirect (code + type=recovery) must open the reset form.
+  await page.goto("http://127.0.0.1:4174/mazesta/verify.html?code=mock-pkce-code&type=recovery", { waitUntil: "domcontentloaded" });
+  await page.locator("#verifyPasswordForm").waitFor({ state: "visible", timeout: 15000 });
+  assert.ok(apiCalls.some(call => call.path.endsWith("/auth/v1/token") && new URL(call.url).searchParams.get("grant_type") === "pkce"));
+  await page.locator("#verifyNewPassword").fill("TestOnly-Reset-Password-2026!");
+  await page.locator("#verifyNewPasswordAgain").fill("TestOnly-Reset-Password-2026!");
+  await page.locator("#verifyPasswordButton").click();
+  await page.locator("#verifyTitle").filter({ hasText: "گذرواژه تغییر کرد" }).waitFor();
+  assert.ok(apiCalls.some(call => call.method === "PUT" && call.path.endsWith("/auth/v1/user") && call.body.password === "TestOnly-Reset-Password-2026!"));
+  console.log("✓ PKCE recovery link opens reset form and updates the password");
+
+  // The recovered session is shared by the admin page without another login.
+  await page.goto("http://127.0.0.1:4174/mazesta/admin.html", { waitUntil: "domcontentloaded" });
+  await page.locator("#adminDashboard").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#adminCurrentEmail").textContent(), "existing@example.test");
+  assert.equal(await page.evaluate(() => localStorage.getItem("sb-hikjvtvtexzdpkrstugx-auth-token") !== null), true);
+  console.log("✓ admin session is restored from the shared persistent auth store");
+
+  // Sign out and confirm that the new password is accepted by the login form.
+  await page.locator("#adminSignOut").click();
+  await page.locator("#adminLoginPanel").waitFor({ state: "visible" });
+  await page.locator("#adminEmail").fill("existing@example.test");
+  await page.locator("#adminPassword").fill("TestOnly-Reset-Password-2026!");
+  await page.locator("#adminTurnstile [data-testid='turnstile-pass']").click();
+  await page.locator("#adminLoginButton").click();
+  await page.locator("#adminDashboard").waitFor({ state: "visible" });
+  console.log("✓ admin can sign in using the password just reset");
+
+  // Admin can update their own display name, email and password.
+  await page.locator("#adminDisplayName").fill("مدیر تست‌شده");
+  await page.locator("#adminDisplayNameButton").click();
+  await page.locator("#adminSettingsNotice").filter({ hasText: "نام نمایشی ذخیره شد" }).waitFor();
+
+  await page.locator("#adminNewEmail").fill("admin-updated@example.test");
+  await page.locator("#adminEmailUpdateButton").click();
+  await page.locator("#adminSettingsNotice").filter({ hasText: "درخواست تغییر ایمیل ثبت شد" }).waitFor();
+  assert.ok(apiCalls.some(call => call.method === "PUT" && call.path.endsWith("/auth/v1/user") && call.body.email === "admin-updated@example.test"));
+
+  await page.locator("#adminNewPassword").fill("TestOnly-Admin-New-Password-2026!");
+  await page.locator("#adminNewPasswordAgain").fill("TestOnly-Admin-New-Password-2026!");
+  await page.locator("#adminPasswordUpdateButton").click();
+  await page.locator("#adminSettingsNotice").filter({ hasText: "گذرواژهٔ حساب مدیر با موفقیت تغییر کرد" }).waitFor();
+  assert.ok(apiCalls.some(call => call.method === "PUT" && call.path.endsWith("/auth/v1/user") && call.body.password === "TestOnly-Admin-New-Password-2026!"));
+  console.log("✓ admin account settings update the current admin's name, email and password");
+
+  // Admin search and CSV export work with the selected filters.
+  await page.locator("#requestSearch").fill("test request");
+  await page.locator("#requestsList .request-card").first().waitFor();
+  const csvDownload = page.waitForEvent("download");
+  await page.locator("#exportRequests").click();
+  const downloadedCsv = await csvDownload;
+  assert.match(downloadedCsv.suggestedFilename(), /mazesta-requests-.*\.csv/);
+  console.log("✓ admin request search and CSV export work");
+
+  // The customer account page restores the same session and lets the owner accept an offer.
+  await page.goto("http://127.0.0.1:4174/mazesta/account.html", { waitUntil: "domcontentloaded" });
+  await page.locator("#accountContent").waitFor({ state: "visible" });
+  await page.locator("#accountRequests .account-list-card button").filter({ hasText: "پذیرفتن پیشنهاد" }).click();
+  await page.locator("#accountRequests").filter({ hasText: "پذیرش پیشنهاد، پرداخت" }).waitFor();
+  assert.ok(apiCalls.some(call => call.method === "PATCH" && call.path.endsWith("/rest/v1/purchase_requests") && call.body.status === "accepted_by_customer"));
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.locator("#accountContent").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#accountEmail").textContent(), "admin-updated@example.test");
+  const secondTab = await page.context().newPage();
+  await secondTab.goto("http://127.0.0.1:4174/mazesta/account.html", { waitUntil: "domcontentloaded" });
+  await secondTab.locator("#accountContent").waitFor({ state: "visible" });
+  assert.equal(await secondTab.locator("#accountEmail").textContent(), "admin-updated@example.test");
+  console.log("✓ customer account page shows owned data and keeps the login after reload and new tab");
+
+  // Returning to the storefront must use the exact same persisted auth key.
+  await page.goto("http://127.0.0.1:4174/mazesta/index.html", { waitUntil: "domcontentloaded" });
+  await page.locator("#accountTitle").filter({ hasText: "حساب تو فعال است" }).waitFor();
+  await page.locator("#accountPageLink").waitFor();
+  console.log("✓ storefront restores the same session and links to the full account page");
 
   // Opening a verification email URL must not consume its one-time token before user action.
   await page.goto("http://127.0.0.1:4174/mazesta/verify.html?token_hash=email-token-test&type=email", { waitUntil: "domcontentloaded" });
