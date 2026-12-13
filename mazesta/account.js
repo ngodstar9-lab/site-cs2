@@ -169,7 +169,7 @@ async function refreshAccount() {
       supabase.from('subscriptions').select('plan_code,status,starts_at,expires_at,revoked_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('store_orders').select('id,product_code,status,amount_minor,currency,created_at,paid_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(20),
       supabase.from('purchase_requests').select('id,product_code,purchase_type,billing_interval,customer_note,status,admin_response,quoted_amount_toman,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(20),
-      supabase.from('store_products').select('code,name_fa')
+      supabase.from('store_products').select('code,name_fa,features')
     ]);
     if (profileResult.error) throw profileResult.error;
     if (subResult.error) console.warn('Subscription lookup:', subResult.error.message);
@@ -198,6 +198,15 @@ async function refreshAccount() {
     $('#accountSubPlan').textContent = sub?.plan_code ? 'پلن ' + String(sub.plan_code).toUpperCase() : 'بدون اشتراک';
     $('#accountSubStatus').textContent = active ? 'فعال' : sub ? statusLabel(sub.status) : 'بدون اشتراک';
     $('#accountSubDates').textContent = sub ? `شروع: ${formatDate(sub.starts_at)} · پایان: ${formatDate(sub.expires_at)}` : 'هنوز اشتراکی برای حساب ثبت نشده است.';
+    const planFeatures = $('#accountPlanFeatures');
+    planFeatures.replaceChildren();
+    const activeProduct = active && sub?.plan_code ? products.get(sub.plan_code) : null;
+    const features = Array.isArray(activeProduct?.features) ? activeProduct.features : [];
+    if (features.length) {
+      features.forEach((feature) => appendText(planFeatures, 'li', '', feature));
+    } else {
+      appendText(planFeatures, 'li', '', active ? 'جزئیات امکانات این پلن هنوز در کاتالوگ منتشر نشده است.' : 'پس از فعال‌سازی اشتراک، امکانات پلن در این بخش نمایش داده می‌شود.');
+    }
     $('#accountActivityCount').textContent = new Intl.NumberFormat('fa-IR').format((ordersResult.data || []).length + (requestsResult.data || []).length);
     renderRequests(requestsResult.data || []);
     renderOrders(ordersResult.data || []);
