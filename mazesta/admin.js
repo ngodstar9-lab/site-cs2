@@ -116,7 +116,7 @@ async function handleLogin(event) {
     if (!ok) return;
     setNotice(notice, 'ورود مدیر موفق بود.', 'success');
   } catch (error) {
-    if (error?.code === 'invalid_credentials') {
+    if (error?.code === 'invalid_credentials' || error?.code === 'invalid_grant' || /invalid login credentials/i.test(String(error?.message || ''))) {
       setNotice(notice, 'ایمیل یا گذرواژه با حساب مطابقت ندارد. گذرواژه در فرم نگه داشته شده؛ برای تعیین گذرواژهٔ تازه «فراموشی گذرواژه» را بزن.', 'error');
     } else if (error?.code === 'email_not_confirmed') {
       setNotice(notice, 'ایمیل حسابت هنوز تأیید نشده است. ابتدا لینک تأیید ایمیل را باز کن.', 'error');
