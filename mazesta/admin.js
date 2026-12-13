@@ -611,6 +611,43 @@ async function grantSubscription(event) {
   }
 }
 
+async function copyCustomerDelivery(row, kind) {
+  const email = String(row.user?.email || '').trim();
+  if (!email) {
+    setNotice($('#subscriptionAdminNotice'), 'برای این اشتراک ایمیل ثبت نشده است؛ ارسال بسته ممکن نیست.', 'error');
+    return;
+  }
+  const install = kind === 'install';
+  const fileName = 'MAZESTA_ASTRAL_15_0_3_WINDOWS_INSTALL_BUNDLE.zip';
+  const steps = install
+    ? '۱) فایل ZIP را استخراج کن.\n۲) برای نصب اولیه SETUP_MAZESTA_ASTRAL.bat را اجرا کن.\n۳) پس از نصب، VERIFY_MAZESTA_1503.bat را اجرا کن.\n۴) برنامه را از میان‌بر MAZESTA ASTRAL باز کن.'
+    : '۱) اگر MAZESTA نصب است، برنامه را ببند.\n۲) ZIP را در پوشه‌ای تازه استخراج کن.\n۳) UPDATE_ONLY.bat را اجرا کن؛ این گزینه فقط برای نصب موجود است.\n۴) پس از به‌روزرسانی VERIFY_MAZESTA_1503.bat را اجرا کن.';
+  const body = [
+    'سلام،',
+    '',
+    'اشتراک MAZESTA ASTRAL شما فعال است.',
+    `پلن: ${String(row.plan_code || '').toUpperCase()}`,
+    `اعتبار تا: ${formatDate(row.expires_at)}`,
+    '',
+    `فایل پیوست: ${fileName}`,
+    '',
+    steps,
+    '',
+    'برای بازنشانی قفل محلی، پس از اجرای برنامه گزینه «ورود با ایمیل بازیابی» را انتخاب کن. اگر گذرواژه Cloud را فراموش کرده‌ای، ابتدا ایمیل بازیابی Supabase را دریافت کن؛ سپس با رمز جدید Cloud می‌توانی برای قفل محلی رمز تازه تعریف کنی.',
+    '',
+    'نکته: برای استفاده از امکانات محافظت‌شده، اتصال اینترنت و ورود به همان حساب MAZESTA Cloud لازم است.',
+    '',
+    'با احترام،',
+    'پشتیبانی MAZESTA ASTRAL'
+  ].join('\n');
+  try {
+    await navigator.clipboard.writeText(body);
+    setNotice($('#subscriptionAdminNotice'), `متن ${install ? 'نصب اولیه' : 'به‌روزرسانی'} برای ${email} کپی شد. اکنون آن را در ایمیل بچسبان و فایل ZIP نام‌برده را دستی ضمیمه کن.`, 'success');
+  } catch (error) {
+    setNotice($('#subscriptionAdminNotice'), 'کپی خودکار انجام نشد. مجوز Clipboard مرورگر را بررسی کن.', 'error');
+  }
+}
+
 function renderSubscriptions(rows) {
   const host = $('#subscriptionsList');
   host.replaceChildren();
@@ -673,7 +710,7 @@ function renderSubscriptions(rows) {
         display_name: row.user?.display_name || ''
       };
       $('#subscriptionSelectedUser').textContent = `حساب انتخاب‌شده: ${selectedSubscriptionUser.email || selectedSubscriptionUser.id}`;
-      $('#subscriptionPlan').value = ['starter', 'pro', 'team'].includes(row.plan_code) ? row.plan_code : 'pro';
+      $('#subscriptionPlan').value = ['starter', 'plus', 'pro', 'team'].includes(row.plan_code) ? row.plan_code : 'pro';
       $('#subscriptionGrantButton').disabled = false;
       $('#subscriptionAdminNote').value = '';
       $('#subscriptionAdminPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -701,6 +738,23 @@ function renderSubscriptions(rows) {
       actions.append(revoke);
     }
     card.append(actions);
+    const deliveryNote = document.createElement('p');
+    deliveryNote.className = 'subscription-delivery-note';
+    deliveryNote.textContent = 'تحویل مشتری: متن آمادهٔ ایمیل را کپی کن و فایل ZIP مناسب را دستی ضمیمه کن. نصب اولیه با Setup و به‌روزرسانی با Update Only انجام می‌شود.';
+    const deliveryActions = document.createElement('div');
+    deliveryActions.className = 'subscription-row-actions';
+    const installDraft = document.createElement('button');
+    installDraft.type = 'button';
+    installDraft.className = 'btn btn-ghost btn-small';
+    installDraft.textContent = 'کپی راهنمای نصب اولیه';
+    installDraft.addEventListener('click', () => copyCustomerDelivery(row, 'install'));
+    const updateDraft = document.createElement('button');
+    updateDraft.type = 'button';
+    updateDraft.className = 'btn btn-ghost btn-small';
+    updateDraft.textContent = 'کپی راهنمای به‌روزرسانی';
+    updateDraft.addEventListener('click', () => copyCustomerDelivery(row, 'update'));
+    deliveryActions.append(installDraft, updateDraft);
+    card.append(deliveryNote, deliveryActions);
     host.append(card);
   });
 }
