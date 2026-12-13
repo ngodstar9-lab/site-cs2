@@ -658,7 +658,7 @@ function makeCustomerDelivery(row, kind) {
     '',
     'با احترام،',
     'پشتیبانی MAZESTA ASTRAL'
-  ].join('\\n');
+  ].join('\n');
   return { email, subject, body, fileName, install };
 }
 
@@ -696,7 +696,7 @@ function openCustomerDelivery(row, kind, noticeElement = $('#subscriptionAdminNo
 async function copyDeliveryGuide() {
   const subject = $('#deliveryGuideSubject').value;
   const body = $('#deliveryGuideBody').value;
-  const text = `Subject: ${subject}\\n\\n${body}`;
+  const text = `Subject: ${subject}\n\n${body}`;
   const notice = $('#deliveryGuideNotice');
   try {
     if (navigator.clipboard?.writeText && window.isSecureContext) {
