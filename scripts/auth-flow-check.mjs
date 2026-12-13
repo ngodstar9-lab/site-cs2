@@ -144,6 +144,11 @@ try {
         body: ""
       });
     }
+    const corsHeaders = {
+      "access-control-allow-origin": "*",
+      "access-control-allow-headers": "apikey, authorization, content-type, x-client-info, accept-profile, content-profile, range, prefer",
+      "access-control-allow-methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+    };
     const json = (payload, status = 200) => route.fulfill({
       status,
       headers: {
