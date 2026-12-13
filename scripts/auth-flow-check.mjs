@@ -221,6 +221,7 @@ try {
 
   // Failed login keeps the entered password and sends the Turnstile token to Supabase.
   await page.locator('.auth-tab[data-mode="signin"]').click();
+  assert.equal(await page.locator("#authPasswordConfirm").evaluate(element => element.required), false);
   await page.locator("#authTurnstile [data-testid='turnstile-pass']").click();
   await page.locator("#authEmail").fill("existing@example.test");
   await page.locator("#authPassword").fill("WrongButTestOnly-12345");
@@ -233,6 +234,7 @@ try {
 
   // Password reset uses the safe verification page and is CAPTCHA-protected.
   await page.locator('.auth-tab[data-mode="reset"]').click();
+  assert.equal(await page.locator("#authPasswordConfirm").evaluate(element => element.required), false);
   await page.locator("#authTurnstile [data-testid='turnstile-pass']").click();
   await page.locator("#authEmail").fill("existing@example.test");
   await page.locator("#authSubmit").click();
