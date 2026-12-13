@@ -26,7 +26,10 @@ jobs:
         run: |
           node --check mazesta/app.js
           node --check mazesta/admin.js
+          node --check mazesta/turnstile.js
+          node --check mazesta/verify.js
           test -s mazesta/admin.html
+          test -s mazesta/verify.html
 
   axe-accessibility:
     runs-on: ubuntu-latest
@@ -45,4 +48,6 @@ jobs:
       - name: Run axe WCAG accessibility checks
         env:
           A11Y_NODE_MODULES: /tmp/noor-a11y/node_modules
-        run: node scripts/a11y-check.mjs
+        run: |
+          node scripts/a11y-check.mjs
+          node scripts/auth-flow-check.mjs
