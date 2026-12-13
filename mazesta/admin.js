@@ -661,7 +661,7 @@ function renderSubscriptions(rows) {
     const manage = document.createElement('button');
     manage.type = 'button';
     manage.className = 'btn btn-ghost btn-small';
-    manage.textContent = 'تمدید / فعال‌سازی دوباره';
+    manage.textContent = 'ثبت دورهٔ جدید / فعال‌سازی مجدد';
     manage.addEventListener('click', () => {
       selectedSubscriptionUser = {
         id: row.user_id,
