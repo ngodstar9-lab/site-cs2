@@ -159,6 +159,16 @@ try {
       return json(signupResponses[Math.min(signupIndex++, signupResponses.length - 1)]);
     }
     if (url.pathname.endsWith("/auth/v1/token")) {
+      if (url.searchParams.get("grant_type") === "pkce" || body.password === "TestOnly-Reset-Password-2026!") {
+        return json({
+          access_token: "mock-access-token",
+          token_type: "bearer",
+          expires_in: 3600,
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+          refresh_token: "mock-refresh-token",
+          user
+        });
+      }
       return json({
         code: "invalid_credentials",
         error: "invalid_grant",
