@@ -1,4 +1,5 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
+import { TurnstileGate } from './turnstile.js';
 
 const SUPABASE_URL = 'https://hikjvtvtexzdpkrstugx.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_kqMNndRFoqWrzRAdcBmk0A_gkqBrgej';
@@ -17,6 +18,10 @@ const $ = (selector) => document.querySelector(selector);
 let currentAdmin = null;
 let productMap = new Map();
 let allRequests = [];
+const adminCaptcha = new TurnstileGate({
+  container: $('#adminTurnstile'),
+  status: $('#adminCaptchaStatus')
+});
 
 const statusLabels = {
   new: 'در انتظار بررسی',
@@ -97,24 +102,32 @@ async function handleLogin(event) {
   const notice = $('#adminLoginNotice');
   button.disabled = true;
   setNotice(notice, 'در حال ورود و بررسی دسترسی…');
+  const email = $('#adminEmail').value.trim().toLowerCase();
+  const password = $('#adminPassword').value;
   try {
-    const email = $('#adminEmail').value.trim().toLowerCase();
-    const password = $('#adminPassword').value;
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const captchaToken = adminCaptcha.getToken();
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+      options: captchaToken ? { captchaToken } : undefined
+    });
     if (error) throw error;
     const ok = await verifyAdmin(data.session);
     if (!ok) return;
     setNotice(notice, 'ورود مدیر موفق بود.', 'success');
   } catch (error) {
     if (error?.code === 'invalid_credentials') {
-      setNotice(notice, 'ایمیل یا گذرواژه درست نیست. دکمهٔ «فراموشی گذرواژه» را بزن و رمز تازه تعیین کن.', 'error');
+      setNotice(notice, 'ایمیل یا گذرواژه با حساب مطابقت ندارد. گذرواژه در فرم نگه داشته شده؛ برای تعیین گذرواژهٔ تازه «فراموشی گذرواژه» را بزن.', 'error');
     } else if (error?.code === 'email_not_confirmed') {
       setNotice(notice, 'ایمیل حسابت هنوز تأیید نشده است. ابتدا لینک تأیید ایمیل را باز کن.', 'error');
     } else {
       setNotice(notice, error.message || 'ورود انجام نشد.', 'error');
     }
   } finally {
+    $('#adminPassword').value = password;
     button.disabled = false;
+    adminCaptcha.reset();
+    adminCaptcha.mount().catch((error) => console.error('Admin Turnstile refresh failed:', error));
   }
 }
 
@@ -130,11 +143,13 @@ async function handlePasswordReset() {
   button.disabled = true;
   setNotice(notice, 'در حال ارسال لینک بازیابی…');
   try {
+    const captchaToken = adminCaptcha.getToken();
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: 'https://ngodstar9-lab.github.io/site-cs2/mazesta/'
+      redirectTo: 'https://ngodstar9-lab.github.io/site-cs2/mazesta/verify.html',
+      ...(captchaToken ? { captchaToken } : {})
     });
     if (error) throw error;
-    setNotice(notice, 'درخواست بازیابی ارسال شد. صندوق ورودی و پوشهٔ Spam را بررسی کن؛ لینک به صفحهٔ MAZESTA برمی‌گردد تا رمز جدید بسازی.', 'success');
+    setNotice(notice, 'درخواست بازیابی ثبت شد. ایمیل را باز کن؛ در صفحهٔ MAZESTA دکمهٔ «تأیید و ادامه» را بزن و گذرواژهٔ تازه را انتخاب کن.', 'success');
   } catch (error) {
     if (error?.code === 'over_email_send_rate_limit') {
       setNotice(notice, 'ارسال ایمیل موقتاً محدود شده است. ایمیل قبلی را بررسی کن و درخواست تازه را پشت‌سرهم نفرست.', 'error');
@@ -143,6 +158,8 @@ async function handlePasswordReset() {
     }
   } finally {
     button.disabled = false;
+    adminCaptcha.reset();
+    adminCaptcha.mount().catch((error) => console.error('Admin Turnstile refresh failed:', error));
   }
 }
 
@@ -334,6 +351,11 @@ async function init() {
   $('#deniedSignOut').addEventListener('click', signOut);
   $('#refreshRequests').addEventListener('click', loadRequests);
   $('#statusFilter').addEventListener('change', renderRequests);
+
+  adminCaptcha.mount().catch((error) => {
+    console.error('Admin Turnstile initialization failed:', error);
+    setNotice($('#adminLoginNotice'), 'آزمون ضدربات بارگذاری نشد؛ اتصال اینترنت را بررسی کن.', 'error');
+  });
 
   // Keep the protected dashboard in sync when another tab signs out or changes account.
   supabase.auth.onAuthStateChange((event, session) => {
