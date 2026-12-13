@@ -1,4 +1,4 @@
-import { supabase, MAZESTA_HOME_URL } from './auth-client.js';
+import { supabase, MAZESTA_VERIFY_URL } from './auth-client.js';
 import { TurnstileGate } from './turnstile.js';
 
 const $ = (selector) => document.querySelector(selector);
@@ -31,7 +31,7 @@ function setAuthFeedback(message, isError = false) {
 
 // Always return Auth confirmation and recovery links to the published MAZESTA page.
 // This prevents localhost development URLs from leaking into production email links.
-const PRODUCTION_REDIRECT_URL = 'https://ngodstar9-lab.github.io/site-cs2/mazesta/verify.html';
+const PRODUCTION_REDIRECT_URL = MAZESTA_VERIFY_URL;
 
 function pageRedirectUrl() {
   return PRODUCTION_REDIRECT_URL;
@@ -195,7 +195,7 @@ function renderSignedOut() {
   $('#sessionPill').innerHTML = '<i></i> مهمان';
   $('#accountTitle').textContent = 'هنوز وارد نشده‌ای';
   $('#accountSub').textContent = 'برای دیدن وضعیت حساب و اشتراک وارد شو یا حساب جدید بساز.';
-  $('#accountActions').innerHTML = '<button class="btn btn-primary btn-small" id="accountLogin">ورود / ثبت‌نام</button>';
+  $('#accountActions').innerHTML = '<button class="btn btn-primary btn-small" id="accountLogin">ورود / ثبت‌نام</button><a class="btn btn-ghost btn-small" id="accountPageLink" href="account.html">صفحهٔ کامل حساب</a>';
   $('#accountLogin').addEventListener('click', () => openAuth('signin'));
   $('#accountData').classList.add('hidden');
   $('#accountMessage').textContent = 'برای ساخت حساب، از ایمیل معتبر خودت استفاده کن.';
@@ -369,7 +369,7 @@ async function loadAccountData(session) {
   $('#sessionPill').innerHTML = '<i></i> واردشده';
   $('#accountTitle').textContent = 'حساب تو فعال است';
   $('#accountSub').textContent = user.email || 'کاربر MAZESTA';
-  $('#accountActions').innerHTML = '<button class="btn btn-ghost btn-small" id="refreshAccount">به‌روزرسانی</button><button class="btn btn-primary btn-small" id="signOutButton">خروج از حساب</button>';
+  $('#accountActions').innerHTML = '<a class="btn btn-primary btn-small" id="accountPageLink" href="account.html">صفحهٔ کامل حساب</a><button class="btn btn-ghost btn-small" id="refreshAccount">به‌روزرسانی</button><button class="btn btn-primary btn-small" id="signOutButton">خروج از حساب</button>';
   $('#refreshAccount').addEventListener('click', () => {
     loadAccountData(currentSession).catch((error) => {
       console.error('Manual account refresh failed:', error);
@@ -576,6 +576,11 @@ async function init() {
   if (error) console.warn('Session restore:', error.message);
   currentSession = data?.session ?? currentSession;
   await loadAccountData(currentSession);
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('openLogin') === '1') {
+    window.history.replaceState({}, document.title, window.location.pathname + '#account');
+    if (!currentSession?.user) openAuth('signin');
+  }
 }
 
 init().catch((error) => {
