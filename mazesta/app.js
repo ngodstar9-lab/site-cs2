@@ -355,7 +355,12 @@ async function loadAccountData(session) {
   $('#accountTitle').textContent = 'حساب تو فعال است';
   $('#accountSub').textContent = user.email || 'کاربر MAZESTA';
   $('#accountActions').innerHTML = '<button class="btn btn-ghost btn-small" id="refreshAccount">به‌روزرسانی</button><button class="btn btn-primary btn-small" id="signOutButton">خروج از حساب</button>';
-  $('#refreshAccount').addEventListener('click', () => loadAccountData(currentSession));
+  $('#refreshAccount').addEventListener('click', () => {
+    loadAccountData(currentSession).catch((error) => {
+      console.error('Manual account refresh failed:', error);
+      $('#accountMessage').textContent = 'به‌روزرسانی حساب انجام نشد. دوباره تلاش کن.';
+    });
+  });
   $('#signOutButton').addEventListener('click', signOut);
   $('#accountData').classList.remove('hidden');
   $('#accountMessage').textContent = 'نشست ورود در این مرورگر ذخیره شده است.';
@@ -401,11 +406,15 @@ async function loadAccountData(session) {
 }
 
 async function signOut() {
-  const { error } = await supabase.auth.signOut();
-  if (error) return showToast(`خروج انجام نشد: ${error.message}`);
-  currentSession = null;
-  renderSignedOut();
-  showToast('از حساب خارج شدی.');
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+    currentSession = null;
+    renderSignedOut();
+    showToast('از حساب خارج شدی.');
+  } catch (error) {
+    showToast(`خروج انجام نشد: ${error.message || 'خطای ارتباط'}`);
+  }
 }
 
 async function handleAuthSubmit(event) {
