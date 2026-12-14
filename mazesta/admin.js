@@ -3,6 +3,12 @@ import { TurnstileGate } from './turnstile.js';
 
 const $ = (selector) => document.querySelector(selector);
 let currentAdmin = null;
+const DELIVERY_PACKAGE_BUCKET = 'mazesta-deliveries';
+const DELIVERY_PACKAGE_PATH = 'releases/MAZESTA_ASTRAL_15_0_3_WINDOWS_INSTALL_BUNDLE.zip';
+const DELIVERY_PACKAGE_NAME = 'MAZESTA_ASTRAL_15_0_3_WINDOWS_INSTALL_BUNDLE.zip';
+const DELIVERY_PACKAGE_MAX_BYTES = 20 * 1024 * 1024;
+let currentDeliveryPackageUrl = '';
+let currentDeliveryGuideBaseBody = '';
 let productMap = new Map();
 let allRequests = [];
 let selectedSubscriptionUser = null;
@@ -662,6 +668,133 @@ function makeCustomerDelivery(row, kind) {
   return { email, subject, body, fileName, install };
 }
 
+function getDeliveryPackagePublicUrl() {
+  const { data, error } = supabase.storage
+    .from(DELIVERY_PACKAGE_BUCKET)
+    .getPublicUrl(DELIVERY_PACKAGE_PATH);
+  if (error) throw error;
+  if (!data?.publicUrl) throw new Error('آدرس دانلود فایل از فضای ذخیره‌سازی دریافت نشد.');
+  const url = new URL(data.publicUrl);
+  url.searchParams.set('download', DELIVERY_PACKAGE_NAME);
+  return url.toString();
+}
+
+function updateDeliveryGuideBodyWithPackageLink() {
+  if (!currentDeliveryPackageUrl) return;
+  const baseBody = currentDeliveryGuideBaseBody || $('#deliveryGuideBody').dataset.baseBody || '';
+  $('#deliveryGuideBody').value = `${baseBody}\n\nلینک دریافت بستهٔ برنامه: ${currentDeliveryPackageUrl}`;
+}
+
+async function refreshDeliveryPackageLink() {
+  const status = $('#deliveryPackageStatus');
+  const download = $('#deliveryGuideDownload');
+  const copy = $('#deliveryGuideCopyLink');
+  currentDeliveryPackageUrl = '';
+  download.hidden = true;
+  copy.disabled = true;
+  status.textContent = 'در حال بررسی فایل بارگذاری‌شده…';
+
+  try {
+    const { data, error } = await supabase.storage
+      .from(DELIVERY_PACKAGE_BUCKET)
+      .list('releases', { limit: 20, search: DELIVERY_PACKAGE_NAME });
+    if (error) throw error;
+    const file = (data || []).find(item => item.name === DELIVERY_PACKAGE_NAME);
+    if (!file) {
+      status.textContent = 'هنوز فایل برنامه بارگذاری نشده است. ZIP را از قسمت پایین انتخاب و بارگذاری کن.';
+      $('#deliveryGuideBody').value = currentDeliveryGuideBaseBody;
+      return false;
+    }
+
+    currentDeliveryPackageUrl = getDeliveryPackagePublicUrl();
+    download.href = currentDeliveryPackageUrl;
+    download.hidden = false;
+    copy.disabled = false;
+    const size = Number(file.metadata?.size || 0);
+    const sizeLabel = size ? ` · ${Math.max(1, Math.round(size / 1024))} کیلوبایت` : '';
+    status.textContent = `بستهٔ برنامه آمادهٔ دانلود است${sizeLabel}.`;
+    updateDeliveryGuideBodyWithPackageLink();
+    return true;
+  } catch (error) {
+    status.textContent = `بررسی فایل ممکن نشد: ${error.message || 'خطای نامشخص'}`;
+    $('#deliveryGuideBody').value = currentDeliveryGuideBaseBody;
+    return false;
+  }
+}
+
+async function uploadDeliveryPackage() {
+  const file = $('#deliveryPackageFile').files?.[0];
+  const status = $('#deliveryPackageStatus');
+  const button = $('#deliveryPackageUploadButton');
+  if (!file) {
+    status.textContent = 'ابتدا فایل ZIP برنامه را انتخاب کن.';
+    return;
+  }
+  if (!file.name.toLowerCase().endsWith('.zip') || !file.size || file.size > DELIVERY_PACKAGE_MAX_BYTES) {
+    status.textContent = 'فقط فایل ZIP معتبر با حجم حداکثر ۲۰ مگابایت پذیرفته می‌شود.';
+    return;
+  }
+
+  try {
+    const signature = new Uint8Array(await file.slice(0, 4).arrayBuffer());
+    const isZip = signature[0] === 0x50 && signature[1] === 0x4b &&
+      ((signature[2] === 0x03 && signature[3] === 0x04) ||
+       (signature[2] === 0x05 && signature[3] === 0x06) ||
+       (signature[2] === 0x07 && signature[3] === 0x08));
+    if (!isZip) {
+      status.textContent = 'محتوای فایل ZIP معتبر نیست؛ فایل بستهٔ اصلی را انتخاب کن.';
+      return;
+    }
+
+    button.disabled = true;
+    status.textContent = 'در حال بارگذاری امن بستهٔ برنامه…';
+    const { error } = await supabase.storage
+      .from(DELIVERY_PACKAGE_BUCKET)
+      .upload(DELIVERY_PACKAGE_PATH, file, {
+        cacheControl: '3600',
+        contentType: 'application/zip',
+        upsert: true
+      });
+    if (error) throw error;
+
+    const available = await refreshDeliveryPackageLink();
+    if (!available) throw new Error('فایل بارگذاری شد اما لینک دانلود تأیید نشد؛ وضعیت Storage را بررسی کن.');
+    status.textContent = 'بستهٔ برنامه بارگذاری شد و لینک دانلود آماده است.';
+    $('#deliveryGuideNotice').textContent = 'فایل آماده است؛ لینک دانلود در متن ایمیل مشتری قرار گرفت.';
+    $('#deliveryGuideNotice').style.color = 'var(--success)';
+    setNotice($('#adminDashboardNotice'), 'بستهٔ برنامه با موفقیت بارگذاری شد.', 'success');
+    setNotice($('#subscriptionAdminNotice'), 'بستهٔ برنامه با موفقیت بارگذاری شد.', 'success');
+  } catch (error) {
+    status.textContent = `بارگذاری انجام نشد: ${error.message || 'خطای نامشخص'}`;
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function copyDeliveryPackageLink() {
+  if (!currentDeliveryPackageUrl) return;
+  const status = $('#deliveryPackageStatus');
+  try {
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+      await navigator.clipboard.writeText(currentDeliveryPackageUrl);
+    } else {
+      const field = document.createElement('textarea');
+      field.value = currentDeliveryPackageUrl;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.append(field);
+      field.select();
+      const copied = document.execCommand('copy');
+      field.remove();
+      if (!copied) throw new Error('clipboard_unavailable');
+    }
+    status.textContent = 'لینک دانلود کپی شد؛ می‌توانی آن را برای مشتری بفرستی.';
+  } catch {
+    status.textContent = 'کپی خودکار انجام نشد؛ لینک دانلود را از نوار آدرس دکمهٔ دانلود کپی کن.';
+  }
+}
+
 function openCustomerDelivery(row, kind, noticeElement = $('#subscriptionAdminNotice')) {
   const email = String(row.user?.email || row.customer_email || '').trim();
   if (!email) {
@@ -680,8 +813,14 @@ function openCustomerDelivery(row, kind, noticeElement = $('#subscriptionAdminNo
   $('#deliveryGuidePlan').textContent = `${String(row.plan_code || '—').toUpperCase()} · ${formatDate(row.expires_at)}`;
   $('#deliveryGuidePackage').textContent = guide.fileName;
   $('#deliveryGuideSubject').value = guide.subject;
+  currentDeliveryGuideBaseBody = guide.body;
+  $('#deliveryGuideBody').dataset.baseBody = guide.body;
   $('#deliveryGuideBody').value = guide.body;
-  $('#deliveryGuideNotice').textContent = 'راهنما آماده است. فایل ZIP را هنگام ارسال ایمیل ضمیمه کن.';
+  $('#deliveryPackageFile').value = '';
+  $('#deliveryPackageStatus').textContent = 'در حال بررسی فایل برنامه…';
+  $('#deliveryGuideDownload').hidden = true;
+  $('#deliveryGuideCopyLink').disabled = true;
+  $('#deliveryGuideNotice').textContent = 'راهنما آماده است. وضعیت بستهٔ برنامه در همین پنجره بررسی می‌شود.';
   $('#deliveryGuideCopy').disabled = false;
   $('#deliveryGuideOpenEmail').dataset.email = guide.email;
   $('#deliveryGuideOpenEmail').dataset.subject = guide.subject;
@@ -689,6 +828,7 @@ function openCustomerDelivery(row, kind, noticeElement = $('#subscriptionAdminNo
 
   const dialog = $('#deliveryGuideDialog');
   if (!dialog.open) dialog.showModal();
+  void refreshDeliveryPackageLink();
   setNotice(noticeElement, `راهنمای ${guide.install ? 'نصب' : 'به‌روزرسانی'} برای ${guide.email} آماده و در پنجره نمایش داده شد.`, 'success');
   return true;
 }
@@ -924,6 +1064,8 @@ async function init() {
   $('#refreshSubscriptions').addEventListener('click', loadSubscriptions);
   $('#deliveryGuideCopy').addEventListener('click', copyDeliveryGuide);
   $('#deliveryGuideOpenEmail').addEventListener('click', openDeliveryEmailDraft);
+  $('#deliveryPackageUploadButton').addEventListener('click', uploadDeliveryPackage);
+  $('#deliveryGuideCopyLink').addEventListener('click', copyDeliveryPackageLink);
   $('#deliveryGuideClose').addEventListener('click', () => $('#deliveryGuideDialog').close());
   $('#deliveryGuideCloseBottom').addEventListener('click', () => $('#deliveryGuideDialog').close());
   $('#deliveryGuideDialog').addEventListener('click', (event) => {
