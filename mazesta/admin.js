@@ -643,8 +643,8 @@ function makeCustomerDelivery(row, kind) {
   const fileName = 'MAZESTA_ASTRAL_15_0_3_WINDOWS_INSTALL_BUNDLE.zip';
   const subject = `MAZESTA ASTRAL | ${install ? 'راهنمای نصب اولیه' : 'راهنمای به‌روزرسانی'} | ${String(row.plan_code || '').toUpperCase()}`;
   const steps = install
-    ? '۱) فایل ZIP پیوست را در یک پوشهٔ تازه استخراج کن.\n۲) برای نصب اولیه فایل SETUP_MAZESTA_ASTRAL.bat را اجرا کن.\n۳) پس از پایان نصب، VERIFY_MAZESTA_1503.bat را اجرا کن.\n۴) برنامه را از میان‌بر MAZESTA ASTRAL باز کن و با حساب Cloud خودت وارد شو.'
-    : '۱) ابتدا MAZESTA ASTRAL را کامل ببند.\n۲) فایل ZIP پیوست را در یک پوشهٔ تازه استخراج کن.\n۳) UPDATE_ONLY.bat را اجرا کن؛ این گزینه فقط برای برنامه‌ای است که قبلاً نصب شده.\n۴) پس از پایان به‌روزرسانی، VERIFY_MAZESTA_1503.bat را اجرا کن و سپس برنامه را باز کن.';
+    ? '۱) لینک دانلود بستهٔ برنامه را باز کن و فایل ZIP را ذخیره کن.\n۲) ZIP دانلودشده را در یک پوشهٔ تازه استخراج کن.\n۳) برای نصب اولیه فایل SETUP_MAZESTA_ASTRAL.bat را اجرا کن.\n۴) پس از پایان نصب، VERIFY_MAZESTA_1503.bat را اجرا کن.\n۵) برنامه را از میان‌بر MAZESTA ASTRAL باز کن و با حساب Cloud خودت وارد شو.'
+    : '۱) ابتدا MAZESTA ASTRAL را کامل ببند.\n۲) لینک دانلود را باز کن و ZIP جدید را ذخیره و در یک پوشهٔ تازه استخراج کن.\n۳) UPDATE_ONLY.bat را اجرا کن؛ این گزینه فقط برای برنامه‌ای است که قبلاً نصب شده.\n۴) پس از پایان به‌روزرسانی، VERIFY_MAZESTA_1503.bat را اجرا کن و سپس برنامه را باز کن.';
   const body = [
     'سلام،',
     '',
@@ -652,7 +652,7 @@ function makeCustomerDelivery(row, kind) {
     `پلن: ${String(row.plan_code || '').toUpperCase()}`,
     `اعتبار تا: ${formatDate(row.expires_at)}`,
     '',
-    `فایل پیوست موردنیاز: ${fileName}`,
+    `بستهٔ برنامه: ${fileName}`,
     '',
     steps,
     '',
