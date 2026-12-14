@@ -75,6 +75,16 @@
     .delivery-guide-actions{display:flex;flex-wrap:wrap;gap:9px}
     .delivery-guide-notice{margin:0;min-height:20px;color:var(--muted);font-size:10px;line-height:1.8}
     .delivery-guide-note{margin:0;padding:11px;border:1px solid rgba(247,213,138,.2);border-radius:11px;background:rgba(247,213,138,.06);color:#e6d7ab;font-size:10px;line-height:1.9}
+    .delivery-package-panel{display:grid;gap:11px;padding:14px;border:1px solid rgba(139,160,255,.25);border-radius:14px;background:rgba(7,12,35,.58)}
+    .delivery-package-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+    .delivery-package-head h3{margin:0;font-size:13px}
+    .delivery-package-head p{margin:4px 0 0;color:var(--muted);font-size:10px;line-height:1.8}
+    .delivery-package-actions{display:flex;flex-wrap:wrap;gap:8px}
+    .delivery-package-file{display:grid;gap:6px;color:#cbd2f2;font-size:10px}
+    .delivery-package-file input{width:100%;padding:10px;border:1px dashed rgba(139,160,255,.35);border-radius:10px;background:#090e27;color:#edf0ff;font:inherit;font-size:10px}
+    .delivery-package-status{margin:0;min-height:20px;color:var(--muted);font-size:10px;line-height:1.8;overflow-wrap:anywhere}
+    .delivery-package-public-note{margin:0;color:#d9c99d;font-size:9px;line-height:1.8}
+    #deliveryGuideDownload[hidden]{display:none!important}
     @media(max-width:640px){.delivery-guide-meta{grid-template-columns:1fr}.delivery-guide-inner{padding:16px}.delivery-guide-head{align-items:flex-start}.delivery-guide-field textarea{min-height:240px}}
     .subscription-selected{margin:10px 0;padding:10px 12px;border:1px solid rgba(120,214,220,.25);border-radius:10px;background:rgba(120,214,220,.06);font-size:11px;overflow-wrap:anywhere}
     @media(max-width:760px){.subscription-admin-grid{grid-template-columns:1fr}.subscription-data{grid-template-columns:1fr 1fr}.subscription-row-head{flex-direction:column}}
@@ -281,7 +291,27 @@
       <label class="delivery-guide-field" for="deliveryGuideBody">متن کامل راهنما
         <textarea id="deliveryGuideBody" rows="14" readonly spellcheck="false"></textarea>
       </label>
-      <p class="delivery-guide-note">این پنجره فقط راهنمای ایمیل را آماده می‌کند و خودش ایمیل ارسال نمی‌کند. فایل ZIP باید از پوشهٔ بستهٔ انتشار به ایمیل ضمیمه شود.</p>
+      <section class="delivery-package-panel" aria-labelledby="deliveryPackageHeading">
+        <div class="delivery-package-head">
+          <div>
+            <h3 id="deliveryPackageHeading">فایل برنامه برای ارسال به مشتری</h3>
+            <p>بستهٔ ZIP را یک‌بار اینجا بارگذاری کن؛ بعد لینک مستقیم دریافت در متن ایمیل مشتری قرار می‌گیرد.</p>
+          </div>
+        </div>
+        <div class="delivery-package-actions">
+          <a class="btn btn-primary" id="deliveryGuideDownload" href="#" target="_blank" rel="noopener" hidden>دانلود بستهٔ برنامه</a>
+          <button class="btn btn-ghost" id="deliveryGuideCopyLink" type="button" disabled>کپی لینک دانلود</button>
+        </div>
+        <label class="delivery-package-file" for="deliveryPackageFile">انتخاب فایل ZIP برنامه (حداکثر ۲۰ مگابایت)
+          <input id="deliveryPackageFile" type="file" accept=".zip,application/zip,application/x-zip-compressed">
+        </label>
+        <div class="delivery-package-actions">
+          <button class="btn btn-ghost" id="deliveryPackageUploadButton" type="button">بارگذاری / جایگزینی فایل برنامه</button>
+        </div>
+        <p class="delivery-package-status" id="deliveryPackageStatus" role="status" aria-live="polite">در حال بررسی فایل برنامه…</p>
+        <p class="delivery-package-public-note">لینک دانلود عمومی است؛ فقط افرادی که لینک را دریافت کنند می‌توانند فایل را بگیرند. بارگذاری و جایگزینی فایل فقط برای حساب مدیر مجاز است.</p>
+      </section>
+      <p class="delivery-guide-note">این پنجره ایمیل را آماده می‌کند و خودش آن را ارسال نمی‌کند. پس از بارگذاری ZIP، لینک دانلود در متن ایمیل قرار می‌گیرد؛ برنامهٔ ایمیل فایل را به‌صورت پیوست اضافه نمی‌کند.</p>
       <div class="delivery-guide-actions">
         <button class="btn btn-primary" id="deliveryGuideCopy" type="button">کپی موضوع و متن ایمیل</button>
         <button class="btn btn-ghost" id="deliveryGuideOpenEmail" type="button">بازکردن برنامهٔ ایمیل</button>
@@ -290,6 +320,6 @@
       <p class="delivery-guide-notice" id="deliveryGuideNotice" role="status" aria-live="polite"></p>
     </div>
   </dialog>
-  <script type="module" src="admin.js?v=20261213-delivery-v4"></script>
+  <script type="module" src="admin.js?v=20261214-package-v1"></script>
 </body>
 </html>
