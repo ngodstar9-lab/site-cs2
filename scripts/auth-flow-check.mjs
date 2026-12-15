@@ -615,7 +615,7 @@ try {
   assert.match(await page.locator("#desktopPlanValue").textContent(), /PRO/);
   const currentBridgeCalls = bridgeRequests.slice(currentBridgeStart);
   assert.ok(currentBridgeCalls.some(call => call.host === "127.0.0.1" && call.method === "GET" && call.path === "/api/site-bridge/health"));
-  assert.ok(currentBridgeCalls.some(call => call.host === "127.0.0.1" && call.method === "OPTIONS" && call.path === "/api/site-bridge/status" && /authorization/i.test(call.requestedHeaders)));
+  assert.ok(currentBridgeCalls.some(call => call.host === "127.0.0.1" && call.method === "OPTIONS" && call.path === "/api/site-bridge/status" && /authorization/i.test(call.requestedHeaders)), JSON.stringify({ currentBridgeCalls, desktopBridgeAuthorization }));
   assert.ok(currentBridgeCalls.some(call => call.host === "127.0.0.1" && call.method === "GET" && call.path === "/api/site-bridge/status"));
   assert.match(desktopBridgeAuthorization, /^Bearer\s+mock-access-token$/);
   console.log("✓ desktop connection performs real Chromium CORS/preflight requests to a loopback HTTP server");
