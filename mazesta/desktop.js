@@ -80,6 +80,24 @@ async function getLoopbackPermissionState() {
     return 'prompt';
   }
 }
+function discoverLocalBridge() {
+  // Start the fetch synchronously from the Connect button's click event.
+  // Chrome's Local Network Access prompt requires a user gesture; waiting for
+  // Supabase auth or Permissions.query first can lose that transient activation.
+  return (async () => {
+    let lastError = null;
+    for (const candidate of BRIDGE_BASES) {
+      try {
+        const health = await fetchBridge(candidate, '/api/site-bridge/health');
+        return { health, selectedBridge: candidate, error: null };
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    return { health: null, selectedBridge: null, error: lastError };
+  })();
+}
+
 function showDesktopResult(data) {
   $('#desktopAppVersion').textContent = data.app_version || 'نامشخص';
   if (!data.account_matches) {
@@ -101,22 +119,12 @@ function showDesktopResult(data) {
     : (data.subscription_status || 'بدون اشتراک');
 
   if (data.has_active_subscription) {
-    $('#desktopBridgeBadge').textContent = 'متصل';
-    setMessage('حساب وب و برنامه یکسان است. اشتراک فعال از Supabase تأیید شده و برنامه آمادهٔ استفاده است.', 'success');
-  } else if (data.subscription_status === 'unavailable') {
-    $('#desktopBridgeBadge').textContent = 'حساب متصل · بررسی پلن ناموفق';
-    setMessage('حساب وب و برنامه یکسان است، اما وضعیت اشتراک از Cloud تأیید نشد. اینترنت برنامه را بررسی کن و دوباره تلاش کن.', 'error');
-  } else {
-    $('#desktopBridgeBadge').textContent = 'حساب متصل · اشتراک غیرفعال';
-    setMessage('حساب Cloud سایت و برنامه یکسان است، اما برای این حساب اشتراک فعال تأیید نشد. وضعیت پلن را در حساب کاربری بررسی کن.', 'error');
-  }
-}
-
-async function checkDesktop() {
+    $('#deskasync function checkDesktop() {
   if (checking) return;
   checking = true;
   let stage = 'session';
   let selectedBridge = null;
+  let bridgeProbePromise = null;
   const button = $('#desktopCheckButton');
   button.disabled = true;
   button.textContent = 'در حال بررسی…';
@@ -127,6 +135,19 @@ async function checkDesktop() {
   setMessage('در حال بررسی برنامهٔ محلی و اعتبار حساب Cloud…');
 
   try {
+    if (!window.isSecureContext) {
+      $('#desktopBridgeBadge').textContent = 'صفحهٔ امن لازم است';
+      $('#desktopIdentityStatus').textContent = 'HTTPS لازم است';
+      setMessage('برای اتصال به برنامهٔ محلی، صفحه باید با HTTPS باز شده باشد. از لینک رسمی سایت MAZESTA استفاده کن.', 'error');
+      return;
+    }
+
+    // IMPORTANT: launch the loopback fetch before the first await so Chrome
+    // can associate its Local Network Access permission prompt with this click.
+    stage = 'health';
+    bridgeProbePromise = discoverLocalBridge();
+
+    stage = 'session';
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) throw sessionError;
     const session = sessionData?.session;
@@ -139,12 +160,6 @@ async function checkDesktop() {
 
     stage = 'permission';
     const permissionState = await getLoopbackPermissionState();
-    if (!window.isSecureContext) {
-      $('#desktopBridgeBadge').textContent = 'صفحهٔ امن لازم است';
-      $('#desktopIdentityStatus').textContent = 'HTTPS لازم است';
-      setMessage('برای اتصال به برنامهٔ محلی، صفحه باید با HTTPS باز شده باشد. از لینک رسمی سایت MAZESTA استفاده کن.', 'error');
-      return;
-    }
     if (permissionState === 'denied') {
       $('#desktopBridgeBadge').textContent = 'مجوز شبکه مسدود است';
       $('#desktopIdentityStatus').textContent = 'اجازهٔ مرورگر لازم است';
@@ -152,38 +167,24 @@ async function checkDesktop() {
       return;
     }
     if (permissionState === 'prompt') {
-      setMessage('برای شناسایی برنامهٔ MAZESTA، مرورگر ممکن است اجازهٔ Loopback network بخواهد. در پنجرهٔ مرورگر گزینهٔ Allow را انتخاب کن.');
+      setMessage('برای شناسایی برنامهٔ MAZESTA، مرورگر ممکن است اجازهٔ Loopback network بخواهد. اگر پنجرهٔ اجازه ظاهر شد، Allow را انتخاب کن.');
     }
 
     stage = 'health';
-    let health = null;
-    let lastHealthError = null;
-    for (const candidate of BRIDGE_BASES) {
-      try {
-        health = await fetchBridge(candidate, '/api/site-bridge/health');
-        selectedBridge = candidate;
-        break;
-      } catch (error) {
-        lastHealthError = error;
-      }
-    }
+    const probe = await bridgeProbePromise;
+    const health = probe.health;
+    selectedBridge = probe.selectedBridge;
     if (!health || !selectedBridge) {
-      const error = lastHealthError || new Error('No local MAZESTA bridge responded.');
-      error.stage = 'health';
-      throw error;
+      throw probe.error || new Error('No local MAZESTA bridge responded.');
     }
     if (!health.ok || health.bridge !== 'mazesta-site-bridge-v1') {
-      const error = new Error('پاسخ سرور محلی با Bridge رسمی MAZESTA سازگار نیست.');
-      error.stage = 'health';
-      throw error;
+      throw new Error('پاسخ سرور محلی با Bridge رسمی MAZESTA سازگار نیست.');
     }
     $('#desktopAppVersion').textContent = health.app_version || 'نامشخص';
 
     const isCurrentRelease = compareVersion(health.app_version, REQUIRED_VERSION) >= 0;
     if (isCurrentRelease && (health.bridge_host !== '127.0.0.1' || Number(health.bridge_port) !== 43821)) {
-      const error = new Error('آدرس یا پورت Bridge با نسخهٔ رسمی 15.0.6 مطابقت ندارد.');
-      error.stage = 'health';
-      throw error;
+      throw new Error('آدرس یا پورت Bridge با نسخهٔ رسمی 15.0.6 مطابقت ندارد.');
     }
     if (!isCurrentRelease) {
       $('#desktopBridgeBadge').textContent = 'نیاز به به‌روزرسانی';
@@ -209,13 +210,23 @@ async function checkDesktop() {
       message = 'سرور محلی درخواست را به‌دلیل مبدأ یا مجوز امنیتی رد کرد. مطمئن شو صفحهٔ رسمی سایت MAZESTA را باز کرده‌ای.';
     } else if (stage === 'health') {
       const permission = await getLoopbackPermissionState();
-      message = !window.isSecureContext
-        ? 'این صفحه در حالت امن HTTPS باز نشده است. صفحهٔ رسمی اتصال MAZESTA را با نشانی HTTPS باز کن.'
-        : permission === 'denied'
-          ? 'مجوز Loopback network مسدود است. در تنظیمات همین سایت در Chrome یا Edge، دسترسی Loopback network را روی Allow بگذار؛ سپس صفحه را تازه‌سازی کن.'
-          : error?.name === 'TypeError'
-            ? 'مرورگر اتصال به برنامهٔ محلی را برقرار نکرد. ممکن است مجوز Loopback هنوز تأیید نشده باشد یا برنامه اجرا نباشد. در تنظیمات سایت، Loopback network را Allow کن؛ بعد تست مستقیم سرور را باز کن.'
-            : 'هیچ سرور MAZESTA روی آدرس محلی جدید یا قدیمی پاسخ نداد. برنامه را اجرا و باز نگه دار؛ سپس تست مستقیم سرور محلی را باز کن. اگر تست مستقیم هم باز نشد، سرور برنامه اجرا نشده یا پورت 43821 مسدود/اشغال است.';
+      message = permission === 'denied'
+        ? 'مجوز Loopback network مسدود است. در تنظیمات سایت مرورگر آن را روی Allow بگذار.'
+        : error?.name === 'TypeError'
+          ? 'مرورگر اجازهٔ اتصال به برنامهٔ محلی را نداده یا دسترسی شبکهٔ Loopback را مسدود کرده است. در Site settings دامنهٔ سایت، Loopback network را Allow کن؛ بعد تست مستقیم سرور را باز کن.'
+          : 'هیچ سرور MAZESTA روی آدرس محلی جدید یا قدیمی پاسخ نداد. برنامه را اجرا و باز نگه دار؛ سپس تست مستقیم سرور محلی را باز کن. اگر تست مستقیم هم باز نشد، سرور برنامه اجرا نشده یا پورت 43821 مسدود/اشغال است.';
+    } else if (stage === 'status') {
+      message = 'سرور MAZESTA پیدا شد، اما بررسی حساب Cloud تکمیل نشد. اینترنت برنامه و ورود Cloud آن را بررسی کن.';
+    } else {
+      message = 'بررسی نشست سایت انجام نشد. یک بار از حساب سایت خارج شو و دوباره وارد شو.';
+    }
+    setMessage(message + ' جزئیات: ' + (error.message || 'خطای ارتباط'), 'error');
+  } finally {
+    button.disabled = false;
+    button.textContent = 'بررسی دوبارهٔ اتصال';
+    checking = false;
+  }
+}رور MAZESTA روی آدرس محلی جدید یا قدیمی پاسخ نداد. برنامه را اجرا و باز نگه دار؛ سپس تست مستقیم سرور محلی را باز کن. اگر تست مستقیم هم باز نشد، سرور برنامه اجرا نشده یا پورت 43821 مسدود/اشغال است.';
     } else if (stage === 'status') {
       message = 'سرور MAZESTA پیدا شد، اما بررسی حساب Cloud تکمیل نشد. اینترنت برنامه و ورود Cloud آن را بررسی کن.';
     } else {
