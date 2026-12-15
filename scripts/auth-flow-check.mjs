@@ -567,7 +567,7 @@ try {
   await page.locator("#desktopStatusMessage").filter({ hasText: "حساب وب و برنامه یکسان است" }).waitFor();
   assert.match(await page.locator("#desktopPlanValue").textContent(), /PRO/);
   assert.deepEqual(await page.evaluate(() => window.__mazestaLoopbackFetchTargets), ["loopback", "loopback"]);
-  assert.match(desktopBridgeAuthorization, /^Bearer\\s+mock-access-token$/);
+  assert.match(desktopBridgeAuthorization, /^Bearer\s+mock-access-token$/);
   console.log("✓ desktop connection handles denied/granted Loopback permission and sends only the website access token");
 
   // Opening a verification email URL must not consume its one-time token before user action.
