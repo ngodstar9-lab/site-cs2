@@ -1,8 +1,6 @@
 import { supabase } from './auth-client.js';
 
-// Prefer the canonical Windows loopback host. Probe the prior release as a
-// compatibility fallback so that the site can identify an old installation
-// and ask the user to update instead of falsely saying no app is installed.
+// The site may query only these loopback health/status endpoints.
 const BRIDGE_BASES = [
   { url: 'http://127.0.0.1:43821', host: '127.0.0.1' },
   { url: 'http://127.0.1.1:43821', host: '127.0.1.1', legacy: true }
@@ -10,20 +8,21 @@ const BRIDGE_BASES = [
 const REQUIRED_VERSION = '15.0.6';
 const $ = (selector) => document.querySelector(selector);
 let checking = false;
-let loopbackPermissionStatus = null;
+let observedLoopbackPermission = null;
 
 function compareVersion(left, right) {
   const a = String(left || '').split('.').map(value => Number.parseInt(value, 10) || 0);
   const b = String(right || '').split('.').map(value => Number.parseInt(value, 10) || 0);
   for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
     const delta = (a[i] || 0) - (b[i] || 0);
-    if (delta) return delta > 0 ? 1 : -1;
+    if (delta !== 0) return delta > 0 ? 1 : -1;
   }
   return 0;
 }
 
 function setMessage(message, type = '') {
   const element = $('#desktopStatusMessage');
+  if (!element) return;
   element.textContent = message;
   element.className = 'desktop-status-message' + (type ? ' ' + type : '');
 }
@@ -38,8 +37,7 @@ function formatDate(value) {
 async function fetchBridge(base, path, options = {}) {
   const response = await fetch(base.url + path, {
     mode: 'cors',
-    // Required for HTTPS pages connecting to an HTTP loopback companion app.
-    // These requests are made only after the visitor explicitly clicks Connect.
+    // This must be sent from a secure page after a direct user click.
     targetAddressSpace: 'loopback',
     credentials: 'omit',
     cache: 'no-store',
@@ -60,30 +58,30 @@ async function getLoopbackPermissionState() {
   if (!navigator.permissions?.query) return 'prompt';
   try {
     const permission = await navigator.permissions.query({ name: 'loopback-network' });
-    if (permission && typeof permission.addEventListener === 'function' && permission !== loopbackPermissionStatus) {
-      loopbackPermissionStatus = permission;
+    if (permission && typeof permission.addEventListener === 'function' && permission !== observedLoopbackPermission) {
+      observedLoopbackPermission = permission;
       permission.addEventListener('change', () => {
-        if (permission.state === 'denied' && !checking) {
+        if (checking) return;
+        if (permission.state === 'denied') {
           $('#desktopBridgeBadge').textContent = 'مجوز شبکه مسدود است';
           $('#desktopIdentityStatus').textContent = 'اجازهٔ مرورگر لازم است';
-          setMessage('مجوز Loopback network برای این سایت مسدود شده است. در تنظیمات سایت مرورگر آن را روی Allow بگذار و دوباره بررسی کن.', 'error');
-        } else if (permission.state === 'granted' && !checking) {
+          setMessage('مجوز Loopback network برای این سایت مسدود شده است. در تنظیمات سایت مرورگر آن را روی Allow بگذار و صفحه را تازه‌سازی کن.', 'error');
+        } else if (permission.state === 'granted') {
           $('#desktopBridgeBadge').textContent = 'مجوز شبکه فعال شد';
-          setMessage('مجوز Loopback network فعال شد. حالا روی «بررسی دوبارهٔ اتصال» بزن.', 'success');
+          setMessage('مجوز Loopback network فعال شد. حالا اتصال را دوباره بررسی کن.', 'success');
         }
       });
     }
     return ['granted', 'denied', 'prompt'].includes(permission?.state) ? permission.state : 'prompt';
   } catch {
-    // Older browsers may not recognize the granular permission name.
-    // The first request will still run only after the visitor clicks Connect.
+    // Older browsers may not recognize the permission descriptor.
     return 'prompt';
   }
 }
+
 function discoverLocalBridge() {
-  // Start the fetch synchronously from the Connect button's click event.
-  // Chrome's Local Network Access prompt requires a user gesture; waiting for
-  // Supabase auth or Permissions.query first can lose that transient activation.
+  // Do not await auth or Permissions.query before starting this request.
+  // Chrome's Local Network Access permission is tied to the user's click.
   return (async () => {
     let lastError = null;
     for (const candidate of BRIDGE_BASES) {
@@ -100,6 +98,7 @@ function discoverLocalBridge() {
 
 function showDesktopResult(data) {
   $('#desktopAppVersion').textContent = data.app_version || 'نامشخص';
+
   if (!data.account_matches) {
     $('#desktopIdentityStatus').textContent = 'یکسان نیست';
     $('#desktopPlanValue').textContent = '—';
@@ -119,12 +118,22 @@ function showDesktopResult(data) {
     : (data.subscription_status || 'بدون اشتراک');
 
   if (data.has_active_subscription) {
-    $('#deskasync function checkDesktop() {
+    $('#desktopBridgeBadge').textContent = 'متصل';
+    setMessage('حساب وب و برنامه یکسان است. اشتراک فعال از Cloud تأیید شده و برنامه آمادهٔ استفاده است.', 'success');
+  } else if (data.subscription_status === 'unavailable') {
+    $('#desktopBridgeBadge').textContent = 'حساب متصل · بررسی پلن ناموفق';
+    setMessage('حساب وب و برنامه یکسان است، اما وضعیت اشتراک از Cloud تأیید نشد. اینترنت برنامه را بررسی کن و دوباره تلاش کن.', 'error');
+  } else {
+    $('#desktopBridgeBadge').textContent = 'حساب متصل · اشتراک غیرفعال';
+    setMessage('حساب Cloud سایت و برنامه یکسان است، اما برای این حساب اشتراک فعال تأیید نشد. وضعیت پلن را در حساب کاربری بررسی کن.', 'error');
+  }
+}
+
+async function checkDesktop() {
   if (checking) return;
   checking = true;
-  let stage = 'session';
-  let selectedBridge = null;
-  let bridgeProbePromise = null;
+
+  let stage = 'start';
   const button = $('#desktopCheckButton');
   button.disabled = true;
   button.textContent = 'در حال بررسی…';
@@ -142,13 +151,19 @@ function showDesktopResult(data) {
       return;
     }
 
-    // IMPORTANT: launch the loopback fetch before the first await so Chrome
-    // can associate its Local Network Access permission prompt with this click.
+    // Start the local health fetch while the click's user activation is live.
     stage = 'health';
-    bridgeProbePromise = discoverLocalBridge();
+    const bridgeProbePromise = discoverLocalBridge();
 
+    // Run the two independent checks concurrently; neither delays the fetch above.
     stage = 'session';
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const sessionPromise = supabase.auth.getSession();
+    const permissionPromise = getLoopbackPermissionState();
+    const [{ data: sessionData, error: sessionError }, permissionState] = await Promise.all([
+      sessionPromise,
+      permissionPromise
+    ]);
+
     if (sessionError) throw sessionError;
     const session = sessionData?.session;
     if (!session?.access_token) {
@@ -158,25 +173,24 @@ function showDesktopResult(data) {
       return;
     }
 
-    stage = 'permission';
-    const permissionState = await getLoopbackPermissionState();
     if (permissionState === 'denied') {
       $('#desktopBridgeBadge').textContent = 'مجوز شبکه مسدود است';
       $('#desktopIdentityStatus').textContent = 'اجازهٔ مرورگر لازم است';
       setMessage('مرورگر اجازهٔ اتصال Loopback را مسدود کرده است. در Chrome یا Edge روی آیکن کنار نشانی سایت بزن، Site settings را باز کن و دسترسی Loopback network را روی Allow بگذار؛ سپس صفحه را تازه‌سازی کن.', 'error');
       return;
     }
+
     if (permissionState === 'prompt') {
       setMessage('برای شناسایی برنامهٔ MAZESTA، مرورگر ممکن است اجازهٔ Loopback network بخواهد. اگر پنجرهٔ اجازه ظاهر شد، Allow را انتخاب کن.');
     }
 
     stage = 'health';
     const probe = await bridgeProbePromise;
-    const health = probe.health;
-    selectedBridge = probe.selectedBridge;
-    if (!health || !selectedBridge) {
+    if (!probe.health || !probe.selectedBridge) {
       throw probe.error || new Error('No local MAZESTA bridge responded.');
     }
+    const { health, selectedBridge } = probe;
+
     if (!health.ok || health.bridge !== 'mazesta-site-bridge-v1') {
       throw new Error('پاسخ سرور محلی با Bridge رسمی MAZESTA سازگار نیست.');
     }
@@ -215,18 +229,6 @@ function showDesktopResult(data) {
         : error?.name === 'TypeError'
           ? 'مرورگر اجازهٔ اتصال به برنامهٔ محلی را نداده یا دسترسی شبکهٔ Loopback را مسدود کرده است. در Site settings دامنهٔ سایت، Loopback network را Allow کن؛ بعد تست مستقیم سرور را باز کن.'
           : 'هیچ سرور MAZESTA روی آدرس محلی جدید یا قدیمی پاسخ نداد. برنامه را اجرا و باز نگه دار؛ سپس تست مستقیم سرور محلی را باز کن. اگر تست مستقیم هم باز نشد، سرور برنامه اجرا نشده یا پورت 43821 مسدود/اشغال است.';
-    } else if (stage === 'status') {
-      message = 'سرور MAZESTA پیدا شد، اما بررسی حساب Cloud تکمیل نشد. اینترنت برنامه و ورود Cloud آن را بررسی کن.';
-    } else {
-      message = 'بررسی نشست سایت انجام نشد. یک بار از حساب سایت خارج شو و دوباره وارد شو.';
-    }
-    setMessage(message + ' جزئیات: ' + (error.message || 'خطای ارتباط'), 'error');
-  } finally {
-    button.disabled = false;
-    button.textContent = 'بررسی دوبارهٔ اتصال';
-    checking = false;
-  }
-}رور MAZESTA روی آدرس محلی جدید یا قدیمی پاسخ نداد. برنامه را اجرا و باز نگه دار؛ سپس تست مستقیم سرور محلی را باز کن. اگر تست مستقیم هم باز نشد، سرور برنامه اجرا نشده یا پورت 43821 مسدود/اشغال است.';
     } else if (stage === 'status') {
       message = 'سرور MAZESTA پیدا شد، اما بررسی حساب Cloud تکمیل نشد. اینترنت برنامه و ورود Cloud آن را بررسی کن.';
     } else {
