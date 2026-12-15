@@ -460,7 +460,7 @@ try {
   assert.equal(await page.locator("#deliveryGuideRecipient").textContent(), "existing@example.test");
   assert.match(await page.locator("#deliveryGuideSubject").inputValue(), /نصب اولیه/);
   assert.match(await page.locator("#deliveryGuideBody").inputValue(), /SETUP_MAZESTA_ASTRAL\.bat/);
-  assert.match(await page.locator("#deliveryGuideBody").inputValue(), /VERIFY_MAZESTA_1503\.bat/);
+  assert.match(await page.locator("#deliveryGuideBody").inputValue(), /VERIFY_MAZESTA_1504\.bat/);
   assert.match(await page.locator("#deliveryGuideBody").inputValue(), /MAZESTA_ASTRAL_15_0_3_WINDOWS_INSTALL_BUNDLE\.zip/);
   await page.locator("#deliveryGuideDownload").waitFor({ state: "visible" });
   assert.match(await page.locator("#deliveryGuideDownload").getAttribute("href"), /storage\/v1\/object\/public\/mazesta-deliveries\/releases\//);
