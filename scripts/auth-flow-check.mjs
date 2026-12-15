@@ -533,13 +533,42 @@ try {
   await page.locator("#accountPageLink").waitFor();
   console.log("✓ storefront restores the same session and links to the full account page");
 
-  // The desktop connection page verifies a running local app against the same Supabase identity.
+  // The desktop connection page must handle blocked and granted Loopback permissions.
   await page.goto("http://127.0.0.1:4174/mazesta/desktop.html", { waitUntil: "domcontentloaded" });
+  await page.evaluate(() => {
+    let permissionState = "denied";
+    Object.defineProperty(navigator.permissions, "query", {
+      configurable: true,
+      value: async ({ name } = {}) => {
+        if (name === "loopback-network") return { state: permissionState };
+        throw new TypeError("Unsupported permission name");
+      }
+    });
+    window.__setMazestaLoopbackPermissionState = value => { permissionState = value; };
+    window.__mazestaLoopbackFetchTargets = [];
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = (input, init = {}) => {
+      const url = typeof input === "string" ? input : input?.url || "";
+      if (url.startsWith("http://127.0.1.1:43821/")) {
+        window.__mazestaLoopbackFetchTargets.push(init.targetAddressSpace ?? null);
+      }
+      return nativeFetch(input, init);
+    };
+  });
+
+  // Denied permission: show precise remediation and do not probe the local app.
+  await page.locator("#desktopCheckButton").click();
+  await page.locator("#desktopStatusMessage").filter({ hasText: "Loopback network" }).waitFor();
+  assert.deepEqual(await page.evaluate(() => window.__mazestaLoopbackFetchTargets), []);
+  await page.evaluate(() => window.__setMazestaLoopbackPermissionState("granted"));
+
+  // Granted permission: health and identity requests must explicitly target loopback.
   await page.locator("#desktopCheckButton").click();
   await page.locator("#desktopStatusMessage").filter({ hasText: "حساب وب و برنامه یکسان است" }).waitFor();
   assert.match(await page.locator("#desktopPlanValue").textContent(), /PRO/);
-  assert.match(desktopBridgeAuthorization, /^Bearer\s+mock-access-token$/);
-  console.log("✓ desktop connection page checks the local app and sends only the website access token for identity matching");
+  assert.deepEqual(await page.evaluate(() => window.__mazestaLoopbackFetchTargets), ["loopback", "loopback"]);
+  assert.match(desktopBridgeAuthorization, /^Bearer\\s+mock-access-token$/);
+  console.log("✓ desktop connection handles denied/granted Loopback permission and sends only the website access token");
 
   // Opening a verification email URL must not consume its one-time token before user action.
   await page.goto("http://127.0.0.1:4174/mazesta/verify.html?token_hash=email-token-test&type=email", { waitUntil: "domcontentloaded" });
