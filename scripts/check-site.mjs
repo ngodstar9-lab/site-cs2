@@ -150,7 +150,7 @@ assert.match(desktopApp, /bridge_host/);
 assert.match(desktopApp, /targetAddressSpace:\s*["']loopback["']/);
 assert.match(desktopApp, /name:\s*["']loopback-network["']/);
 const bridgeLaunchIndex = desktopApp.indexOf("bridgeProbePromise = discoverLocalBridge()");
-const authAwaitIndex = desktopApp.indexOf("await supabase.auth.getSession()");
+const authAwaitIndex = desktopApp.indexOf("const sessionPromise = supabase.auth.getSession()");
 assert.ok(bridgeLaunchIndex >= 0 && authAwaitIndex > bridgeLaunchIndex, "Loopback health fetch must start before async auth lookup to preserve browser user activation.");
 assert.match(desktopApp, /permissionState\s*===\s*["']denied["']/);
 assert.match(desktopApp, /permission\.addEventListener\(['"]change['"]/);
