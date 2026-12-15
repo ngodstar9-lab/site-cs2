@@ -4,7 +4,7 @@ import path from "node:path";
 import vm from "node:vm";
 
 const root = process.cwd();
-const pages = ["index.html", "admin.html", "download.html", "privacy.html", "offline.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/account.html", "mazesta/404.html"];
+const pages = ["index.html", "admin.html", "download.html", "privacy.html", "offline.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/account.html", "mazesta/desktop.html", "mazesta/404.html"];
 
 function attr(tag, name) {
   const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])(.*?)\\1", "i"));
@@ -117,7 +117,7 @@ assert.match(indexHtml, /quran_user_backups/);
 assert.ok(indexHtml.includes("quran-offline.fa.json"));
 assert.doesNotMatch(sw, /manifest\.webmanifest/);
 
-for (const file of ["index.html", "admin.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/account.html"]) {
+for (const file of ["index.html", "admin.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/account.html", "mazesta/desktop.html"]) {
   const html = readFileSync(path.join(root, file), "utf8");
   assert.match(html, /Content-Security-Policy/);
   assert.match(html, /object-src\s+['"]none['"]/);
@@ -134,6 +134,10 @@ assert.match(turnstileHelper, /challenges\.cloudflare\.com\/turnstile\/v0\/api\.
 assert.match(turnstileHelper, /getToken\(\)/);
 const publicApp = readFileSync(path.join(root, "mazesta/app.js"), "utf8");
 const adminApp = readFileSync(path.join(root, "mazesta/admin.js"), "utf8");
+const desktopApp = readFileSync(path.join(root, "mazesta/desktop.js"), "utf8");
+assert.match(desktopApp, /api\/site-bridge\/status/);
+assert.match(desktopApp, /credentials:\s*["']omit["']/);
+assert.match(readFileSync(path.join(root, "mazesta/desktop.html"), "utf8"), /http:\/\/127\.0\.1\.1:43821/);
 assert.match(publicApp, /captchaToken/);
 assert.match(adminApp, /captchaToken/);
 assert.match(publicApp, /identities\.length === 0/);
