@@ -619,8 +619,8 @@ try {
   const currentStatusCall = currentBridgeCalls.find(call => call.host === "127.0.0.1" && call.method === "GET" && call.path === "/api/site-bridge/status");
   assert.ok(currentStatusCall, JSON.stringify({ currentBridgeCalls, desktopBridgeAuthorization }));
   assert.equal(currentStatusCall.origin, "http://127.0.0.1:4174");
-  assert.match(currentStatusCall.authorization, /^Bearer\\s+mock-access-token$/);
-  assert.match(desktopBridgeAuthorization, /^Bearer\\s+mock-access-token$/);
+  assert.match(currentStatusCall.authorization, /^Bearer\s+mock-access-token$/);
+  assert.match(desktopBridgeAuthorization, /^Bearer\s+mock-access-token$/);
   console.log("✓ desktop connection performs real Chromium cross-origin requests to a loopback HTTP server");
 
   // Compatibility: a 15.0.4 installation on the former 127.0.1.1 address is
