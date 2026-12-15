@@ -52,6 +52,7 @@ function createBridgeHandler(host, isLegacy = false) {
       path: pathname,
       origin,
       requestedHeaders: req.headers["access-control-request-headers"] || "",
+      authorization: req.headers.authorization || "",
       privateNetwork: req.headers["access-control-request-private-network"] || ""
     });
 
@@ -607,7 +608,7 @@ try {
   assert.equal(bridgeRequests.length, beforeDeniedBridgeRequests);
   assert.equal(await page.evaluate(() => window.__mazestaTargetAddressSpace), "loopback");
 
-  // Granted permission: real Chromium requests pass through local HTTP CORS.
+  // Granted permission: Chromium must read the local server response through CORS.
   await page.evaluate(() => window.__setMazestaLoopbackPermissionState("granted"));
   const currentBridgeStart = bridgeRequests.length;
   await page.locator("#desktopCheckButton").click();
@@ -615,10 +616,12 @@ try {
   assert.match(await page.locator("#desktopPlanValue").textContent(), /PRO/);
   const currentBridgeCalls = bridgeRequests.slice(currentBridgeStart);
   assert.ok(currentBridgeCalls.some(call => call.host === "127.0.0.1" && call.method === "GET" && call.path === "/api/site-bridge/health"));
-  assert.ok(currentBridgeCalls.some(call => call.host === "127.0.0.1" && call.method === "OPTIONS" && call.path === "/api/site-bridge/status" && /authorization/i.test(call.requestedHeaders)), JSON.stringify({ currentBridgeCalls, desktopBridgeAuthorization }));
-  assert.ok(currentBridgeCalls.some(call => call.host === "127.0.0.1" && call.method === "GET" && call.path === "/api/site-bridge/status"));
-  assert.match(desktopBridgeAuthorization, /^Bearer\s+mock-access-token$/);
-  console.log("✓ desktop connection performs real Chromium CORS/preflight requests to a loopback HTTP server");
+  const currentStatusCall = currentBridgeCalls.find(call => call.host === "127.0.0.1" && call.method === "GET" && call.path === "/api/site-bridge/status");
+  assert.ok(currentStatusCall, JSON.stringify({ currentBridgeCalls, desktopBridgeAuthorization }));
+  assert.equal(currentStatusCall.origin, "http://127.0.0.1:4174");
+  assert.match(currentStatusCall.authorization, /^Bearer\\s+mock-access-token$/);
+  assert.match(desktopBridgeAuthorization, /^Bearer\\s+mock-access-token$/);
+  console.log("✓ desktop connection performs real Chromium cross-origin requests to a loopback HTTP server");
 
   // Compatibility: a 15.0.4 installation on the former 127.0.1.1 address is
   // detected explicitly and shown as outdated instead of "not found".
