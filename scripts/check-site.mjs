@@ -135,6 +135,12 @@ assert.match(turnstileHelper, /getToken\(\)/);
 const publicApp = readFileSync(path.join(root, "mazesta/app.js"), "utf8");
 const adminApp = readFileSync(path.join(root, "mazesta/admin.js"), "utf8");
 const desktopApp = readFileSync(path.join(root, "mazesta/desktop.js"), "utf8");
+assert.match(desktopApp, /function showDesktopResult\(data\)/);
+assert.match(desktopApp, /function checkDesktop\(\)/);
+assert.match(desktopApp, /\$\('#desktopCheckButton'\)\.addEventListener\('click', checkDesktop\)/);
+assert.doesNotMatch(desktopApp, /\$\('#deskasync function checkDesktop/);
+assert.match(desktopApp, /bridgeProbePromise = discoverLocalBridge\(\)/);
+
 assert.match(desktopApp, /api\/site-bridge\/status/);
 assert.match(desktopApp, /credentials:\s*["']omit["']/);
 assert.match(desktopApp, /127\.0\.0\.1:43821/);
