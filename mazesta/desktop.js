@@ -69,6 +69,9 @@ function showDesktopResult(data) {
   if (data.has_active_subscription) {
     $('#desktopBridgeBadge').textContent = 'متصل';
     setMessage('حساب وب و برنامه یکسان است. اشتراک فعال از Supabase تأیید شده و برنامه آمادهٔ استفاده است.', 'success');
+  } else if (data.subscription_status === 'unavailable') {
+    $('#desktopBridgeBadge').textContent = 'حساب متصل · بررسی پلن ناموفق';
+    setMessage('حساب وب و برنامه یکسان است، اما برنامه نتوانست وضعیت اشتراک را از Cloud تأیید کند. اتصال اینترنت برنامه را بررسی کن و دوباره تلاش کن.', 'error');
   } else {
     $('#desktopBridgeBadge').textContent = 'حساب متصل · اشتراک غیرفعال';
     setMessage('حساب Cloud سایت و برنامه یکسان است، اما برای این حساب اشتراک فعال تأیید نشد. وضعیت پلن را در حساب کاربری بررسی کن.', 'error');
@@ -117,8 +120,13 @@ async function checkDesktop() {
     showDesktopResult(status);
   } catch (error) {
     $('#desktopBridgeBadge').textContent = 'در دسترس نیست';
-    $('#desktopIdentityStatus').textContent = 'اتصال ناموفق';
-    setMessage('برنامهٔ MAZESTA پیدا نشد یا مرورگر دسترسی شبکهٔ محلی را مسدود کرده است. برنامه را اجرا کن، در صورت نمایش پیام مرورگر اجازهٔ Local Network را بده و دوباره تلاش کن. جزئیات: ' + (error.message || 'خطای ارتباط'), 'error');
+    $('#desktopIdentityStatus').textContent = error.status === 401 ? 'نشست سایت نامعتبر' : 'اتصال ناموفق';
+    const message = error.status === 401
+      ? 'نشست حساب سایت معتبر نیست یا منقضی شده است. از سایت خارج شو، دوباره وارد شو و اتصال را بررسی کن.'
+      : (error.status === 403
+        ? 'درخواست از مبدأ مجاز نبود. صفحهٔ رسمی MAZESTA را باز کن و از همان نشانی اتصال بگیر.'
+        : 'برنامهٔ MAZESTA پیدا نشد یا مرورگر دسترسی شبکهٔ محلی را مسدود کرده است. برنامه را اجرا کن، در صورت نمایش پیام مرورگر اجازهٔ Local Network را بده و دوباره تلاش کن.');
+    setMessage(message + ' جزئیات: ' + (error.message || 'خطای ارتباط'), 'error');
   } finally {
     button.disabled = false;
     button.textContent = 'بررسی دوبارهٔ اتصال';
