@@ -83,7 +83,7 @@ function createBridgeHandler(host, isLegacy = false) {
     }
 
     if (req.method === "GET" && pathname === "/api/site-bridge/health") {
-      const version = isLegacy ? "15.0.4" : "15.0.5";
+      const version = isLegacy ? "15.0.4" : "15.0.6";
       const payload = {
         ok: true,
         app_name: "MAZESTA ASTRAL",
@@ -103,7 +103,7 @@ function createBridgeHandler(host, isLegacy = false) {
       desktopBridgeAuthorization = req.headers.authorization || "";
       res.writeHead(200, { "content-type": "application/json; charset=utf-8", ...cors });
       res.end(JSON.stringify({
-        ok: true, app_name: "MAZESTA ASTRAL", app_version: "15.0.5",
+        ok: true, app_name: "MAZESTA ASTRAL", app_version: "15.0.6",
         desktop_authenticated: true, account_matches: true,
         subscription_status: "active", has_active_subscription: true,
         plan_code: "pro", expires_at: "2027-01-27T00:00:00.000Z"
@@ -305,13 +305,13 @@ try {
     if (url.pathname.endsWith("/functions/v1/admin-purchase-requests")) return json({ ok: true, request: { id: body.request_id, status: body.status } });
     if (url.pathname.endsWith("/storage/v1/object/list/mazesta-deliveries")) {
       return json([{
-        name: "MAZESTA_ASTRAL_15_0_5_WINDOWS_INSTALL_BUNDLE.zip",
+        name: "MAZESTA_ASTRAL_15_0_6_WINDOWS_INSTALL_BUNDLE.zip",
         id: "delivery-package-test",
         metadata: { size: 842000, mimetype: "application/zip" }
       }]);
     }
     if (url.pathname.includes("/storage/v1/object/mazesta-deliveries/releases/") && request.method() === "POST") {
-      return json({ Key: "mazesta-deliveries/releases/MAZESTA_ASTRAL_15_0_5_WINDOWS_INSTALL_BUNDLE.zip" });
+      return json({ Key: "mazesta-deliveries/releases/MAZESTA_ASTRAL_15_0_6_WINDOWS_INSTALL_BUNDLE.zip" });
     }
     if (url.pathname.endsWith("/rest/v1/profiles")) {
       if (request.method() === "PATCH") return route.fulfill({ status: 204, headers: corsHeaders, body: "" });
@@ -517,7 +517,7 @@ try {
   assert.match(await page.locator("#deliveryGuideDownload").getAttribute("href"), /storage\/v1\/object\/public\/mazesta-deliveries\/releases\//);
   assert.match(await page.locator("#deliveryGuideBody").inputValue(), /لینک دریافت بستهٔ برنامه/);
   await page.locator("#deliveryPackageFile").setInputFiles({
-    name: "MAZESTA_ASTRAL_15_0_5_WINDOWS_INSTALL_BUNDLE.zip",
+    name: "MAZESTA_ASTRAL_15_0_6_WINDOWS_INSTALL_BUNDLE.zip",
     mimeType: "application/zip",
     buffer: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x01])
   });
