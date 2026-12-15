@@ -147,6 +147,8 @@ assert.match(desktopApp, /permissionState\s*===\s*["']denied["']/);
 assert.match(readFileSync(path.join(root, "mazesta/desktop.html"), "utf8"), /http:\/\/127\.0\.1\.1:43821/);
 assert.match(readFileSync(path.join(root, "mazesta/desktop.html"), "utf8"), /http:\/\/127\.0\.0\.1:43821/);
 assert.match(readFileSync(path.join(root, "mazesta/desktop.html"), "utf8"), /تست مستقیم سرور MAZESTA/);
+assert.match(readFileSync(path.join(root, "mazesta/desktop.html"), "utf8"), /http:\/\/127\.0\.0\.1:43821/);
+assert.match(readFileSync(path.join(root, "mazesta/desktop.html"), "utf8"), /تست مستقیم سرور MAZESTA/);
 assert.match(publicApp, /captchaToken/);
 assert.match(adminApp, /captchaToken/);
 assert.match(publicApp, /identities\.length === 0/);
