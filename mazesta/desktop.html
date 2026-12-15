@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#111329">
   <meta name="description" content="اتصال امن سایت MAZESTA به برنامهٔ دسکتاپ روی همین دستگاه">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://hikjvtvtexzdpkrstugx.supabase.co http://127.0.1.1:43821; form-action 'self'; frame-ancestors 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://hikjvtvtexzdpkrstugx.supabase.co http://127.0.0.1:43821 http://127.0.1.1:43821; form-action 'self'; frame-ancestors 'none'">
   <title>اتصال برنامهٔ دسکتاپ | MAZESTA ASTRAL</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -33,7 +33,7 @@
     .desktop-help h3{margin:0 0 7px;font-size:13px;color:#f0e2ba}
     .desktop-help ol{margin:0;padding-right:20px}
     .desktop-help li{margin:3px 0}
-    .desktop-security-note{margin-top:14px;color:var(--muted);font-size:10px;line-height:2}
+    .desktop-diagnostic{margin:12px 0 0;color:#e5d7af;font-size:11px;line-height:2}.desktop-diagnostic a{color:#c6d0ff;text-decoration:underline;text-underline-offset:3px}.desktop-security-note{margin-top:14px;color:var(--muted);font-size:10px;line-height:2}
     @media(max-width:640px){.desktop-status-grid{grid-template-columns:1fr}.desktop-page-wrap{margin-top:24px}}
   </style>
 </head>
@@ -73,10 +73,11 @@
       <div class="desktop-help">
         <h3>برای اتصال چه کار کنم؟</h3>
         <ol>
-          <li>نسخهٔ ۱۵.۰.۴ یا جدیدتر MAZESTA را نصب یا به‌روزرسانی کن.</li>
+          <li>نسخهٔ ۱۵.۰.۵ یا جدیدتر MAZESTA را نصب یا به‌روزرسانی کن.</li>
           <li>برنامه را باز نگه دار و داخل خود برنامه به همان حساب Cloud سایت وارد شو.</li>
           <li>در Chrome یا Edge، اگر پنجرهٔ اجازهٔ Loopback network نمایش داده شد، Allow را انتخاب کن. اگر قبلاً مسدودش کرده‌ای، از آیکن کنار نشانی سایت وارد Site settings شو و دسترسی Loopback network را روی Allow بگذار؛ بعد صفحه را تازه‌سازی کن.</li>
         </ol>
+        <p class="desktop-diagnostic">برای آزمایش خود سرور محلی (بدون بررسی حساب)، <a href="http://127.0.0.1:43821/api/site-bridge/health" target="_blank" rel="noopener noreferrer">تست مستقیم سرور MAZESTA</a> را باز کن. پاسخ درست باید نام برنامه و نسخهٔ ۱۵.۰.۵ را نشان بدهد.</p>
       </div>
       <p class="desktop-security-note">امنیت اتصال: سایت فقط وضعیت اتصال را می‌خواند. گذرواژه، نشست محلی، فایل‌ها و تنظیمات برنامه از این مسیر قابل دسترسی نیستند. اشتراک نیز مستقیماً از Supabase بررسی می‌شود.</p>
     </section>
@@ -85,6 +86,6 @@
     <div class="footer-main"><a class="brand" href="index.html"><img src="assets/mazesta-mark.svg" alt="" class="brand-mark"><span class="brand-copy"><strong>MAZESTA</strong><small>ASTRAL</small></span></a><p>Build your own universe.</p></div>
     <div class="footer-bottom"><span>© MAZESTA ASTRAL</span><span>اتصال محلی و محدود</span><a href="account.html">حساب کاربری</a></div>
   </footer>
-  <script type="module" src="desktop.js?v=20261215-loopback-fix-v2"></script>
+  <script type="module" src="desktop.js?v=20261215-1505-realbridge-v1"></script>
 </body>
 </html>
