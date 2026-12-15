@@ -31,6 +31,9 @@ function formatDate(value) {
 async function fetchBridge(path, options = {}) {
   const response = await fetch(BRIDGE_BASE + path, {
     mode: 'cors',
+    // Chrome/Edge Local Network Access requires an explicit loopback target.
+    // The request is initiated only after the visitor clicks the connection button.
+    targetAddressSpace: 'loopback',
     credentials: 'omit',
     cache: 'no-store',
     redirect: 'error',
@@ -44,6 +47,18 @@ async function fetchBridge(path, options = {}) {
     throw error;
   }
   return data;
+}
+
+async function getLoopbackPermissionState() {
+  if (!navigator.permissions?.query) return 'prompt';
+  try {
+    // Do not query the legacy "local-network-access" alias.
+    const permission = await navigator.permissions.query({ name: 'loopback-network' });
+    return ['granted', 'denied', 'prompt'].includes(permission?.state) ? permission.state : 'prompt';
+  } catch {
+    // Older browsers may not recognize the granular permission name.
+    return 'prompt';
+  }
 }
 
 function showDesktopResult(data) {
@@ -101,6 +116,17 @@ async function checkDesktop() {
       return;
     }
 
+    const permissionState = await getLoopbackPermissionState();
+    if (permissionState === 'denied') {
+      $('#desktopBridgeBadge').textContent = 'مجوز شبکه مسدود است';
+      $('#desktopIdentityStatus').textContent = 'اجازهٔ مرورگر لازم است';
+      setMessage('مرورگر اجازهٔ اتصال محلی MAZESTA را مسدود کرده است. در Chrome یا Edge روی آیکن کنار نشانی سایت بزن، وارد Site settings شو و دسترسی Loopback network را روی Allow بگذار؛ سپس صفحه را تازه‌سازی کن و دوباره اتصال را بررسی کن.', 'error');
+      return;
+    }
+    if (permissionState === 'prompt') {
+      setMessage('برای شناسایی برنامهٔ MAZESTA، مرورگر ممکن است اجازهٔ دسترسی Loopback بخواهد. در پنجرهٔ مرورگر گزینهٔ Allow را انتخاب کن.');
+    }
+
     const health = await fetchBridge('/api/site-bridge/health');
     if (!health.ok || health.bridge !== 'mazesta-site-bridge-v1') {
       throw new Error('پاسخ برنامه با نسخهٔ رسمی اتصال MAZESTA سازگار نیست.');
@@ -125,7 +151,9 @@ async function checkDesktop() {
       ? 'نشست حساب سایت معتبر نیست یا منقضی شده است. از سایت خارج شو، دوباره وارد شو و اتصال را بررسی کن.'
       : (error.status === 403
         ? 'درخواست از مبدأ مجاز نبود. صفحهٔ رسمی MAZESTA را باز کن و از همان نشانی اتصال بگیر.'
-        : 'برنامهٔ MAZESTA پیدا نشد یا مرورگر دسترسی شبکهٔ محلی را مسدود کرده است. برنامه را اجرا کن، در صورت نمایش پیام مرورگر اجازهٔ Local Network را بده و دوباره تلاش کن.');
+        : ((await getLoopbackPermissionState()) === 'denied'
+          ? 'مجوز Loopback network برای این سایت مسدود است. در تنظیمات سایت مرورگر، دسترسی Loopback network را روی Allow بگذار و صفحه را تازه‌سازی کن.'
+          : 'برنامهٔ MAZESTA پیدا نشد یا هنوز اجازهٔ دسترسی Loopback داده نشده است. برنامه را اجرا کن، در صورت نمایش پنجرهٔ مجوز مرورگر Allow را انتخاب کن و دوباره تلاش کن.'));
     setMessage(message + ' جزئیات: ' + (error.message || 'خطای ارتباط'), 'error');
   } finally {
     button.disabled = false;
