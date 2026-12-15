@@ -601,11 +601,15 @@ try {
     }).targetAddressSpace;
   });
 
-  // Denied permission: no local HTTP request may be issued.
+  // Denied permission: the health fetch is started synchronously from the
+  // click so Chrome can attach its Local Network Access prompt to the user gesture.
+  // The permission state then prevents any authenticated status request.
   const beforeDeniedBridgeRequests = bridgeRequests.length;
   await page.locator("#desktopCheckButton").click();
   await page.locator("#desktopStatusMessage").filter({ hasText: "Loopback network" }).waitFor();
-  assert.equal(bridgeRequests.length, beforeDeniedBridgeRequests);
+  const deniedBridgeCalls = bridgeRequests.slice(beforeDeniedBridgeRequests);
+  assert.ok(deniedBridgeCalls.some(call => call.method === "GET" && call.path === "/api/site-bridge/health"));
+  assert.equal(deniedBridgeCalls.some(call => call.path === "/api/site-bridge/status"), false);
   assert.equal(await page.evaluate(() => window.__mazestaTargetAddressSpace), "loopback");
 
   // Granted permission: Chromium must read the local server response through CORS.
