@@ -7,9 +7,10 @@ const BRIDGE_BASES = [
   { url: 'http://127.0.0.1:43821', host: '127.0.0.1' },
   { url: 'http://127.0.1.1:43821', host: '127.0.1.1', legacy: true }
 ];
-const REQUIRED_VERSION = '15.0.5';
+const REQUIRED_VERSION = '15.0.6';
 const $ = (selector) => document.querySelector(selector);
 let checking = false;
+let loopbackPermissionStatus = null;
 
 function compareVersion(left, right) {
   const a = String(left || '').split('.').map(value => Number.parseInt(value, 10) || 0);
@@ -59,13 +60,26 @@ async function getLoopbackPermissionState() {
   if (!navigator.permissions?.query) return 'prompt';
   try {
     const permission = await navigator.permissions.query({ name: 'loopback-network' });
+    if (permission && typeof permission.addEventListener === 'function' && permission !== loopbackPermissionStatus) {
+      loopbackPermissionStatus = permission;
+      permission.addEventListener('change', () => {
+        if (permission.state === 'denied' && !checking) {
+          $('#desktopBridgeBadge').textContent = 'مجوز شبکه مسدود است';
+          $('#desktopIdentityStatus').textContent = 'اجازهٔ مرورگر لازم است';
+          setMessage('مجوز Loopback network برای این سایت مسدود شده است. در تنظیمات سایت مرورگر آن را روی Allow بگذار و دوباره بررسی کن.', 'error');
+        } else if (permission.state === 'granted' && !checking) {
+          $('#desktopBridgeBadge').textContent = 'مجوز شبکه فعال شد';
+          setMessage('مجوز Loopback network فعال شد. حالا روی «بررسی دوبارهٔ اتصال» بزن.', 'success');
+        }
+      });
+    }
     return ['granted', 'denied', 'prompt'].includes(permission?.state) ? permission.state : 'prompt';
   } catch {
     // Older browsers may not recognize the granular permission name.
+    // The first request will still run only after the visitor clicks Connect.
     return 'prompt';
   }
 }
-
 function showDesktopResult(data) {
   $('#desktopAppVersion').textContent = data.app_version || 'نامشخص';
   if (!data.account_matches) {
@@ -125,6 +139,12 @@ async function checkDesktop() {
 
     stage = 'permission';
     const permissionState = await getLoopbackPermissionState();
+    if (!window.isSecureContext) {
+      $('#desktopBridgeBadge').textContent = 'صفحهٔ امن لازم است';
+      $('#desktopIdentityStatus').textContent = 'HTTPS لازم است';
+      setMessage('برای اتصال به برنامهٔ محلی، صفحه باید با HTTPS باز شده باشد. از لینک رسمی سایت MAZESTA استفاده کن.', 'error');
+      return;
+    }
     if (permissionState === 'denied') {
       $('#desktopBridgeBadge').textContent = 'مجوز شبکه مسدود است';
       $('#desktopIdentityStatus').textContent = 'اجازهٔ مرورگر لازم است';
@@ -161,7 +181,7 @@ async function checkDesktop() {
 
     const isCurrentRelease = compareVersion(health.app_version, REQUIRED_VERSION) >= 0;
     if (isCurrentRelease && (health.bridge_host !== '127.0.0.1' || Number(health.bridge_port) !== 43821)) {
-      const error = new Error('آدرس یا پورت Bridge با نسخهٔ رسمی 15.0.5 مطابقت ندارد.');
+      const error = new Error('آدرس یا پورت Bridge با نسخهٔ رسمی 15.0.6 مطابقت ندارد.');
       error.stage = 'health';
       throw error;
     }
@@ -189,9 +209,13 @@ async function checkDesktop() {
       message = 'سرور محلی درخواست را به‌دلیل مبدأ یا مجوز امنیتی رد کرد. مطمئن شو صفحهٔ رسمی سایت MAZESTA را باز کرده‌ای.';
     } else if (stage === 'health') {
       const permission = await getLoopbackPermissionState();
-      message = permission === 'denied'
-        ? 'مجوز Loopback network مسدود است. در تنظیمات سایت مرورگر آن را روی Allow بگذار.'
-        : 'هیچ سرور MAZESTA روی آدرس محلی جدید یا قدیمی پاسخ نداد. برنامه را اجرا و باز نگه دار؛ سپس تست مستقیم سرور محلی را باز کن. اگر تست مستقیم هم باز نشد، سرور برنامه اجرا نشده یا پورت 43821 مسدود/اشغال است.';
+      message = !window.isSecureContext
+        ? 'این صفحه در حالت امن HTTPS باز نشده است. صفحهٔ رسمی اتصال MAZESTA را با نشانی HTTPS باز کن.'
+        : permission === 'denied'
+          ? 'مجوز Loopback network مسدود است. در تنظیمات همین سایت در Chrome یا Edge، دسترسی Loopback network را روی Allow بگذار؛ سپس صفحه را تازه‌سازی کن.'
+          : error?.name === 'TypeError'
+            ? 'مرورگر اتصال به برنامهٔ محلی را برقرار نکرد. ممکن است مجوز Loopback هنوز تأیید نشده باشد یا برنامه اجرا نباشد. در تنظیمات سایت، Loopback network را Allow کن؛ بعد تست مستقیم سرور را باز کن.'
+            : 'هیچ سرور MAZESTA روی آدرس محلی جدید یا قدیمی پاسخ نداد. برنامه را اجرا و باز نگه دار؛ سپس تست مستقیم سرور محلی را باز کن. اگر تست مستقیم هم باز نشد، سرور برنامه اجرا نشده یا پورت 43821 مسدود/اشغال است.';
     } else if (stage === 'status') {
       message = 'سرور MAZESTA پیدا شد، اما بررسی حساب Cloud تکمیل نشد. اینترنت برنامه و ورود Cloud آن را بررسی کن.';
     } else {
