@@ -125,6 +125,39 @@ try {
     };
   });
 
+  let desktopBridgeAuthorization = "";
+  await page.route("http://127.0.1.1:43821/**", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() === "OPTIONS") {
+      return route.fulfill({
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "GET, OPTIONS",
+          "access-control-allow-headers": "authorization",
+          "access-control-max-age": "600"
+        },
+        body: ""
+      });
+    }
+    if (url.pathname === "/api/site-bridge/health") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+        ok: true, app_name: "MAZESTA ASTRAL", app_version: "15.0.4", bridge: "mazesta-site-bridge-v1"
+      }) });
+    }
+    if (url.pathname === "/api/site-bridge/status") {
+      desktopBridgeAuthorization = request.headers().authorization || "";
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
+        ok: true, app_name: "MAZESTA ASTRAL", app_version: "15.0.4",
+        desktop_authenticated: true, account_matches: true,
+        subscription_status: "active", has_active_subscription: true,
+        plan_code: "pro", expires_at: "2027-01-27T00:00:00.000Z"
+      }) });
+    }
+    return route.fulfill({ status: 404, contentType: "application/json", body: '{"error":"Not found"}' });
+  });
+
   await page.route("https://hikjvtvtexzdpkrstugx.supabase.co/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -499,6 +532,14 @@ try {
   await page.locator("#accountTitle").filter({ hasText: "حساب تو فعال است" }).waitFor();
   await page.locator("#accountPageLink").waitFor();
   console.log("✓ storefront restores the same session and links to the full account page");
+
+  // The desktop connection page verifies a running local app against the same Supabase identity.
+  await page.goto("http://127.0.0.1:4174/mazesta/desktop.html", { waitUntil: "domcontentloaded" });
+  await page.locator("#desktopCheckButton").click();
+  await page.locator("#desktopStatusMessage").filter({ hasText: "حساب وب و برنامه یکسان است" }).waitFor();
+  assert.match(await page.locator("#desktopPlanValue").textContent(), /PRO/);
+  assert.match(desktopBridgeAuthorization, /^Bearer\s+mock-access-token$/);
+  console.log("✓ desktop connection page checks the local app and sends only the website access token for identity matching");
 
   // Opening a verification email URL must not consume its one-time token before user action.
   await page.goto("http://127.0.0.1:4174/mazesta/verify.html?token_hash=email-token-test&type=email", { waitUntil: "domcontentloaded" });
