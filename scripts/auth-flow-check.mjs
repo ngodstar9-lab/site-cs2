@@ -37,6 +37,88 @@ const server = createServer(async (req, res) => {
 });
 
 await new Promise(resolve => server.listen(4174, "127.0.0.1", resolve));
+
+const bridgeRequests = [];
+let desktopBridgeAuthorization = "";
+let bridgeMode = "current";
+
+function createBridgeHandler(host, isLegacy = false) {
+  return createServer((req, res) => {
+    const origin = req.headers.origin || "";
+    const pathname = new URL(req.url, `http://${host}`).pathname;
+    bridgeRequests.push({
+      host,
+      method: req.method,
+      path: pathname,
+      origin,
+      requestedHeaders: req.headers["access-control-request-headers"] || "",
+      privateNetwork: req.headers["access-control-request-private-network"] || ""
+    });
+
+    const cors = {
+      "access-control-allow-origin": origin,
+      "access-control-allow-methods": "GET, OPTIONS",
+      "access-control-allow-headers": "authorization",
+      "access-control-allow-private-network": "true",
+      "access-control-max-age": "600",
+      "vary": "Origin"
+    };
+    if (origin !== "http://127.0.0.1:4174") {
+      res.writeHead(403, { "content-type": "application/json", ...cors });
+      res.end(JSON.stringify({ error: "Untrusted test origin" }));
+      return;
+    }
+    if (req.method === "OPTIONS") {
+      res.writeHead(204, { ...cors, "content-length": "0" });
+      res.end();
+      return;
+    }
+
+    const enabled = isLegacy ? bridgeMode === "legacy" : bridgeMode === "current";
+    if (!enabled) {
+      res.writeHead(503, { "content-type": "application/json", ...cors });
+      res.end(JSON.stringify({ error: "Bridge intentionally unavailable in this test mode" }));
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/site-bridge/health") {
+      const version = isLegacy ? "15.0.4" : "15.0.5";
+      const payload = {
+        ok: true,
+        app_name: "MAZESTA ASTRAL",
+        app_version: version,
+        bridge: "mazesta-site-bridge-v1"
+      };
+      if (!isLegacy) {
+        payload.bridge_host = "127.0.0.1";
+        payload.bridge_port = 43821;
+      }
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", ...cors });
+      res.end(JSON.stringify(payload));
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/site-bridge/status") {
+      desktopBridgeAuthorization = req.headers.authorization || "";
+      res.writeHead(200, { "content-type": "application/json; charset=utf-8", ...cors });
+      res.end(JSON.stringify({
+        ok: true, app_name: "MAZESTA ASTRAL", app_version: "15.0.5",
+        desktop_authenticated: true, account_matches: true,
+        subscription_status: "active", has_active_subscription: true,
+        plan_code: "pro", expires_at: "2027-01-27T00:00:00.000Z"
+      }));
+      return;
+    }
+
+    res.writeHead(404, { "content-type": "application/json", ...cors });
+    res.end(JSON.stringify({ error: "Not found" }));
+  });
+}
+
+const bridgeServer = createBridgeHandler("127.0.0.1", false);
+const legacyBridgeServer = createBridgeHandler("127.0.1.1", true);
+await new Promise(resolve => bridgeServer.listen(43821, "127.0.0.1", resolve));
+await new Promise(resolve => legacyBridgeServer.listen(43821, "127.0.1.1", resolve));
 const browser = await chromium.launch({ headless: true });
 const apiCalls = [];
 const signupResponses = [
@@ -125,39 +207,7 @@ try {
     };
   });
 
-  let desktopBridgeAuthorization = "";
-  await page.route("http://127.0.1.1:43821/**", async route => {
-    const request = route.request();
-    const url = new URL(request.url());
-    if (request.method() === "OPTIONS") {
-      return route.fulfill({
-        status: 204,
-        headers: {
-          "access-control-allow-origin": "*",
-          "access-control-allow-methods": "GET, OPTIONS",
-          "access-control-allow-headers": "authorization",
-          "access-control-max-age": "600"
-        },
-        body: ""
-      });
-    }
-    if (url.pathname === "/api/site-bridge/health") {
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
-        ok: true, app_name: "MAZESTA ASTRAL", app_version: "15.0.4", bridge: "mazesta-site-bridge-v1"
-      }) });
-    }
-    if (url.pathname === "/api/site-bridge/status") {
-      desktopBridgeAuthorization = request.headers().authorization || "";
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({
-        ok: true, app_name: "MAZESTA ASTRAL", app_version: "15.0.4",
-        desktop_authenticated: true, account_matches: true,
-        subscription_status: "active", has_active_subscription: true,
-        plan_code: "pro", expires_at: "2027-01-27T00:00:00.000Z"
-      }) });
-    }
-    return route.fulfill({ status: 404, contentType: "application/json", body: '{"error":"Not found"}' });
-  });
-
+  // The bridge is a real local HTTP server; Chromium performs actual CORS/preflight.
   await page.route("https://hikjvtvtexzdpkrstugx.supabase.co/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -533,7 +583,7 @@ try {
   await page.locator("#accountPageLink").waitFor();
   console.log("✓ storefront restores the same session and links to the full account page");
 
-  // The desktop connection page must handle blocked and granted Loopback permissions.
+  // The desktop connection page must exercise real browser CORS requests to local servers.
   await page.goto("http://127.0.0.1:4174/mazesta/desktop.html", { waitUntil: "domcontentloaded" });
   await page.evaluate(() => {
     let permissionState = "denied";
@@ -545,30 +595,52 @@ try {
       }
     });
     window.__setMazestaLoopbackPermissionState = value => { permissionState = value; };
-    window.__mazestaLoopbackFetchTargets = [];
-    const nativeFetch = window.fetch.bind(window);
-    window.fetch = (input, init = {}) => {
-      const url = typeof input === "string" ? input : input?.url || "";
-      if (url.startsWith("http://127.0.1.1:43821/")) {
-        window.__mazestaLoopbackFetchTargets.push(init.targetAddressSpace ?? null);
-      }
-      return nativeFetch(input, init);
-    };
+    window.__mazestaTargetAddressSpace = new Request("http://127.0.0.1:43821/probe", {
+      targetAddressSpace: "loopback"
+    }).targetAddressSpace;
   });
 
-  // Denied permission: show precise remediation and do not probe the local app.
+  // Denied permission: no local HTTP request may be issued.
+  const beforeDeniedBridgeRequests = bridgeRequests.length;
   await page.locator("#desktopCheckButton").click();
   await page.locator("#desktopStatusMessage").filter({ hasText: "Loopback network" }).waitFor();
-  assert.deepEqual(await page.evaluate(() => window.__mazestaLoopbackFetchTargets), []);
-  await page.evaluate(() => window.__setMazestaLoopbackPermissionState("granted"));
+  assert.equal(bridgeRequests.length, beforeDeniedBridgeRequests);
+  assert.equal(await page.evaluate(() => window.__mazestaTargetAddressSpace), "loopback");
 
-  // Granted permission: health and identity requests must explicitly target loopback.
+  // Granted permission: real Chromium requests pass through local HTTP CORS.
+  await page.evaluate(() => window.__setMazestaLoopbackPermissionState("granted"));
+  const currentBridgeStart = bridgeRequests.length;
   await page.locator("#desktopCheckButton").click();
   await page.locator("#desktopStatusMessage").filter({ hasText: "حساب وب و برنامه یکسان است" }).waitFor();
   assert.match(await page.locator("#desktopPlanValue").textContent(), /PRO/);
-  assert.deepEqual(await page.evaluate(() => window.__mazestaLoopbackFetchTargets), ["loopback", "loopback"]);
-  assert.match(desktopBridgeAuthorization, /^Bearer\s+mock-access-token$/);
-  console.log("✓ desktop connection handles denied/granted Loopback permission and sends only the website access token");
+  const currentBridgeCalls = bridgeRequests.slice(currentBridgeStart);
+  assert.ok(currentBridgeCalls.some(call => call.host === "127.0.0.1" && call.method === "GET" && call.path === "/api/site-bridge/health"));
+  assert.ok(currentBridgeCalls.some(call => call.host === "127.0.0.1" && call.method === "OPTIONS" && call.path === "/api/site-bridge/status" && /authorization/i.test(call.requestedHeaders)));
+  assert.ok(currentBridgeCalls.some(call => call.host === "127.0.0.1" && call.method === "GET" && call.path === "/api/site-bridge/status"));
+  assert.match(desktopBridgeAuthorization, /^Bearer\\s+mock-access-token$/);
+  console.log("✓ desktop connection performs real Chromium CORS/preflight requests to a loopback HTTP server");
+
+  // Compatibility: a 15.0.4 installation on the former 127.0.1.1 address is
+  // detected explicitly and shown as outdated instead of "not found".
+  bridgeMode = "legacy";
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.evaluate(() => {
+    let permissionState = "granted";
+    Object.defineProperty(navigator.permissions, "query", {
+      configurable: true,
+      value: async ({ name } = {}) => {
+        if (name === "loopback-network") return { state: permissionState };
+        throw new TypeError("Unsupported permission name");
+      }
+    });
+  });
+  const legacyBridgeStart = bridgeRequests.length;
+  await page.locator("#desktopCheckButton").click();
+  await page.locator("#desktopStatusMessage").filter({ hasText: "نسخهٔ فعلی 15.0.4" }).waitFor();
+  const legacyBridgeCalls = bridgeRequests.slice(legacyBridgeStart);
+  assert.ok(legacyBridgeCalls.some(call => call.host === "127.0.1.1" && call.method === "GET" && call.path === "/api/site-bridge/health"));
+  assert.equal(legacyBridgeCalls.some(call => call.host === "127.0.1.1" && call.path === "/api/site-bridge/status"), false);
+  console.log("✓ desktop connection detects legacy 15.0.4 and asks for update without exposing account status");
 
   // Opening a verification email URL must not consume its one-time token before user action.
   await page.goto("http://127.0.0.1:4174/mazesta/verify.html?token_hash=email-token-test&type=email", { waitUntil: "domcontentloaded" });
@@ -603,5 +675,9 @@ try {
   console.log("✓ recovery flow verifies first and updates the password only after explicit submit");
 } finally {
   await browser.close();
-  await new Promise(resolve => server.close(resolve));
+  await Promise.all([
+    new Promise(resolve => server.close(resolve)),
+    new Promise(resolve => bridgeServer.close(resolve)),
+    new Promise(resolve => legacyBridgeServer.close(resolve))
+  ]);
 }
