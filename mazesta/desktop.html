@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111329">
+  <meta name="description" content="اتصال امن سایت MAZESTA به برنامهٔ دسکتاپ روی همین دستگاه">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://hikjvtvtexzdpkrstugx.supabase.co http://127.0.1.1:43821; form-action 'self'; frame-ancestors 'none'">
+  <title>اتصال برنامهٔ دسکتاپ | MAZESTA ASTRAL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261213-plans-v2">
+  <link rel="icon" href="assets/mazesta-mark.svg" type="image/svg+xml">
+  <style>
+    .desktop-page-wrap{width:min(980px,calc(100% - 34px));margin:46px auto 90px}
+    .desktop-hero{position:relative;overflow:hidden;padding:clamp(22px,4vw,36px);border:1px solid rgba(139,160,255,.24);border-radius:24px;background:radial-gradient(circle at 85% 12%,rgba(119,103,255,.20),transparent 34%),linear-gradient(140deg,rgba(30,38,83,.92),rgba(15,20,48,.94));box-shadow:var(--shadow)}
+    .desktop-hero h1{margin:8px 0;font-size:clamp(27px,5vw,42px)}
+    .desktop-hero p{max-width:680px;color:var(--muted);font-size:12px;line-height:2.1}
+    .desktop-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+    .desktop-status-card{margin-top:18px;padding:22px;border:1px solid var(--line);border-radius:18px;background:rgba(26,32,66,.78);box-shadow:var(--shadow)}
+    .desktop-status-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    .desktop-status-top h2{margin:0;font-size:17px}
+    .desktop-status-message{min-height:44px;margin:15px 0;padding:13px;border-radius:12px;background:rgba(129,140,248,.08);color:#e5e9ff;font-size:12px;line-height:2;overflow-wrap:anywhere}
+    .desktop-status-message.success{border:1px solid rgba(104,218,180,.28);background:rgba(104,218,180,.07);color:#a7e8cf}
+    .desktop-status-message.error{border:1px solid rgba(255,156,170,.25);background:rgba(255,156,170,.06);color:#ffb5c0}
+    .desktop-status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    .desktop-status-tile{min-width:0;padding:13px;border:1px solid var(--line);border-radius:12px;background:rgba(12,17,42,.55)}
+    .desktop-status-tile span{display:block;color:var(--muted);font-size:10px}
+    .desktop-status-tile strong{display:block;margin-top:7px;font-size:14px;overflow-wrap:anywhere}
+    .desktop-help{margin-top:18px;padding:17px;border:1px solid rgba(247,213,138,.18);border-radius:14px;background:rgba(247,213,138,.055);color:#e5d7af;font-size:11px;line-height:2}
+    .desktop-help h3{margin:0 0 7px;font-size:13px;color:#f0e2ba}
+    .desktop-help ol{margin:0;padding-right:20px}
+    .desktop-help li{margin:3px 0}
+    .desktop-security-note{margin-top:14px;color:var(--muted);font-size:10px;line-height:2}
+    @media(max-width:640px){.desktop-status-grid{grid-template-columns:1fr}.desktop-page-wrap{margin-top:24px}}
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <img src="assets/mazesta-mark.svg" alt="" class="brand-mark">
+      <span class="brand-copy"><strong>MAZESTA</strong><small>ASTRAL</small></span>
+    </a>
+    <div class="header-actions">
+      <a class="btn btn-ghost btn-small" href="account.html">حساب من</a>
+      <a class="btn btn-ghost btn-small" href="index.html">صفحهٔ اصلی</a>
+    </div>
+  </header>
+  <main class="desktop-page-wrap">
+    <section class="desktop-hero">
+      <div class="eyebrow">YOUR LOCAL AI · YOUR CLOUD ACCOUNT</div>
+      <h1>برنامهٔ دسکتاپت را به سایت وصل کن.</h1>
+      <p>این صفحه بررسی می‌کند آیا MAZESTA روی همین دستگاه باز است و آیا حساب Cloud داخل برنامه با حساب واردشده در سایت یکی است. گفتگوها و فایل‌های محلی به سایت منتقل نمی‌شوند.</p>
+      <div class="desktop-actions">
+        <a class="btn btn-primary" id="desktopOpenApp" href="mazesta://open">بازکردن MAZESTA روی این دستگاه</a>
+        <button class="btn btn-ghost" id="desktopCheckButton" type="button">بررسی اتصال همین دستگاه</button>
+      </div>
+    </section>
+
+    <section class="desktop-status-card" aria-labelledby="desktopStatusHeading">
+      <div class="desktop-status-top">
+        <h2 id="desktopStatusHeading">وضعیت اتصال</h2>
+        <span class="request-status" id="desktopBridgeBadge">بررسی‌نشده</span>
+      </div>
+      <p class="desktop-status-message" id="desktopStatusMessage" role="status" aria-live="polite">برنامهٔ دسکتاپ را باز نگه دار و سپس «بررسی اتصال همین دستگاه» را بزن.</p>
+      <div class="desktop-status-grid">
+        <article class="desktop-status-tile"><span>نسخهٔ برنامه</span><strong id="desktopAppVersion">—</strong></article>
+        <article class="desktop-status-tile"><span>تطبیق حساب</span><strong id="desktopIdentityStatus">بررسی‌نشده</strong></article>
+        <article class="desktop-status-tile"><span>پلن و اعتبار</span><strong id="desktopPlanValue">—</strong></article>
+      </div>
+      <div class="desktop-help">
+        <h3>برای اتصال چه کار کنم؟</h3>
+        <ol>
+          <li>نسخهٔ ۱۵.۰.۴ یا جدیدتر MAZESTA را نصب یا به‌روزرسانی کن.</li>
+          <li>برنامه را باز نگه دار و داخل خود برنامه به همان حساب Cloud سایت وارد شو.</li>
+          <li>در مرورگر، اجازهٔ دسترسی به شبکهٔ محلی را برای این سایت بده؛ سپس دوباره اتصال را بررسی کن.</li>
+        </ol>
+      </div>
+      <p class="desktop-security-note">امنیت اتصال: سایت فقط وضعیت اتصال را می‌خواند. گذرواژه، نشست محلی، فایل‌ها و تنظیمات برنامه از این مسیر قابل دسترسی نیستند. اشتراک نیز مستقیماً از Supabase بررسی می‌شود.</p>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="footer-main"><a class="brand" href="index.html"><img src="assets/mazesta-mark.svg" alt="" class="brand-mark"><span class="brand-copy"><strong>MAZESTA</strong><small>ASTRAL</small></span></a><p>Build your own universe.</p></div>
+    <div class="footer-bottom"><span>© MAZESTA ASTRAL</span><span>اتصال محلی و محدود</span><a href="account.html">حساب کاربری</a></div>
+  </footer>
+  <script type="module" src="desktop.js?v=20261215-desktop-v1"></script>
+</body>
+</html>
