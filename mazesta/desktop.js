@@ -9,6 +9,8 @@ const REQUIRED_VERSION = '15.0.6';
 const $ = (selector) => document.querySelector(selector);
 let checking = false;
 let observedLoopbackPermission = null;
+let cachedLoopbackPermission = 'prompt';
+let loopbackPermissionKnown = false;
 
 function compareVersion(left, right) {
   const a = String(left || '').split('.').map(value => Number.parseInt(value, 10) || 0);
@@ -35,23 +37,31 @@ function formatDate(value) {
 }
 
 async function fetchBridge(base, path, options = {}) {
-  const response = await fetch(base.url + path, {
-    mode: 'cors',
-    // This must be sent from a secure page after a direct user click.
-    targetAddressSpace: 'loopback',
-    credentials: 'omit',
-    cache: 'no-store',
-    redirect: 'error',
-    referrerPolicy: 'no-referrer',
-    ...options
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const error = new Error(data.error || `Bridge error ${response.status}`);
-    error.status = response.status;
-    throw error;
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(base.url + path, {
+      mode: 'cors',
+      // Chrome Local Network Access: declare loopback explicitly; first request is
+      // initiated only from the user's button click while the page is HTTPS.
+      targetAddressSpace: 'loopback',
+      credentials: 'omit',
+      cache: 'no-store',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      signal: controller.signal,
+      ...options
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(data.error || `Bridge error ${response.status}`);
+      error.status = response.status;
+      throw error;
+    }
+    return data;
+  } finally {
+    window.clearTimeout(timeoutId);
   }
-  return data;
 }
 
 async function getLoopbackPermissionState() {
@@ -61,6 +71,8 @@ async function getLoopbackPermissionState() {
     if (permission && typeof permission.addEventListener === 'function' && permission !== observedLoopbackPermission) {
       observedLoopbackPermission = permission;
       permission.addEventListener('change', () => {
+        cachedLoopbackPermission = ['granted', 'denied', 'prompt'].includes(permission.state) ? permission.state : 'prompt';
+        loopbackPermissionKnown = true;
         if (checking) return;
         if (permission.state === 'denied') {
           $('#desktopBridgeBadge').textContent = 'مجوز شبکه مسدود است';
@@ -72,12 +84,20 @@ async function getLoopbackPermissionState() {
         }
       });
     }
-    return ['granted', 'denied', 'prompt'].includes(permission?.state) ? permission.state : 'prompt';
+    cachedLoopbackPermission = ['granted', 'denied', 'prompt'].includes(permission?.state) ? permission.state : 'prompt';
+    loopbackPermissionKnown = true;
+    return cachedLoopbackPermission;
   } catch {
-    // Older browsers may not recognize the permission descriptor.
+    // Unsupported permission descriptors are treated as prompt; the fetch remains click-only.
+    cachedLoopbackPermission = 'prompt';
+    loopbackPermissionKnown = false;
     return 'prompt';
   }
 }
+
+// Query permission state before the user clicks, but never probe loopback on page load.
+// This lets us avoid a request when the user has explicitly blocked the site.
+getLoopbackPermissionState().catch(() => 'prompt');
 
 function discoverLocalBridge() {
   // Do not await auth or Permissions.query before starting this request.
@@ -151,11 +171,19 @@ async function checkDesktop() {
       return;
     }
 
-    // Start the local health fetch while the click's user activation is live.
+    // If the site permission was already blocked, do not send a local request.
+    // Otherwise start the first loopback fetch immediately inside this button click.
+    if (loopbackPermissionKnown && cachedLoopbackPermission === 'denied') {
+      $('#desktopBridgeBadge').textContent = 'مجوز شبکه مسدود است';
+      $('#desktopIdentityStatus').textContent = 'اجازهٔ مرورگر لازم است';
+      setMessage('مجوز Loopback network برای سایت مسدود است. در تنظیمات سایت مرورگر آن را روی Allow قرار بده، صفحه را تازه‌سازی کن و دوباره بررسی کن.', 'error');
+      return;
+    }
+
     stage = 'health';
     const bridgeProbePromise = discoverLocalBridge();
 
-    // Run the two independent checks concurrently; neither delays the fetch above.
+    // Auth and permission status are read concurrently; neither delays the click-triggered probe.
     stage = 'session';
     const sessionPromise = supabase.auth.getSession();
     const permissionPromise = getLoopbackPermissionState();
