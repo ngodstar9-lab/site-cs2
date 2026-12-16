@@ -171,14 +171,9 @@ async function checkDesktop() {
       return;
     }
 
-    // If the site permission was already blocked, do not send a local request.
-    // Otherwise start the first loopback fetch immediately inside this button click.
-    if (loopbackPermissionKnown && cachedLoopbackPermission === 'denied') {
-      $('#desktopBridgeBadge').textContent = 'مجوز شبکه مسدود است';
-      $('#desktopIdentityStatus').textContent = 'اجازهٔ مرورگر لازم است';
-      setMessage('مجوز Loopback network برای سایت مسدود است. در تنظیمات سایت مرورگر آن را روی Allow قرار بده، صفحه را تازه‌سازی کن و دوباره بررسی کن.', 'error');
-      return;
-    }
+    // Start the first loopback request directly from this explicit click.
+    // The browser enforces a previously denied permission; the status query below
+    // updates the UI without delaying this user-gesture-bound request.
 
     stage = 'health';
     const bridgeProbePromise = discoverLocalBridge();
