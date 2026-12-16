@@ -54,6 +54,12 @@
     .account-plan-features{display:grid;gap:8px;margin:0;padding:0 18px 0 0;color:#c7d2ef;font-size:11px;line-height:1.9}
     .account-plan-features li::marker{color:var(--success)}
     .account-page-notice{min-height:22px;color:var(--muted);font-size:11px;line-height:1.8}
+    .account-security-card{margin:0 0 17px}
+    .account-security-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:end}
+    .account-readonly-email{direction:ltr;text-align:left;background:#171d3d!important;color:#dfe6ff!important}
+    .account-security-actions{display:flex;gap:9px;flex-wrap:wrap}
+    .account-security-note{margin:10px 0 0;color:var(--muted);font-size:10px;line-height:1.9}
+    @media(max-width:760px){.account-security-grid{grid-template-columns:1fr}}
     .account-signedout{max-width:560px;margin:10vh auto;padding:30px;border:1px solid var(--line);border-radius:20px;background:rgba(26,32,66,.86);text-align:center}
     .account-signedout h1{font-size:24px}.account-signedout p{color:var(--muted);font-size:12px;line-height:2}
     .account-hidden{display:none!important}
@@ -103,6 +109,25 @@
         <span class="account-hero-badge" id="accountRoleBadge">کاربر</span>
       </section>
 
+      <section class="account-panel account-security-card" aria-labelledby="accountSecurityTitle">
+        <h2 id="accountSecurityTitle">ایمیل و امنیت حساب</h2>
+        <p class="account-panel-intro">ایمیل ثبت‌شدهٔ حساب در اینجا نمایش داده می‌شود. از همین بخش می‌توانی ایمیل را کپی کنی یا لینک امن بازیابی گذرواژه بگیری.</p>
+        <div class="account-security-grid">
+          <div class="account-form">
+            <label for="accountCurrentEmail">ایمیل فعلی حساب</label>
+            <input id="accountCurrentEmail" class="account-readonly-email" type="email" readonly autocomplete="email" aria-readonly="true" value="">
+            <div class="account-security-actions">
+              <button class="btn btn-ghost btn-small" id="accountCopyEmail" type="button">کپی ایمیل حساب</button>
+              <button class="btn btn-primary btn-small" id="accountPasswordRecovery" type="button">ارسال لینک بازیابی گذرواژه</button>
+            </div>
+          </div>
+          <div>
+            <p class="account-security-note">گذرواژهٔ فعلی به دلایل امنیتی قابل مشاهده نیست؛ سرویس ورود فقط هش امن آن را نگه می‌دارد. برای انتخاب گذرواژهٔ تازه، از فرم تغییر گذرواژه یا لینک بازیابی استفاده کن.</p>
+            <p class="account-feedback" id="accountSecurityFeedback" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
       <div class="account-overview-grid">
         <article class="account-overview-tile"><span>وضعیت اشتراک</span><strong id="accountSubscription">در حال بررسی…</strong></article>
         <article class="account-overview-tile"><span>پلن فعلی</span><strong id="accountPlan">—</strong></article>
@@ -136,6 +161,8 @@
           <h2>تغییر گذرواژه</h2>
           <p class="account-panel-intro">برای امنیت بیشتر، حداقل ۱۲ نویسه و یک گذرواژهٔ منحصربه‌فرد انتخاب کن.</p>
           <form id="accountPasswordForm" class="account-form">
+            <label for="accountCurrentPassword">گذرواژهٔ فعلی</label>
+            <input id="accountCurrentPassword" type="password" autocomplete="current-password" placeholder="گذرواژهٔ فعلی حساب" required>
             <label for="accountNewPassword">گذرواژهٔ تازه</label>
             <input id="accountNewPassword" type="password" minlength="12" autocomplete="new-password" placeholder="حداقل ۱۲ نویسه" required>
             <label for="accountNewPasswordAgain">تکرار گذرواژه</label>

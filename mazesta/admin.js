@@ -795,6 +795,28 @@ async function copyDeliveryPackageLink() {
   }
 }
 
+
+function openDeliveryPackageManager() {
+  const dialog = $('#deliveryGuideDialog');
+  dialog.dataset.mode = 'package-manager';
+  $('#deliveryGuideTitle').textContent = 'مدیریت فایل دانلود MAZESTA ASTRAL';
+  $('#deliveryGuideIntro').textContent = 'بستهٔ نصب ویندوز را یک‌بار در فضای دانلود بارگذاری کن. لینک عمومی فقط پس از تأیید وجود فایل فعال می‌شود.';
+  $('#deliveryGuideRecipient').parentElement.hidden = true;
+  $('#deliveryGuidePlan').parentElement.hidden = true;
+  $('#deliveryGuidePackage').parentElement.hidden = false;
+  $('#deliveryGuidePackage').textContent = DELIVERY_PACKAGE_NAME;
+  $('#deliveryGuideSubject').closest('label').hidden = true;
+  $('#deliveryGuideBody').closest('label').hidden = true;
+  $('#deliveryGuideCopy').hidden = true;
+  $('#deliveryGuideOpenEmail').hidden = true;
+  $('#deliveryGuideCloseBottom').textContent = 'بستن';
+  currentDeliveryGuideBaseBody = 'مدیریت بستهٔ دانلود MAZESTA ASTRAL. پس از بارگذاری موفق، لینک صفحهٔ عمومی دانلود برای کاربران فعال می‌شود.';
+  $('#deliveryGuideBody').dataset.baseBody = currentDeliveryGuideBaseBody;
+  $('#deliveryGuideNotice').textContent = 'فایل ZIP نسخهٔ 15.0.7 را انتخاب و بارگذاری کن.';
+  if (!dialog.open) dialog.showModal();
+  void refreshDeliveryPackageLink();
+}
+
 function openCustomerDelivery(row, kind, noticeElement = $('#subscriptionAdminNotice')) {
   const email = String(row.user?.email || row.customer_email || '').trim();
   if (!email) {
@@ -807,6 +829,16 @@ function openCustomerDelivery(row, kind, noticeElement = $('#subscriptionAdminNo
   }
 
   const guide = makeCustomerDelivery(row, kind);
+  const dialog = $('#deliveryGuideDialog');
+  dialog.dataset.mode = 'customer';
+  $('#deliveryGuideRecipient').parentElement.hidden = false;
+  $('#deliveryGuidePlan').parentElement.hidden = false;
+  $('#deliveryGuidePackage').parentElement.hidden = false;
+  $('#deliveryGuideSubject').closest('label').hidden = false;
+  $('#deliveryGuideBody').closest('label').hidden = false;
+  $('#deliveryGuideCopy').hidden = false;
+  $('#deliveryGuideOpenEmail').hidden = false;
+  $('#deliveryGuideCloseBottom').textContent = 'بستن';
   $('#deliveryGuideTitle').textContent = guide.install ? 'راهنمای نصب اولیه برای مشتری' : 'راهنمای به‌روزرسانی برای مشتری';
   $('#deliveryGuideIntro').textContent = 'خروجی آماده شده است؛ متن را می‌توانی ببینی، کپی کنی یا در برنامهٔ ایمیل باز کنی.';
   $('#deliveryGuideRecipient').textContent = guide.email;
@@ -1052,6 +1084,7 @@ async function init() {
   $('#adminForgotPassword').addEventListener('click', handlePasswordReset);
   $('#adminSignOut').addEventListener('click', signOut);
   $('#deniedSignOut').addEventListener('click', signOut);
+  $('#adminDeliveryPackageManage').addEventListener('click', openDeliveryPackageManager);
   $('#refreshRequests').addEventListener('click', loadRequests);
   $('#statusFilter').addEventListener('change', renderRequests);
   $('#requestSearch').addEventListener('input', renderRequests);

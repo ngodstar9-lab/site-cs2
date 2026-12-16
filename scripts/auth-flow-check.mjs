@@ -565,6 +565,19 @@ try {
   // The customer account page restores the same session and lets the owner accept an offer.
   await page.goto("http://127.0.0.1:4174/mazesta/account.html", { waitUntil: "domcontentloaded" });
   await page.locator("#accountContent").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#accountCurrentEmail").inputValue(), "existing@example.test");
+  await page.locator("#accountCurrentPassword").fill("TestOnly-Current-Password-2026!");
+  await page.locator("#accountNewPassword").fill("TestOnly-Account-New-Password-2026!");
+  await page.locator("#accountNewPasswordAgain").fill("TestOnly-Account-New-Password-2026!");
+  await page.locator("#accountPasswordSave").click();
+  await page.locator("#accountPasswordFeedback").filter({ hasText: "گذرواژه با موفقیت تغییر کرد" }).waitFor();
+  const customerPasswordCall = apiCalls.filter(call => call.method === "PUT" && call.path.endsWith("/auth/v1/user")).at(-1);
+  assert.equal(customerPasswordCall?.body?.current_password, "TestOnly-Current-Password-2026!");
+  assert.equal(customerPasswordCall?.body?.password, "TestOnly-Account-New-Password-2026!");
+  await page.locator("#accountPasswordRecovery").click();
+  await page.locator("#accountSecurityFeedback").filter({ hasText: "لینک بازیابی به ایمیل فعلی حساب ارسال شد" }).waitFor();
+  assert.ok(apiCalls.some(call => call.method === "POST" && call.path.endsWith("/auth/v1/recover") && call.body.email === "existing@example.test"));
+  console.log("✓ customer account displays its email, changes password with the current password, and sends a secure recovery link");
   await page.locator("#accountRequests .account-list-card button").filter({ hasText: "پذیرفتن پیشنهاد" }).click();
   await page.locator("#accountPageNotice").filter({ hasText: "اطلاعات حساب به‌روز است" }).waitFor();
   assert.ok(apiCalls.some(call => call.method === "PATCH" && call.path.endsWith("/rest/v1/purchase_requests") && call.body.status === "accepted_by_customer"));

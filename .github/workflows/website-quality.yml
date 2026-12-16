@@ -31,6 +31,8 @@ jobs:
           node --check mazesta/auth-client.js
           node --check mazesta/account.js
           node --check mazesta/desktop.js
+          node --check mazesta/download.js
+          test -s mazesta/download.html
           test -s mazesta/admin.html
           test -s mazesta/verify.html
           test -s mazesta/account.html

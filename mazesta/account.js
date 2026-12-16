@@ -23,6 +23,7 @@ function formatToman(value) {
 }
 
 function showSignedOut() {
+  $('#accountCurrentEmail').value = '';
   $('#accountSignedOut').classList.remove('account-hidden');
   $('#accountContent').classList.add('account-hidden');
   $('#accountSignOut').classList.add('account-hidden');
@@ -34,7 +35,9 @@ function showSignedIn(session) {
   $('#accountSignedOut').classList.add('account-hidden');
   $('#accountContent').classList.remove('account-hidden');
   $('#accountSignOut').classList.remove('account-hidden');
-  $('#accountEmail').textContent = user.email || 'ایمیل ثبت نشده';
+  const email = user.email || '';
+  $('#accountEmail').textContent = email || 'ایمیل ثبت نشده';
+  $('#accountCurrentEmail').value = email;
 }
 
 function setEmpty(container, message) {
@@ -164,6 +167,7 @@ async function refreshAccount() {
     }
     showSignedIn(activeSession);
     const user = activeSession.user;
+    $('#accountCurrentEmail').value = user.email || '';
     const [profileResult, subResult, ordersResult, requestsResult, productsResult] = await Promise.all([
       supabase.from('profiles').select('email,display_name,role,created_at').eq('id', user.id).maybeSingle(),
       supabase.from('subscriptions').select('plan_code,status,starts_at,expires_at,revoked_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
@@ -265,24 +269,79 @@ async function changeEmail(event) {
 async function changePassword(event) {
   event.preventDefault();
   if (!activeSession?.user) return;
+  const currentPassword = $('#accountCurrentPassword').value;
   const first = $('#accountNewPassword').value;
   const second = $('#accountNewPasswordAgain').value;
   const button = $('#accountPasswordSave');
-  if (first.length < 12) return setFeedback('#accountPasswordFeedback', 'گذرواژه باید حداقل ۱۲ نویسه داشته باشد.', 'error');
-  if (first !== second) return setFeedback('#accountPasswordFeedback', 'دو گذرواژه یکسان نیستند.', 'error');
+  if (!currentPassword) return setFeedback('#accountPasswordFeedback', 'گذرواژهٔ فعلی را وارد کن.', 'error');
+  if (first.length < 12) return setFeedback('#accountPasswordFeedback', 'گذرواژهٔ تازه باید حداقل ۱۲ نویسه داشته باشد.', 'error');
+  if (first !== second) return setFeedback('#accountPasswordFeedback', 'دو گذرواژهٔ تازه یکسان نیستند.', 'error');
+  if (first === currentPassword) return setFeedback('#accountPasswordFeedback', 'گذرواژهٔ تازه باید با گذرواژهٔ فعلی متفاوت باشد.', 'error');
   button.disabled = true;
-  setFeedback('#accountPasswordFeedback', 'در حال تغییر گذرواژه…');
+  setFeedback('#accountPasswordFeedback', 'در حال بررسی گذرواژهٔ فعلی و ذخیرهٔ گذرواژهٔ تازه…');
   try {
-    const { error } = await supabase.auth.updateUser({ password: first });
+    const { error } = await supabase.auth.updateUser({
+      current_password: currentPassword,
+      password: first
+    });
     if (error) throw error;
     setFeedback('#accountPasswordFeedback', 'گذرواژه با موفقیت تغییر کرد.', 'success');
+    $('#accountCurrentPassword').value = '';
     $('#accountNewPassword').value = '';
     $('#accountNewPasswordAgain').value = '';
   } catch (error) {
     const message = String(error?.message || '');
-    setFeedback('#accountPasswordFeedback', /recent|reauth|nonce/i.test(message)
-      ? 'نشست ورود قدیمی شده است. از حساب خارج شو، دوباره وارد شو و سپس گذرواژه را تغییر بده.'
-      : (message || 'تغییر گذرواژه انجام نشد.'), 'error');
+    const code = String(error?.code || '');
+    if (/invalid.*password|incorrect.*password|current_password/i.test(message) || /invalid.*password/i.test(code)) {
+      setFeedback('#accountPasswordFeedback', 'گذرواژهٔ فعلی درست نیست؛ آن را بررسی و دوباره وارد کن.', 'error');
+    } else if (/recent|reauth|nonce/i.test(message) || /reauth/i.test(code)) {
+      setFeedback('#accountPasswordFeedback', 'برای تغییر گذرواژه باید دوباره وارد حساب شوی. خارج شو، دوباره وارد شو و تلاش کن.', 'error');
+    } else {
+      setFeedback('#accountPasswordFeedback', message || 'تغییر گذرواژه انجام نشد؛ اتصال را بررسی کن.', 'error');
+    }
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function copyAccountEmail() {
+  const email = String($('#accountCurrentEmail').value || activeSession?.user?.email || '').trim();
+  if (!email) return setFeedback('#accountSecurityFeedback', 'ایمیل حساب در دسترس نیست؛ صفحه را تازه‌سازی کن.', 'error');
+  try {
+    if (navigator.clipboard?.writeText && window.isSecureContext) {
+      await navigator.clipboard.writeText(email);
+    } else {
+      const field = document.createElement('textarea');
+      field.value = email;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.append(field);
+      field.select();
+      const copied = document.execCommand('copy');
+      field.remove();
+      if (!copied) throw new Error('clipboard_unavailable');
+    }
+    setFeedback('#accountSecurityFeedback', 'ایمیل حساب کپی شد.', 'success');
+  } catch {
+    setFeedback('#accountSecurityFeedback', 'کپی خودکار انجام نشد؛ ایمیل را از کادر بالا انتخاب و کپی کن.', 'error');
+  }
+}
+
+async function sendPasswordRecovery() {
+  const email = String(activeSession?.user?.email || '').trim();
+  const button = $('#accountPasswordRecovery');
+  if (!email) return setFeedback('#accountSecurityFeedback', 'ایمیل حساب پیدا نشد؛ دوباره وارد شو.', 'error');
+  button.disabled = true;
+  setFeedback('#accountSecurityFeedback', 'در حال ارسال لینک امن بازیابی…');
+  try {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: MAZESTA_VERIFY_URL
+    });
+    if (error) throw error;
+    setFeedback('#accountSecurityFeedback', 'لینک بازیابی به ایمیل فعلی حساب ارسال شد. پوشهٔ Spam را هم بررسی کن.', 'success');
+  } catch (error) {
+    setFeedback('#accountSecurityFeedback', error.message || 'ارسال لینک بازیابی انجام نشد؛ اتصال ایمیل را بررسی کن.', 'error');
   } finally {
     button.disabled = false;
   }
@@ -310,13 +369,16 @@ async function init() {
   $('#accountProfileForm').addEventListener('submit', saveProfile);
   $('#accountEmailForm').addEventListener('submit', changeEmail);
   $('#accountPasswordForm').addEventListener('submit', changePassword);
+  $('#accountCopyEmail').addEventListener('click', copyAccountEmail);
+  $('#accountPasswordRecovery').addEventListener('click', sendPasswordRecovery);
   supabase.auth.onAuthStateChange((event, session) => {
     activeSession = session;
     if (event === 'SIGNED_OUT') {
       showSignedOut();
       $('#accountPageNotice').textContent = 'از حساب خارج شدی.';
     } else if (session?.user && ['INITIAL_SESSION', 'SIGNED_IN', 'TOKEN_REFRESHED', 'USER_UPDATED'].includes(event)) {
-      queueMicrotask(() => refreshAccount().catch((error) => console.error('Account page refresh:', error)));
+      // Let Supabase finish its auth-state callback before starting another Auth/API request.
+      window.setTimeout(() => refreshAccount().catch((error) => console.error('Account page refresh:', error)), 0);
     }
   });
   await refreshAccount();
