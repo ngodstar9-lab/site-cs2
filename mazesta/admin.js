@@ -855,7 +855,6 @@ function openCustomerDelivery(row, kind, noticeElement = $('#subscriptionAdminNo
   $('#deliveryGuideOpenEmail').dataset.subject = guide.subject;
   $('#deliveryGuideOpenEmail').dataset.body = guide.body;
 
-  const dialog = $('#deliveryGuideDialog');
   if (!dialog.open) dialog.showModal();
   void refreshDeliveryPackageLink();
   setNotice(noticeElement, `راهنمای ${guide.install ? 'نصب' : 'به‌روزرسانی'} برای ${guide.email} آماده و در پنجره نمایش داده شد.`, 'success');
