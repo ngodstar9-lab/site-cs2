@@ -5,7 +5,7 @@ const BRIDGE_BASES = [
   { url: 'http://127.0.0.1:43821', host: '127.0.0.1' },
   { url: 'http://127.0.1.1:43821', host: '127.0.1.1', legacy: true }
 ];
-const REQUIRED_VERSION = '15.0.6';
+const REQUIRED_VERSION = '15.0.7';
 const $ = (selector) => document.querySelector(selector);
 let checking = false;
 let observedLoopbackPermission = null;
@@ -221,7 +221,7 @@ async function checkDesktop() {
 
     const isCurrentRelease = compareVersion(health.app_version, REQUIRED_VERSION) >= 0;
     if (isCurrentRelease && (health.bridge_host !== '127.0.0.1' || Number(health.bridge_port) !== 43821)) {
-      throw new Error('آدرس یا پورت Bridge با نسخهٔ رسمی 15.0.6 مطابقت ندارد.');
+      throw new Error('آدرس یا پورت Bridge با نسخهٔ رسمی 15.0.7 مطابقت ندارد.');
     }
     if (!isCurrentRelease) {
       $('#desktopBridgeBadge').textContent = 'نیاز به به‌روزرسانی';
