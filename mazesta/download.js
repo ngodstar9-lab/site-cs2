@@ -2,7 +2,7 @@ import { supabase } from './auth-client.js';
 
 const BUCKET = 'mazesta-deliveries';
 const RELEASE_PATH = 'releases';
-const PACKAGE_NAME = 'MAZESTA_ASTRAL_15_0_7_WINDOWS_INSTALL_BUNDLE.zip';
+const PACKAGE_NAME = 'MAZESTA_ASTRAL_16_0_0_WINDOWS_INSTALL_BUNDLE.zip';
 const $ = (selector) => document.querySelector(selector);
 let checking = false;
 
@@ -27,7 +27,7 @@ async function checkPackage() {
     if (error) throw error;
     const file = (data || []).find(item => item.name === PACKAGE_NAME && Number(item.metadata?.size || 0) > 0);
     if (!file) {
-      setStatus('فایل بستهٔ 15.0.7 هنوز در فضای دانلود بارگذاری نشده است. لینک خراب نمایش داده نمی‌شود؛ مدیر باید از پنل «مدیریت فایل دانلود برنامه» بستهٔ ZIP رسمی را بارگذاری کند.', 'error');
+      setStatus('فایل بستهٔ 16.0.0 هنوز در فضای دانلود بارگذاری نشده است. لینک خراب نمایش داده نمی‌شود؛ مدیر باید از پنل «مدیریت فایل دانلود برنامه» بستهٔ ZIP رسمی را بارگذاری کند.', 'error');
       return;
     }
     const { data: publicData, error: publicError } = supabase.storage
@@ -42,7 +42,7 @@ async function checkPackage() {
     link.hidden = false;
     const size = Number(file.metadata?.size || 0);
     const sizeText = size ? ' · ' + Math.max(1, Math.round(size / 1024)) + ' کیلوبایت' : '';
-    setStatus('بستهٔ رسمی MAZESTA ASTRAL 15.0.7 آمادهٔ دریافت است' + sizeText + '.', 'success');
+    setStatus('بستهٔ رسمی MAZESTA ASTRAL 16.0.0 آمادهٔ دریافت است' + sizeText + '.', 'success');
   } catch (error) {
     setStatus('بررسی دانلود ناموفق بود: ' + (error.message || 'خطای ارتباط با فضای ذخیره‌سازی'), 'error');
   } finally {

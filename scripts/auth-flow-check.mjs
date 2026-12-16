@@ -83,7 +83,7 @@ function createBridgeHandler(host, isLegacy = false) {
     }
 
     if (req.method === "GET" && pathname === "/api/site-bridge/health") {
-      const version = isLegacy ? "15.0.4" : "15.0.7";
+      const version = isLegacy ? "15.0.4" : "16.0.0";
       const payload = {
         ok: true,
         app_name: "MAZESTA ASTRAL",
@@ -103,7 +103,7 @@ function createBridgeHandler(host, isLegacy = false) {
       desktopBridgeAuthorization = req.headers.authorization || "";
       res.writeHead(200, { "content-type": "application/json; charset=utf-8", ...cors });
       res.end(JSON.stringify({
-        ok: true, app_name: "MAZESTA ASTRAL", app_version: "15.0.7",
+        ok: true, app_name: "MAZESTA ASTRAL", app_version: "16.0.0",
         desktop_authenticated: true, account_matches: true,
         subscription_status: "active", has_active_subscription: true,
         plan_code: "pro", expires_at: "2027-01-27T00:00:00.000Z"
@@ -305,13 +305,13 @@ try {
     if (url.pathname.endsWith("/functions/v1/admin-purchase-requests")) return json({ ok: true, request: { id: body.request_id, status: body.status } });
     if (url.pathname.endsWith("/storage/v1/object/list/mazesta-deliveries")) {
       return json([{
-        name: "MAZESTA_ASTRAL_15_0_7_WINDOWS_INSTALL_BUNDLE.zip",
+        name: "MAZESTA_ASTRAL_16_0_0_WINDOWS_INSTALL_BUNDLE.zip",
         id: "delivery-package-test",
         metadata: { size: 842000, mimetype: "application/zip" }
       }]);
     }
     if (url.pathname.includes("/storage/v1/object/mazesta-deliveries/releases/") && request.method() === "POST") {
-      return json({ Key: "mazesta-deliveries/releases/MAZESTA_ASTRAL_15_0_7_WINDOWS_INSTALL_BUNDLE.zip" });
+      return json({ Key: "mazesta-deliveries/releases/MAZESTA_ASTRAL_16_0_0_WINDOWS_INSTALL_BUNDLE.zip" });
     }
     if (url.pathname.endsWith("/rest/v1/profiles")) {
       if (request.method() === "PATCH") return route.fulfill({ status: 204, headers: corsHeaders, body: "" });
@@ -416,6 +416,21 @@ try {
 
   // Admin login is also protected and retains the password after rejection.
   await page.goto("http://127.0.0.1:4174/mazesta/admin.html", { waitUntil: "domcontentloaded" });
+  await page.locator("#adminLoginForm").waitFor({ state: "visible" });
+  try {
+    await page.waitForFunction(() => Boolean(window.turnstile) &&
+      Boolean(document.querySelector("#adminTurnstile [data-testid='turnstile-pass']")), null, { timeout: 10000 });
+  } catch {
+    const diagnostic = await page.evaluate(() => ({
+      hasTurnstile: Boolean(window.turnstile),
+      config: window.MAZESTA_CONFIG,
+      slotHidden: document.querySelector("#adminTurnstile")?.hidden,
+      slotHtml: document.querySelector("#adminTurnstile")?.innerHTML,
+      captchaStatus: document.querySelector("#adminCaptchaStatus")?.textContent,
+      loginNotice: document.querySelector("#adminLoginNotice")?.textContent
+    }));
+    throw new Error("Admin Turnstile did not mount: " + JSON.stringify(diagnostic));
+  }
   await page.locator("#adminTurnstile [data-testid='turnstile-pass']").click();
   await page.locator("#adminEmail").fill("existing@example.test");
   await page.locator("#adminPassword").fill("WrongButTestOnly-12345");
@@ -511,13 +526,13 @@ try {
   assert.equal(await page.locator("#deliveryGuideRecipient").textContent(), "existing@example.test");
   assert.match(await page.locator("#deliveryGuideSubject").inputValue(), /نصب اولیه/);
   assert.match(await page.locator("#deliveryGuideBody").inputValue(), /SETUP_MAZESTA_ASTRAL\.bat/);
-  assert.match(await page.locator("#deliveryGuideBody").inputValue(), /VERIFY_MAZESTA_1507\.bat/);
+  assert.match(await page.locator("#deliveryGuideBody").inputValue(), /VERIFY_MAZESTA_1600\.bat/);
   assert.match(await page.locator("#deliveryGuideBody").inputValue(), /MAZESTA_ASTRAL_15_0_7_WINDOWS_INSTALL_BUNDLE\.zip/);
   await page.locator("#deliveryGuideDownload").waitFor({ state: "visible" });
   assert.match(await page.locator("#deliveryGuideDownload").getAttribute("href"), /storage\/v1\/object\/public\/mazesta-deliveries\/releases\//);
   assert.match(await page.locator("#deliveryGuideBody").inputValue(), /لینک دریافت بستهٔ برنامه/);
   await page.locator("#deliveryPackageFile").setInputFiles({
-    name: "MAZESTA_ASTRAL_15_0_7_WINDOWS_INSTALL_BUNDLE.zip",
+    name: "MAZESTA_ASTRAL_16_0_0_WINDOWS_INSTALL_BUNDLE.zip",
     mimeType: "application/zip",
     buffer: Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x01])
   });

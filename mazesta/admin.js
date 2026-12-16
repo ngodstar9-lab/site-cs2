@@ -4,8 +4,8 @@ import { TurnstileGate } from './turnstile.js';
 const $ = (selector) => document.querySelector(selector);
 let currentAdmin = null;
 const DELIVERY_PACKAGE_BUCKET = 'mazesta-deliveries';
-const DELIVERY_PACKAGE_PATH = 'releases/MAZESTA_ASTRAL_15_0_7_WINDOWS_INSTALL_BUNDLE.zip';
-const DELIVERY_PACKAGE_NAME = 'MAZESTA_ASTRAL_15_0_7_WINDOWS_INSTALL_BUNDLE.zip';
+const DELIVERY_PACKAGE_PATH = 'releases/MAZESTA_ASTRAL_16_0_0_WINDOWS_INSTALL_BUNDLE.zip';
+const DELIVERY_PACKAGE_NAME = 'MAZESTA_ASTRAL_16_0_0_WINDOWS_INSTALL_BUNDLE.zip';
 const DELIVERY_PACKAGE_MAX_BYTES = 20 * 1024 * 1024;
 let currentDeliveryPackageUrl = '';
 let currentDeliveryGuideBaseBody = '';
@@ -640,11 +640,11 @@ function isActiveSubscription(row) {
 function makeCustomerDelivery(row, kind) {
   const email = String(row.user?.email || row.customer_email || '').trim();
   const install = kind === 'install';
-  const fileName = 'MAZESTA_ASTRAL_15_0_7_WINDOWS_INSTALL_BUNDLE.zip';
+  const fileName = 'MAZESTA_ASTRAL_16_0_0_WINDOWS_INSTALL_BUNDLE.zip';
   const subject = `MAZESTA ASTRAL | ${install ? 'راهنمای نصب اولیه' : 'راهنمای به‌روزرسانی'} | ${String(row.plan_code || '').toUpperCase()}`;
   const steps = install
-    ? '۱) لینک دانلود بستهٔ برنامه را باز کن و فایل ZIP را ذخیره کن.\n۲) ZIP دانلودشده را در یک پوشهٔ تازه استخراج کن.\n۳) برای نصب اولیه فایل SETUP_MAZESTA_ASTRAL.bat را اجرا کن.\n۴) پس از پایان نصب، VERIFY_MAZESTA_1507.bat و سپس CHECK_MAZESTA_BRIDGE.bat را اجرا کن.\n۵) برنامه را از میان‌بر MAZESTA ASTRAL باز کن و با حساب Cloud خودت وارد شو.'
-    : '۱) ابتدا MAZESTA ASTRAL را کامل ببند.\n۲) لینک دانلود را باز کن و ZIP جدید را ذخیره و در یک پوشهٔ تازه استخراج کن.\n۳) UPDATE_ONLY.bat را اجرا کن؛ این گزینه فقط برای برنامه‌ای است که قبلاً نصب شده.\n۴) پس از پایان به‌روزرسانی، VERIFY_MAZESTA_1507.bat و CHECK_MAZESTA_BRIDGE.bat را اجرا کن و سپس برنامه را باز کن.';
+    ? '۱) لینک دانلود بستهٔ برنامه را باز کن و فایل ZIP را ذخیره کن.\n۲) ZIP دانلودشده را در یک پوشهٔ تازه استخراج کن.\n۳) برای نصب اولیه فایل SETUP_MAZESTA_ASTRAL.bat را اجرا کن.\n۴) پس از پایان نصب، VERIFY_MAZESTA_1600.bat و سپس CHECK_MAZESTA_BRIDGE.bat را اجرا کن.\n۵) برنامه را از میان‌بر MAZESTA ASTRAL باز کن و با حساب Cloud خودت وارد شو.'
+    : '۱) ابتدا MAZESTA ASTRAL را کامل ببند.\n۲) لینک دانلود را باز کن و ZIP جدید را ذخیره و در یک پوشهٔ تازه استخراج کن.\n۳) UPDATE_ONLY.bat را اجرا کن؛ این گزینه فقط برای برنامه‌ای است که قبلاً نصب شده.\n۴) پس از پایان به‌روزرسانی، VERIFY_MAZESTA_1600.bat و CHECK_MAZESTA_BRIDGE.bat را اجرا کن و سپس برنامه را باز کن.';
   const body = [
     'سلام،',
     '',
@@ -812,7 +812,7 @@ function openDeliveryPackageManager() {
   $('#deliveryGuideCloseBottom').textContent = 'بستن';
   currentDeliveryGuideBaseBody = 'مدیریت بستهٔ دانلود MAZESTA ASTRAL. پس از بارگذاری موفق، لینک صفحهٔ عمومی دانلود برای کاربران فعال می‌شود.';
   $('#deliveryGuideBody').dataset.baseBody = currentDeliveryGuideBaseBody;
-  $('#deliveryGuideNotice').textContent = 'فایل ZIP نسخهٔ 15.0.7 را انتخاب و بارگذاری کن.';
+  $('#deliveryGuideNotice').textContent = 'فایل ZIP نسخهٔ 16.0.0 را انتخاب و بارگذاری کن.';
   if (!dialog.open) dialog.showModal();
   void refreshDeliveryPackageLink();
 }
