@@ -145,7 +145,7 @@ assert.match(desktopApp, /api\/site-bridge\/status/);
 assert.match(desktopApp, /credentials:\s*["']omit["']/);
 assert.match(desktopApp, /127\.0\.0\.1:43821/);
 assert.match(desktopApp, /127\.0\.1\.1:43821/);
-assert.ok(desktopApp.includes("REQUIRED_VERSION = " + "'" + "15.0.7" + "'"));
+assert.ok(desktopApp.includes("REQUIRED_VERSION = " + "'" + "15.0.6" + "'"));
 assert.match(desktopApp, /bridge_host/);
 assert.match(desktopApp, /targetAddressSpace:\s*["']loopback["']/);
 assert.match(desktopApp, /name:\s*["']loopback-network["']/);
