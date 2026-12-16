@@ -14,10 +14,7 @@ let allRequests = [];
 let selectedSubscriptionUser = null;
 let resetCooldownUntil = Number(localStorage.getItem('mazesta-admin-reset-cooldown') || 0);
 let resetCooldownTicker = 0;
-const adminCaptcha = new TurnstileGate({
-  container: $('#adminTurnstile'),
-  status: $('#adminCaptchaStatus')
-});
+let adminCaptcha = null;
 
 const statusLabels = {
   new: 'در انتظار بررسی',
@@ -1106,6 +1103,10 @@ async function init() {
   });
   updateResetCooldownButton();
 
+  adminCaptcha = new TurnstileGate({
+    container: $('#adminTurnstile'),
+    status: $('#adminCaptchaStatus')
+  });
   adminCaptcha.mount().catch((error) => {
     console.error('Admin Turnstile initialization failed:', error);
     setNotice($('#adminLoginNotice'), 'آزمون ضدربات بارگذاری نشد؛ اتصال اینترنت را بررسی کن.', 'error');

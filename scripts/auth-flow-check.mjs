@@ -172,6 +172,10 @@ const user = {
 try {
   const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
   const page = await context.newPage();
+  const pageErrors = [];
+  const failedRequests = [];
+  page.on('pageerror', error => pageErrors.push(String(error?.stack || error)));
+  page.on('requestfailed', request => failedRequests.push({ url: request.url(), error: request.failure()?.errorText || '' }));
   await page.addInitScript(() => {
     window.MAZESTA_CONFIG = { turnstileSiteKey: "1x00000000000000000000AA" };
     let nextId = 0;
@@ -427,9 +431,11 @@ try {
       slotHidden: document.querySelector("#adminTurnstile")?.hidden,
       slotHtml: document.querySelector("#adminTurnstile")?.innerHTML,
       captchaStatus: document.querySelector("#adminCaptchaStatus")?.textContent,
-      loginNotice: document.querySelector("#adminLoginNotice")?.textContent
+      loginNotice: document.querySelector("#adminLoginNotice")?.textContent,
+      scripts: [...document.scripts].map(script => script.src).filter(Boolean),
+      moduleEntries: performance.getEntriesByType("resource").filter(entry => entry.name.includes("admin.js") || entry.name.includes("turnstile.js") || entry.name.includes("auth-client.js")).map(entry => entry.name)
     }));
-    throw new Error("Admin Turnstile did not mount: " + JSON.stringify(diagnostic));
+    throw new Error("Admin Turnstile did not mount: " + JSON.stringify({diagnostic,pageErrors,failedRequests}));
   }
   await page.locator("#adminTurnstile [data-testid='turnstile-pass']").click();
   await page.locator("#adminEmail").fill("existing@example.test");
