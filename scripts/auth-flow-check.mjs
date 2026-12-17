@@ -212,6 +212,10 @@ try {
     };
   });
 
+  // Persist subscription mutations across separate mocked HTTP requests.
+  let testSubscriptionPlan = "pro";
+  let testSubscriptionStatus = "active";
+
   // The bridge is a real local HTTP server; Chromium performs actual CORS/preflight.
   await page.route("https://hikjvtvtexzdpkrstugx.supabase.co/**", async route => {
     const request = route.request();
@@ -299,11 +303,11 @@ try {
 
     if (url.pathname.endsWith("/functions/v1/admin-subscriptions")) {
       const account = { id: "55555555-5555-4555-8555-555555555555", email: "subscription-user@example.test", display_name: "Subscription Test", created_at: "2026-12-01T10:00:00.000Z" };
-      let subscription = { id: "66666666-6666-4666-8666-666666666666", user_id: account.id, plan_code: "pro", status: "active", starts_at: "2026-12-13T00:00:00.000Z", expires_at: "2027-01-27T00:00:00.000Z", revoked_at: null, created_at: "2026-12-13T00:00:00.000Z", admin_note: "E2E subscription integration", user: account };
+      const subscription = { id: "66666666-6666-4666-8666-666666666666", user_id: account.id, plan_code: testSubscriptionPlan, status: testSubscriptionStatus, starts_at: "2026-12-13T00:00:00.000Z", expires_at: "2027-01-27T00:00:00.000Z", revoked_at: testSubscriptionStatus === "revoked" ? "2026-12-17T00:00:00.000Z" : null, created_at: "2026-12-13T00:00:00.000Z", admin_note: "E2E subscription integration", user: account };
       if (body.action === "find_users") return json({ ok: true, users: [account] });
       if (body.action === "list") return json({ ok: true, subscriptions: [subscription] });
-      if (body.action === "grant") { subscription = { ...subscription, plan_code: body.plan_code }; return json({ ok: true, user: account, subscription }); }
-      if (body.action === "suspend" || body.action === "revoke") return json({ ok: true, subscription: { ...subscription, status: body.action === "suspend" ? "suspended" : "revoked" } });
+      if (body.action === "grant") { testSubscriptionPlan = body.plan_code; testSubscriptionStatus = "active"; return json({ ok: true, user: account, subscription: { ...subscription, plan_code: testSubscriptionPlan, status: testSubscriptionStatus } }); }
+      if (body.action === "suspend" || body.action === "revoke") { testSubscriptionStatus = body.action === "suspend" ? "suspended" : "revoked"; return json({ ok: true, subscription: { ...subscription, status: testSubscriptionStatus } }); }
       return json({ error: "Unsupported action" }, 400);
     }
     if (url.pathname.endsWith("/functions/v1/admin-purchase-requests")) return json({ ok: true, request: { id: body.request_id, status: body.status } });
