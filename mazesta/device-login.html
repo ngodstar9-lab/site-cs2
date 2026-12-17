@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111329">
+<meta name="description" content="تأیید ورود دستگاه به MAZESTA ASTRAL">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Cache-Control" content="no-store">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://hikjvtvtexzdpkrstugx.supabase.co; form-action 'self'; frame-ancestors 'none'">
+<title>تأیید ورود برنامه | MAZESTA ASTRAL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=20261217-browser-login"><link rel="icon" href="assets/mazesta-mark.svg" type="image/svg+xml">
+<style>
+.device-wrap{width:min(580px,calc(100% - 32px));margin:8vh auto 70px}.device-panel{padding:clamp(22px,5vw,36px);border:1px solid var(--line);border-radius:22px;background:rgba(26,32,66,.9);box-shadow:var(--shadow)}.device-mark{width:54px;height:54px;margin-bottom:18px}.device-panel h1{font-size:clamp(23px,5vw,31px);margin:8px 0 12px}.device-panel p{color:var(--muted);font-size:13px;line-height:2}.device-code{font-size:clamp(28px,8vw,42px);font-weight:900;letter-spacing:5px;text-align:center;direction:ltr;color:#a8e8f4;border:1px dashed #568baf;border-radius:14px;padding:14px;margin:18px 0;background:#111633}.device-meta{padding:12px;border:1px solid var(--line);border-radius:12px;margin:12px 0;color:var(--muted);font-size:12px;line-height:2;overflow-wrap:anywhere}.device-form{display:grid;gap:10px;margin-top:18px}.device-form label{font-size:12px;color:#c6cbed}.device-form input{width:100%;min-height:46px;padding:12px;border:1px solid var(--line);border-radius:11px;background:#111633;color:var(--text);font:inherit;direction:ltr;text-align:left}.device-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.device-actions>*{flex:1}.device-status{min-height:26px;margin-top:14px;color:var(--accent);font-size:12px;line-height:1.9;overflow-wrap:anywhere}.device-status.error{color:#ff9caa}.device-hidden{display:none!important}.device-warning{border:1px solid #765b2c;background:#302818;color:#ffe4ae;border-radius:11px;padding:12px;font-size:12px;line-height:2;margin:14px 0}
+</style></head>
+<body>
+<header class="site-header"><a class="brand" href="index.html"><img src="assets/mazesta-mark.svg" alt="" class="brand-mark"><span class="brand-copy"><strong>MAZESTA</strong><small>ASTRAL</small></span></a></header>
+<main class="device-wrap"><section class="device-panel">
+<img class="device-mark" src="assets/mazesta-mark.svg" alt=""><div class="eyebrow">SECURE DESKTOP AUTHORIZATION</div>
+<h1>تأیید ورود MAZESTA ASTRAL</h1>
+<p>این صفحه می‌خواهد یک دستگاه را به حساب MAZESTA متصل کند. قبل از تأیید، کد زیر را با کدی که در برنامه نمایش داده شده مقایسه کن. فقط وقتی کدها یکسان‌اند، اجازه بده.</p>
+<div class="device-code" id="deviceCode">--------</div>
+<div class="device-meta"><strong>دستگاه درخواستی:</strong><div id="deviceLabel">در حال بررسی پیوند…</div><strong>اعتبار درخواست:</strong><div id="expiresAt">حداکثر ۱۰ دقیقه</div></div>
+<div class="device-warning">این تأیید فقط برای ورود همین دستگاه است. رمز عبور یا نشست مرورگر به برنامه منتقل نمی‌شود. کد را برای هیچ‌کس نفرست.</div>
+<section id="loginPanel" class="device-hidden">
+<p id="loginIntro">برای تأیید، وارد حساب MAZESTA شو.</p>
+<form class="device-form" id="loginForm">
+<label for="loginEmail">ایمیل حساب</label><input id="loginEmail" type="email" autocomplete="username" required maxlength="254">
+<label for="loginPassword">گذرواژه</label><input id="loginPassword" type="password" autocomplete="current-password" required maxlength="256">
+<button class="btn btn-primary" id="loginButton" type="submit">ورود به حساب</button>
+</form>
+</section>
+<section id="accountPanel" class="device-hidden">
+<div class="device-meta">حساب واردشده: <strong id="accountEmail"></strong></div>
+<div class="device-actions"><button class="btn btn-primary" id="approveButton" type="button">تأیید و اتصال این دستگاه</button><button class="btn btn-ghost" id="switchAccountButton" type="button">تغییر حساب</button></div>
+</section>
+<section id="donePanel" class="device-actions device-hidden"><a class="btn btn-primary" href="index.html">بازگشت به سایت MAZESTA</a></section>
+<p class="device-status" id="deviceStatus" role="status" aria-live="polite"></p>
+<div class="device-actions"><a class="btn btn-ghost" href="index.html">صفحهٔ اصلی سایت</a><a class="btn btn-ghost" href="account.html">حساب کاربری</a></div>
+</section></main>
+<script type="module" src="device-login.js?v=20261217-v1"></script></body></html>
