@@ -143,7 +143,7 @@ function renderProducts(products) {
   products.forEach((product, index) => {
     const card = document.createElement('article');
     card.className = `plan-card ${product.code === 'pro' ? 'featured' : ''}`;
-    const labels = { starter: 'اقتصادی', plus: 'متعادل', pro: 'پیشنهادی', team: 'کامل' };
+    const labels = { starter: 'اقتصادی · ASTRAL پایه', plus: 'آموزشی · مرکز یادگیری', pro: 'ترکیبی · یادگیری + ASTRAL', team: 'کامل · ترجمه و ابزارها' };
     const label = labels[product.code] || 'پلن MAZESTA';
     const heading = document.createElement('div');
     heading.className = 'plan-label';
@@ -412,7 +412,7 @@ async function loadAccountData(session) {
       expiresAt > now
     );
     $('#subscriptionValue').textContent = active ? 'فعال' : sub ? 'غیرفعال / منقضی' : 'بدون اشتراک';
-    $('#planValue').textContent = sub?.plan_code ? String(sub.plan_code).toUpperCase() : '—';
+    $('#planValue').textContent = sub?.plan_code ? ({starter:'Starter · اقتصادی',plus:'Plus · مرکز یادگیری',pro:'Pro · یادگیری + ASTRAL',team:'Team · کامل'})[sub.plan_code] || String(sub.plan_code).toUpperCase() : '—';
   }
   if (ordersResult.error || requestsResult.error) {
     $('#ordersValue').textContent = 'نامشخص';
