@@ -573,7 +573,7 @@ try {
   await subscriptionRow.locator("button", { hasText: "نمایش راهنمای نصب اولیه" }).click();
   await page.locator("#deliveryGuideDialog[open]").waitFor();
   assert.equal(await page.locator("#deliveryGuideRecipient").textContent(), "subscription-user@example.test");
-  assert.match(await page.locator("#deliveryGuidePlan").textContent(), /PRO/);
+  assert.match(await page.locator("#deliveryGuidePlan").textContent(), /Team/);
   assert.match(await page.locator("#deliveryGuideBody").inputValue(), /اعتبار تا/);
   await page.locator("#deliveryGuideClose").click();
   page.on("dialog", dialog => dialog.accept());
