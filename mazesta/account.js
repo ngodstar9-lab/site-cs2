@@ -4,6 +4,8 @@ const $ = (selector) => document.querySelector(selector);
 let activeSession = null;
 let products = new Map();
 let busy = false;
+const PLAN_LABELS_FA = {starter:'Starter · اقتصادی / ASTRAL پایه',plus:'Plus · مرکز یادگیری',pro:'Pro · یادگیری + ASTRAL',team:'Team · همه قابلیت‌ها'};
+function planLabelFa(code){return PLAN_LABELS_FA[String(code||'').toLowerCase()]||String(code||'—').toUpperCase();}
 
 function setFeedback(selector, message, type = '') {
   const element = $(selector);
@@ -198,8 +200,8 @@ async function refreshAccount() {
     const expires = sub?.expires_at ? Date.parse(sub.expires_at) : NaN;
     const active = Boolean(sub && sub.status === 'active' && !sub.revoked_at && Number.isFinite(starts) && starts <= now && Number.isFinite(expires) && expires > now);
     $('#accountSubscription').textContent = active ? 'فعال' : sub ? 'غیرفعال / منقضی' : 'بدون اشتراک';
-    $('#accountPlan').textContent = sub?.plan_code ? String(sub.plan_code).toUpperCase() : '—';
-    $('#accountSubPlan').textContent = sub?.plan_code ? 'پلن ' + String(sub.plan_code).toUpperCase() : 'بدون اشتراک';
+    $('#accountPlan').textContent = sub?.plan_code ? planLabelFa(sub.plan_code) : '—';
+    $('#accountSubPlan').textContent = sub?.plan_code ? 'پلن ' + planLabelFa(sub.plan_code) : 'بدون اشتراک';
     $('#accountSubStatus').textContent = active ? 'فعال' : sub ? statusLabel(sub.status) : 'بدون اشتراک';
     $('#accountSubDates').textContent = sub ? `شروع: ${formatDate(sub.starts_at)} · پایان: ${formatDate(sub.expires_at)}` : 'هنوز اشتراکی برای حساب ثبت نشده است.';
     const planFeatures = $('#accountPlanFeatures');
