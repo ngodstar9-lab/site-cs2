@@ -27,6 +27,7 @@
 <form class="device-form" id="loginForm">
 <label for="loginEmail">ایمیل حساب</label><input id="loginEmail" type="email" autocomplete="username" required maxlength="254">
 <label for="loginPassword">گذرواژه</label><input id="loginPassword" type="password" autocomplete="current-password" required maxlength="256">
+<div id="loginTurnstile" class="turnstile-slot" hidden></div><p id="loginCaptchaStatus" class="captcha-status" role="status" aria-live="polite"></p>
 <button class="btn btn-primary" id="loginButton" type="submit">ورود به حساب</button>
 </form>
 </section>
@@ -38,4 +39,4 @@
 <p class="device-status" id="deviceStatus" role="status" aria-live="polite"></p>
 <div class="device-actions"><a class="btn btn-ghost" href="index.html">صفحهٔ اصلی سایت</a><a class="btn btn-ghost" href="account.html">حساب کاربری</a></div>
 </section></main>
-<script type="module" src="device-login.js?v=20261217-v1"></script></body></html>
+<script src="config.js?v=20261213-turnstile"></script><script type="module" src="device-login.js?v=20261217-v2"></script></body></html>
