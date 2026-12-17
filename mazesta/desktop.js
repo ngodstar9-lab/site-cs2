@@ -5,7 +5,7 @@ const BRIDGE_BASES = [
   { url: 'http://127.0.0.1:43821', host: '127.0.0.1' },
   { url: 'http://127.0.1.1:43821', host: '127.0.1.1', legacy: true }
 ];
-const REQUIRED_VERSION = '16.0.0';
+const REQUIRED_VERSION = '16.1.0';
 const $ = (selector) => document.querySelector(selector);
 let checking = false;
 let observedLoopbackPermission = null;
