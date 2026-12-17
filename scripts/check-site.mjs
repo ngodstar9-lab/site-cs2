@@ -4,7 +4,7 @@ import path from "node:path";
 import vm from "node:vm";
 
 const root = process.cwd();
-const pages = ["index.html", "admin.html", "download.html", "privacy.html", "offline.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/account.html", "mazesta/desktop.html", "mazesta/download.html", "mazesta/404.html"];
+const pages = ["index.html", "admin.html", "download.html", "privacy.html", "offline.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/account.html", "mazesta/desktop.html", "mazesta/download.html", "mazesta/device-login.html", "mazesta/access-control.html", "mazesta/404.html"];
 
 function attr(tag, name) {
   const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])(.*?)\\1", "i"));
@@ -117,7 +117,7 @@ assert.match(indexHtml, /quran_user_backups/);
 assert.ok(indexHtml.includes("quran-offline.fa.json"));
 assert.doesNotMatch(sw, /manifest\.webmanifest/);
 
-for (const file of ["index.html", "admin.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/account.html", "mazesta/desktop.html", "mazesta/download.html"]) {
+for (const file of ["index.html", "admin.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/account.html", "mazesta/desktop.html", "mazesta/download.html", "mazesta/device-login.html", "mazesta/access-control.html"]) {
   const html = readFileSync(path.join(root, file), "utf8");
   assert.match(html, /Content-Security-Policy/);
   assert.match(html, /object-src\s+['"]none['"]/);
@@ -145,7 +145,7 @@ assert.match(desktopApp, /api\/site-bridge\/status/);
 assert.match(desktopApp, /credentials:\s*["']omit["']/);
 assert.match(desktopApp, /127\.0\.0\.1:43821/);
 assert.match(desktopApp, /127\.0\.1\.1:43821/);
-assert.ok(desktopApp.includes("REQUIRED_VERSION = " + "'" + "16.0.0" + "'"));
+assert.ok(desktopApp.includes("REQUIRED_VERSION = " + "'" + "16.1.0" + "'"));
 const accountHtml = readFileSync(path.join(root, "mazesta/account.html"), "utf8");
 const accountApp = readFileSync(path.join(root, "mazesta/account.js"), "utf8");
 const downloadHtml = readFileSync(path.join(root, "mazesta/download.html"), "utf8");
@@ -156,7 +156,7 @@ assert.match(accountHtml, /id="accountPasswordRecovery"/);
 assert.ok(accountApp.includes("current_password: currentPassword"));
 assert.ok(accountApp.includes("resetPasswordForEmail(email"));
 assert.match(downloadHtml, /id="downloadPackageLink"/);
-assert.ok(downloadApp.includes("MAZESTA_ASTRAL_16_0_0_WINDOWS_INSTALL_BUNDLE.zip"));
+assert.ok(downloadApp.includes("MAZESTA_ASTRAL_16_1_0_WINDOWS_INSTALL_BUNDLE.zip"));
 assert.ok(downloadApp.includes("getPublicUrl"));
 assert.ok(downloadApp.includes("if (!file)"));
 assert.match(desktopApp, /bridge_host/);
