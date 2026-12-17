@@ -15,6 +15,8 @@ let selectedSubscriptionUser = null;
 let resetCooldownUntil = Number(localStorage.getItem('mazesta-admin-reset-cooldown') || 0);
 let resetCooldownTicker = 0;
 let adminCaptcha = null;
+const SUBSCRIPTION_PLAN_LABELS_FA = {starter:'Starter · اقتصادی / ASTRAL پایه',plus:'Plus · مرکز یادگیری',pro:'Pro · مرکز + ASTRAL',team:'Team · ترجمه و ابزارها'};
+function subscriptionPlanLabel(code){return SUBSCRIPTION_PLAN_LABELS_FA[String(code||'').toLowerCase()]||String(code||'—').toUpperCase();}
 
 const statusLabels = {
   new: 'در انتظار بررسی',
@@ -617,7 +619,7 @@ async function grantSubscription(event) {
       days,
       admin_note: $('#subscriptionAdminNote').value.trim()
     });
-    setNotice($('#subscriptionAdminNotice'), `اشتراک ${data.subscription?.plan_code || $('#subscriptionPlan').value} برای ${selectedSubscriptionUser.email} به مدت ${days} روز فعال شد.`, 'success');
+    setNotice($('#subscriptionAdminNotice'), `اشتراک ${subscriptionPlanLabel(data.subscription?.plan_code || $('#subscriptionPlan').value)} برای ${selectedSubscriptionUser.email} به مدت ${days} روز فعال شد.`, 'success');
     await loadSubscriptions();
   } catch (error) {
     setNotice($('#subscriptionAdminNotice'), `فعال‌سازی اشتراک ناموفق بود: ${error.message}`, 'error');
@@ -638,7 +640,7 @@ function makeCustomerDelivery(row, kind) {
   const email = String(row.user?.email || row.customer_email || '').trim();
   const install = kind === 'install';
   const fileName = 'MAZESTA_ASTRAL_16_1_0_WINDOWS_INSTALL_BUNDLE.zip';
-  const subject = `MAZESTA ASTRAL | ${install ? 'راهنمای نصب اولیه' : 'راهنمای به‌روزرسانی'} | ${String(row.plan_code || '').toUpperCase()}`;
+  const subject = `MAZESTA ASTRAL | ${install ? 'راهنمای نصب اولیه' : 'راهنمای به‌روزرسانی'} | ${subscriptionPlanLabel(row.plan_code)}`;
   const steps = install
     ? '۱) لینک دانلود بستهٔ برنامه را باز کن و فایل ZIP را ذخیره کن.\n۲) ZIP دانلودشده را در یک پوشهٔ تازه استخراج کن.\n۳) برای نصب اولیه فایل SETUP_MAZESTA_ASTRAL.bat را اجرا کن.\n۴) پس از پایان نصب، VERIFY_MAZESTA_1610.bat و سپس CHECK_MAZESTA_BRIDGE.bat را اجرا کن.\n۵) برنامه را از میان‌بر MAZESTA ASTRAL باز کن. در صفحهٔ ورود، «ساخت لینک امن ورود» را بزن و لینک را در مرورگر باز کن.\n۶) در سایت وارد حساب خودت شو، کد هشت‌رقمی مرورگر را با کد برنامه مقایسه کن و «تأیید و اتصال این دستگاه» را بزن. سپس به برنامه برگرد.'
     : '۱) ابتدا MAZESTA ASTRAL را کامل ببند.\n۲) لینک دانلود را باز کن و ZIP جدید را ذخیره و در یک پوشهٔ تازه استخراج کن.\n۳) UPDATE_ONLY.bat را اجرا کن؛ این گزینه فقط برای برنامه‌ای است که قبلاً نصب شده.\n۴) پس از پایان به‌روزرسانی، VERIFY_MAZESTA_1610.bat و CHECK_MAZESTA_BRIDGE.bat را اجرا کن و سپس برنامه را باز کن.\n۵) برای ورود Cloud، از داخل برنامه لینک امن بساز، آن را در مرورگر باز کن و پس از مقایسهٔ کد، اتصال دستگاه را تأیید کن.';
@@ -646,7 +648,7 @@ function makeCustomerDelivery(row, kind) {
     'سلام،',
     '',
     'اشتراک MAZESTA ASTRAL شما فعال است.',
-    `پلن: ${String(row.plan_code || '').toUpperCase()}`,
+    `پلن: ${subscriptionPlanLabel(row.plan_code)} (${String(row.plan_code || '').toUpperCase()})`,
     `اعتبار تا: ${formatDate(row.expires_at)}`,
     '',
     `بستهٔ برنامه: ${fileName}`,
@@ -839,7 +841,7 @@ function openCustomerDelivery(row, kind, noticeElement = $('#subscriptionAdminNo
   $('#deliveryGuideTitle').textContent = guide.install ? 'راهنمای نصب اولیه برای مشتری' : 'راهنمای به‌روزرسانی برای مشتری';
   $('#deliveryGuideIntro').textContent = 'خروجی آماده شده است؛ متن را می‌توانی ببینی، کپی کنی یا در برنامهٔ ایمیل باز کنی.';
   $('#deliveryGuideRecipient').textContent = guide.email;
-  $('#deliveryGuidePlan').textContent = `${String(row.plan_code || '—').toUpperCase()} · ${formatDate(row.expires_at)}`;
+  $('#deliveryGuidePlan').textContent = `${subscriptionPlanLabel(row.plan_code)} · ${formatDate(row.expires_at)}`;
   $('#deliveryGuidePackage').textContent = guide.fileName;
   $('#deliveryGuideSubject').value = guide.subject;
   currentDeliveryGuideBaseBody = guide.body;
@@ -953,7 +955,7 @@ function renderSubscriptions(rows) {
     title.textContent = row.user?.email || row.user?.display_name || row.user_id || 'حساب کاربر';
     const subline = document.createElement('p');
     subline.className = 'request-card-meta';
-    subline.textContent = `طرح ${String(row.plan_code || '—').toUpperCase()} · شناسه: ${String(row.id || '').slice(0, 8)}`;
+    subline.textContent = `طرح ${subscriptionPlanLabel(row.plan_code)} · شناسه: ${String(row.id || '').slice(0, 8)}`;
     titleWrap.append(title, subline);
     const badge = document.createElement('span');
     badge.className = 'subscription-state';
