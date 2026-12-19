@@ -177,7 +177,7 @@ function createCustomerChatPanel(row, badge) {
   const send = document.createElement('button'); send.type = 'submit'; send.className = 'btn btn-primary btn-small'; send.textContent = 'ارسال پیام';
   form.append(input, send);
   const actions = document.createElement('div'); actions.className = 'private-chat-actions';
-  const acceptButton = document.createElement('button'); acceptButton.type = 'button'; acceptButton.className = 'btn btn-primary btn-small'; acceptButton.textContent = 'پذیرفتن پیشنهاد قیمت'; acceptButton.hidden = true;
+  const acceptButton = document.createElement('button'); acceptButton.type = 'button'; acceptButton.className = 'btn btn-primary btn-small'; acceptButton.textContent = 'موافقت با پیشنهاد'; acceptButton.hidden = true;
   const paymentButton = document.createElement('button'); paymentButton.type = 'button'; paymentButton.className = 'btn btn-ghost btn-small'; paymentButton.textContent = 'اعلام واریز انجام‌شده'; paymentButton.hidden = true;
   const refresh = document.createElement('button'); refresh.type = 'button'; refresh.className = 'btn btn-ghost btn-small'; refresh.textContent = 'تازه‌سازی پیام‌ها';
   actions.append(acceptButton, paymentButton, refresh);
