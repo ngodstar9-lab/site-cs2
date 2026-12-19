@@ -35,7 +35,7 @@ assert.match(bridge, /ALLOWED_NODE_TYPES/);
 assert.doesNotMatch(bridge, /"LoadImage"/);
 assert.match(bridge, /حالت تصویر به ویدیو فعلاً غیرفعال است/);
 assert.match(bridge, /dangerous activity/);
-assert.match(bridge, /چالش\\s*خطرناک/);
+assert.ok(bridge.includes('چالش\\s*خطرناک'));
 assert.match(js, /PROMPT_BLOCKS/);
 assert.match(bridge, /ProxyHandler\(\{\}\)/);
 assert.doesNotMatch(bridge, /0\.0\.0\.0/);
