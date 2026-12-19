@@ -10,6 +10,7 @@ const featureCatalog = [
   ["homework_inbox","صندوق تکالیف","ثبت و مدیریت تکالیف"],
   ["smart_planning","برنامه‌ریزی هوشمند","ساخت مسیر و برنامه هوشمند"],
   ["translation_tools","جعبه‌ابزار حرفه‌ای و تولید محتوا","Power Suite، Workbench، تصویر، PowerPoint، رسانه و ترجمه"],
+  ["video_studio","استودیوی ساخت ویدیو","تبدیل متن و عکس به ویدیو با موتور محلی"],
 ];
 const pluginCatalog = [
   ["file_manager","مدیریت فایل امن","مدیریت فایل‌های فضای کاری"],["powershell_safe","PowerShell ایمن","بررسی‌های امن ویندوز"],
