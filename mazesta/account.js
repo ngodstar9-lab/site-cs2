@@ -4,7 +4,7 @@ const $ = (selector) => document.querySelector(selector);
 let activeSession = null;
 let products = new Map();
 let busy = false;
-const PLAN_LABELS_FA = {starter:'Starter · اقتصادی / ASTRAL پایه',plus:'Plus · مرکز یادگیری',pro:'Pro · یادگیری + ASTRAL',team:'Team · همه قابلیت‌ها'};
+const PLAN_LABELS_FA = {plus:'Plus · مرکز یادگیری',pro:'Pro · یادگیری + ASTRAL، بدون برنامه‌ریزی هوشمند',max:'Max · همه قابلیت‌ها'};
 function planLabelFa(code){return PLAN_LABELS_FA[String(code||'').toLowerCase()]||String(code||'—').toUpperCase();}
 
 function setFeedback(selector, message, type = '') {
