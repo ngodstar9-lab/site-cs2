@@ -562,14 +562,14 @@ try {
   await page.locator("#subscriptionUserSearchButton").click();
   await page.locator("#subscriptionUserResult").filter({ hasText: "subscription-user@example.test" }).waitFor();
   await page.locator("#subscriptionUserResult button").click();
-  await page.locator("#subscriptionPlan").selectOption("team");
+  await page.locator("#subscriptionPlan").selectOption("max");
   await page.locator("#subscriptionDays").fill("45");
   await page.locator("#subscriptionAdminNote").fill("E2E subscription integration");
   await page.locator("#subscriptionGrantButton").click();
   await page.locator("#subscriptionAdminNotice").filter({ hasText: "به مدت 45 روز فعال شد" }).waitFor();
   const grantCall = apiCalls.filter(call => call.path.endsWith("/functions/v1/admin-subscriptions") && call.body.action === "grant").at(-1);
   assert.equal(grantCall?.body?.user_id, "55555555-5555-4555-8555-555555555555");
-  assert.equal(grantCall?.body?.plan_code, "team");
+  assert.equal(grantCall?.body?.plan_code, "max");
   assert.equal(grantCall?.body?.days, 45);
   assert.equal(grantCall?.body?.admin_note, "E2E subscription integration");
 
@@ -577,7 +577,7 @@ try {
   await subscriptionRow.locator("button", { hasText: "نمایش راهنمای نصب اولیه" }).click();
   await page.locator("#deliveryGuideDialog[open]").waitFor();
   assert.equal(await page.locator("#deliveryGuideRecipient").textContent(), "subscription-user@example.test");
-  assert.match(await page.locator("#deliveryGuidePlan").textContent(), /Team/);
+  assert.match(await page.locator("#deliveryGuidePlan").textContent(), /Max/);
   assert.match(await page.locator("#deliveryGuideBody").inputValue(), /اعتبار تا/);
   await page.locator("#deliveryGuideClose").click();
   page.on("dialog", dialog => dialog.accept());
