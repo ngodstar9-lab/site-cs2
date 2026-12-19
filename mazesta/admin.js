@@ -362,6 +362,8 @@ function closeAdminRequestChat() {
   if(!activeAdminChat) return;
   if(activeAdminChat.interval) window.clearInterval(activeAdminChat.interval);
   if(activeAdminChat.channel) supabase.removeChannel(activeAdminChat.channel).catch((error)=>console.warn('Admin chat unsubscribe:',error));
+  if(activeAdminChat.panel) activeAdminChat.panel.classList.add('hidden');
+  if(activeAdminChat.button) activeAdminChat.button.textContent='گفت‌وگوی خصوصی';
   activeAdminChat=null;
 }
 function normalizePaymentDigits(value) {
@@ -482,7 +484,7 @@ function createAdminRequestChat(row,badge,statusControl) {
 function toggleAdminRequestChat(row,chat,button) {
   if(activeAdminChat?.requestId===row.id){closeAdminRequestChat();chat.panel.classList.add('hidden');button.textContent='گفت‌وگوی خصوصی';return;}
   closeAdminRequestChat();chat.panel.classList.remove('hidden');button.textContent='بستن گفتگو';
-  activeAdminChat={requestId:row.id,channel:null,interval:null};
+  activeAdminChat={requestId:row.id,channel:null,interval:null,panel:chat.panel,button};
   loadAdminChatMessages(row,chat).catch(e=>{chat.feedback.textContent=e.message||'دریافت گفتگو ناموفق بود.';});
   const channel=supabase.channel('admin-purchase-chat-'+row.id).on('postgres_changes',{event:'INSERT',schema:'public',table:'purchase_request_messages',filter:'request_id=eq.'+row.id},()=>{
     loadAdminChatMessages(row,chat).catch(e=>{chat.feedback.textContent=e.message||'به‌روزرسانی گفتگو ناموفق بود.';});
