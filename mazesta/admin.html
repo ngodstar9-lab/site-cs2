@@ -228,7 +228,7 @@
       <section class="admin-panel subscription-admin-panel" id="subscriptionAdminPanel" aria-labelledby="subscriptionAdminTitle">
         <div class="eyebrow">ASTRAL ACCESS CONTROL</div>
         <h2 id="subscriptionAdminTitle">مدیریت کاربران و اشتراک اپ ASTRAL</h2>
-        <p class="request-card-meta">حساب را با ایمیل پیدا کن و یکی از چهار سطح را فعال یا تمدید کن: Starter اقتصادی (ASTRAL پایه)، Plus آموزشی (فقط مرکز یادگیری)، Pro ترکیبی (مرکز یادگیری + ASTRAL) و Team کامل (ترجمه و ابزارها). نقش مدیر از اشتراک جداست.</p>
+        <p class="request-card-meta">حساب را با ایمیل پیدا کن و یکی از سه پلن را فعال یا تمدید کن: Plus فقط مرکز یادگیری و بدون پنج قابلیت آموزشی پیشرفته؛ Pro مرکز یادگیری + ASTRAL با همهٔ امکانات آموزشی به‌جز برنامه‌ریزی هوشمند؛ Max همهٔ قابلیت‌ها، ساخت تصویر، PowerPoint و ابزارهای حرفه‌ای. نقش مدیر از اشتراک جداست.</p>
         <p class="request-card-meta">تحویل بسته: دکمه‌های هر اشتراک متن راهنمای نصب اولیه یا به‌روزرسانی را برای کپی آماده می‌کنند. برای ارسال، لینک دریافت بستهٔ نسخهٔ ۱۵.۰.۷ پس از بارگذاری در فضای دانلود در راهنمای مشتری قرار می‌گیرد؛ ارسال ایمیل خودکار فعال نیست.</p>
         <div class="subscription-admin-grid">
           <div class="subscription-admin-card">
@@ -246,10 +246,10 @@
             <form class="admin-form" id="subscriptionGrantForm">
               <label for="subscriptionPlan">طرح اشتراک</label>
               <select id="subscriptionPlan" required>
-                <option value="starter">Starter · اقتصادی / ASTRAL پایه</option>
-                <option value="plus">Plus · آموزشی / فقط مرکز یادگیری</option>
-                <option value="pro" selected>Pro · ترکیبی / مرکز + ASTRAL</option>
-                <option value="team">Team · کامل / ترجمه و همه ابزارها</option>
+                
+                <option value="plus">Plus · فقط مرکز یادگیری پایه</option>
+                <option value="pro" selected>Pro · مرکز + ASTRAL؛ بدون برنامه‌ریزی هوشمند</option>
+                <option value="max">Max · همه قابلیت‌ها، ساخت تصویر و PowerPoint</option>
               </select>
               <label for="subscriptionDays">مدت اشتراک (روز)</label>
               <input id="subscriptionDays" type="number" min="1" max="366" step="1" value="30" required>
