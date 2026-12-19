@@ -126,10 +126,15 @@ function setAuthMode(mode) {
 
 function formatPrice(product) {
   if (product.price_minor === null || product.price_minor === undefined) return 'قیمت پس از بررسی درخواست اعلام می‌شود';
+  const storedAmount = Number(product.price_minor);
+  if (!Number.isFinite(storedAmount) || storedAmount < 0) return 'قیمت نامعتبر است';
+  if (String(product.currency || '').toUpperCase() === 'IRR') {
+    return new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 0 }).format(Math.round(storedAmount / 10)) + ' تومان';
+  }
   try {
-    return new Intl.NumberFormat('fa-IR', { style: 'currency', currency: product.currency || 'EUR', maximumFractionDigits: 2 }).format(Number(product.price_minor) / 100);
+    return new Intl.NumberFormat('fa-IR', { style: 'currency', currency: product.currency || 'EUR', maximumFractionDigits: 2 }).format(storedAmount / 100);
   } catch {
-    return `${Number(product.price_minor) / 100} ${product.currency || ''}`;
+    return (storedAmount / 100) + ' ' + (product.currency || '');
   }
 }
 
@@ -343,7 +348,7 @@ async function handlePurchaseRequestSubmit(event) {
       customer_note: customerNote
     });
     if (error) throw error;
-    feedback.textContent = 'درخواستت ثبت شد. پاسخ مدیریت در بخش حساب کاربری نمایش داده می‌شود.';
+    feedback.textContent = 'درخواستت ثبت شد. برای صحبت دربارهٔ قیمت، تخفیف و پرداخت، از صفحهٔ حساب کاربری گفت‌وگوی خصوصی با مدیریت را باز کن.';
     feedback.style.color = 'var(--success)';
     showToast('درخواست خرید ثبت شد؛ هیچ پرداختی انجام نشده است.');
     selectedProductForRequest = null;
