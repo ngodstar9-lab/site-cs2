@@ -346,6 +346,15 @@ try {
         responded_at: "2026-12-10T11:00:00.000Z"
       }]);
     }
+    if (url.pathname.endsWith("/rest/v1/subscription_plan_features")) return json([
+      { plan_code: "pro", feature_key: "astral_ai", label_fa: "هوش مصنوعی اصلی ASTRAL", included: true, sort_order: 10 },
+      { plan_code: "pro", feature_key: "learning_center", label_fa: "مرکز یادگیری", included: true, sort_order: 20 },
+      { plan_code: "pro", feature_key: "smart_tutor", label_fa: "معلم هوشمند", included: true, sort_order: 30 },
+      { plan_code: "pro", feature_key: "math_solver", label_fa: "حل‌یار ریاضی", included: true, sort_order: 40 },
+      { plan_code: "pro", feature_key: "exam_prep", label_fa: "آمادگی امتحان", included: true, sort_order: 50 },
+      { plan_code: "pro", feature_key: "homework_inbox", label_fa: "صندوق تکالیف", included: true, sort_order: 60 }
+    ]);
+    if (url.pathname.endsWith("/rest/v1/subscription_feature_overrides")) return json([]);
     if (url.pathname.endsWith("/rest/v1/store_orders")) return json([]);
     if (url.pathname.endsWith("/rest/v1/subscriptions")) return json({
       plan_code: "pro", status: "active",
