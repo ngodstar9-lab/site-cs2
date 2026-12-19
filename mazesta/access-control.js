@@ -10,7 +10,7 @@ const featureCatalog = [
   ["homework_inbox","صندوق تکالیف","ثبت و مدیریت تکالیف"],
   ["smart_planning","برنامه‌ریزی هوشمند","ساخت مسیر و برنامه هوشمند"],
   ["translation_tools","جعبه‌ابزار حرفه‌ای و تولید محتوا","Power Suite، Workbench، تصویر، PowerPoint، رسانه و ترجمه"],
-  ["video_studio","استودیوی ساخت ویدیو","تبدیل متن و عکس به ویدیو با موتور محلی"],
+  ["video_studio","استودیوی ساخت ویدیو","تبدیل متن به ویدیو؛ Pro تا ۱ دقیقه، Plus تا ۳ دقیقه و Max تا ۵ دقیقه"],
 ];
 const pluginCatalog = [
   ["file_manager","مدیریت فایل امن","مدیریت فایل‌های فضای کاری"],["powershell_safe","PowerShell ایمن","بررسی‌های امن ویندوز"],
@@ -28,7 +28,7 @@ const pluginCatalog = [
   ["file_inspector","بازرس فایل","مشخصات و SHA-256 فایل"],["workspace_search","جست‌وجوی فضای کاری","جست‌وجوی فایل‌های متنی"],
   ["obsidian_vault","اتصال Obsidian Vault","یادداشت‌های Markdown"],["power_suite","MAZESTA Power Suite","ابزارهای حرفه‌ای"],
 ];
-const planLabels = {plus:"Plus · مرکز یادگیری پایه",pro:"Pro · مرکز یادگیری + ASTRAL",max:"Max · تمام قابلیت‌ها"};
+const planLabels = {plus:"Plus · ویدیو تا ۳ دقیقه",pro:"Pro · ویدیو تا ۱ دقیقه",max:"Max · ویدیو تا ۵ دقیقه و تمام قابلیت‌ها"};
 const statusLabels = {active:"فعال",suspended:"تعلیق‌شده",revoked:"لغوشده",cancelled:"لغوشده",expired:"منقضی‌شده"};
 const auditLabels = {
   subscription_granted:"فعال‌سازی یا تمدید اشتراک",subscription_suspend:"تعلیق اشتراک",subscription_revoke:"لغو اشتراک",

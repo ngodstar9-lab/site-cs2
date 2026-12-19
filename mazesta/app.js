@@ -417,7 +417,7 @@ async function loadAccountData(session) {
       expiresAt > now
     );
     $('#subscriptionValue').textContent = active ? 'فعال' : sub ? 'غیرفعال / منقضی' : 'بدون اشتراک';
-    $('#planValue').textContent = sub?.plan_code ? ({plus:'Plus · مرکز یادگیری',pro:'Pro · یادگیری + ASTRAL',max:'Max · همه قابلیت‌ها'})[sub.plan_code] || String(sub.plan_code).toUpperCase() : '—';
+    $('#planValue').textContent = sub?.plan_code ? ({plus:'Plus · ویدیو تا ۳ دقیقه',pro:'Pro · ویدیو تا ۱ دقیقه',max:'Max · ویدیو تا ۵ دقیقه و همه قابلیت‌ها'})[sub.plan_code] || String(sub.plan_code).toUpperCase() : '—';
   }
   if (ordersResult.error || requestsResult.error) {
     $('#ordersValue').textContent = 'نامشخص';

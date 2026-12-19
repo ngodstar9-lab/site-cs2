@@ -4,7 +4,7 @@ const $ = (selector) => document.querySelector(selector);
 let activeSession = null;
 let products = new Map();
 let busy = false;
-const PLAN_LABELS_FA = {plus:'Plus · مرکز یادگیری',pro:'Pro · یادگیری + ASTRAL، بدون برنامه‌ریزی هوشمند',max:'Max · همه قابلیت‌ها'};
+const PLAN_LABELS_FA = {plus:'Plus · ویدیو تا ۳ دقیقه',pro:'Pro · ویدیو تا ۱ دقیقه',max:'Max · ویدیو تا ۵ دقیقه و همه قابلیت‌ها'};
 function planLabelFa(code){return PLAN_LABELS_FA[String(code||'').toLowerCase()]||String(code||'—').toUpperCase();}
 
 function setFeedback(selector, message, type = '') {
@@ -360,7 +360,7 @@ async function refreshAccount() {
       exam_prep: 'آمادگی امتحان',
       homework_inbox: 'صندوق تکالیف',
       smart_planning: 'برنامه‌ریزی هوشمند',
-      video_studio: 'استودیوی ساخت ویدیو'
+      video_studio: 'استودیوی ویدیو · Pro تا ۱ دقیقه، Plus تا ۳ دقیقه، Max تا ۵ دقیقه'
     };
     const planRows = (Array.isArray(planFeaturesResult.data) ? planFeaturesResult.data : []).filter((row) => row.plan_code === sub?.plan_code);
     const featureOverrides = Object.fromEntries((Array.isArray(featureOverridesResult.data) ? featureOverridesResult.data : []).map((row) => [row.feature_key, row.enabled === true]));
