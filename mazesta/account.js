@@ -184,9 +184,9 @@ async function refreshAccount() {
     if (ordersResult.error) throw ordersResult.error;
     if (requestsResult.error) throw requestsResult.error;
     if (productsResult.error) throw productsResult.error;
-    if (planFeaturesResult.error) throw planFeaturesResult.error;
-    if (featureOverridesResult.error) throw featureOverridesResult.error;
-    products = new Map((productsResult.data || []).map((product) => [product.code, product]));
+    if (planFeaturesResult.error) console.warn('Plan feature catalog lookup:', planFeaturesResult.error.message);
+    if (featureOverridesResult.error) console.warn('Feature override lookup:', featureOverridesResult.error.message);
+    products = new Map((Array.isArray(productsResult.data) ? productsResult.data : []).map((product) => [product.code, product]));
     await syncProfileEmail(user);
 
     const profile = profileResult.data || {};
@@ -220,8 +220,8 @@ async function refreshAccount() {
       homework_inbox: 'صندوق تکالیف',
       smart_planning: 'برنامه‌ریزی هوشمند'
     };
-    const planRows = (planFeaturesResult.data || []).filter((row) => row.plan_code === sub?.plan_code);
-    const featureOverrides = Object.fromEntries((featureOverridesResult.data || []).map((row) => [row.feature_key, row.enabled === true]));
+    const planRows = (Array.isArray(planFeaturesResult.data) ? planFeaturesResult.data : []).filter((row) => row.plan_code === sub?.plan_code);
+    const featureOverrides = Object.fromEntries((Array.isArray(featureOverridesResult.data) ? featureOverridesResult.data : []).map((row) => [row.feature_key, row.enabled === true]));
     const allFeatureKeys = Object.keys(featureLabels);
     if (active && sub?.plan_code) {
       allFeatureKeys.forEach((key) => {
