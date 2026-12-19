@@ -16,7 +16,7 @@ const sha256 = async (value: string) => {
 
 const FEATURE_KEYS = [
   "astral_ai", "learning_center", "translation_tools", "smart_tutor",
-  "math_solver", "exam_prep", "homework_inbox", "smart_planning",
+  "math_solver", "exam_prep", "homework_inbox", "smart_planning", "video_studio",
 ];
 const planFeaturesFor = (
   planRows: Array<{ feature_key: string; included: boolean }> = [],
