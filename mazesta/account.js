@@ -148,6 +148,7 @@ async function loadCustomerChatMessages(row, chat) {
   if (results[1].data) {
     row.status = results[1].data.status;
     row.quoted_amount_toman = results[1].data.quoted_amount_toman;
+    if (chat.badge) chat.badge.textContent = statusLabel(row.status);
   }
   const messages = Array.isArray(results[0].data) ? results[0].data : [];
   chat.timeline.replaceChildren();
@@ -163,7 +164,7 @@ async function loadCustomerChatMessages(row, chat) {
   chat.timeline.scrollTop = chat.timeline.scrollHeight;
   return messages;
 }
-function createCustomerChatPanel(row) {
+function createCustomerChatPanel(row, badge) {
   const panel = document.createElement('section'); panel.className = 'private-chat-panel account-hidden';
   panel.setAttribute('aria-label', 'گفت‌وگوی خصوصی با مدیریت');
   const heading = document.createElement('div'); heading.className = 'private-chat-heading';
@@ -183,7 +184,7 @@ function createCustomerChatPanel(row) {
   const safety = document.createElement('small'); safety.className = 'private-chat-safety';
   safety.textContent = 'هرگز رمز کارت، CVV2، تاریخ انقضا، رمز پویا یا کد پیامکی را در چت نفرست.';
   const feedback = document.createElement('p'); feedback.className = 'private-chat-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
-  const chat = {panel,timeline,acceptButton,paymentButton,feedback};
+  const chat = {panel,timeline,acceptButton,paymentButton,feedback,badge};
   acceptButton.addEventListener('click', () => acceptOffer(row.id, acceptButton));
   refresh.addEventListener('click', () => loadCustomerChatMessages(row,chat).catch((error) => { feedback.textContent = 'دریافت پیام‌ها ناموفق بود: ' + (error.message || 'خطای ارتباط'); }));
   form.addEventListener('submit', async (event) => {
@@ -239,7 +240,7 @@ function renderRequests(rows) {
     const card = document.createElement('article'); card.className = 'account-list-card';
     const head = document.createElement('div'); head.className = 'account-list-head';
     appendText(head,'strong','',products.get(row.product_code)?.name_fa || row.product_code.toUpperCase());
-    appendText(head,'span','request-status',statusLabel(row.status)); card.append(head);
+    const badge = appendText(head,'span','request-status',statusLabel(row.status)); card.append(head);
     appendText(card,'p','account-list-meta',(row.purchase_type === 'one_time' ? 'خرید یک‌باره' : row.billing_interval === 'year' ? 'اشتراک سالانه' : 'اشتراک ماهانه') + ' · ' + formatDate(row.created_at));
     if (row.customer_note) appendText(card,'p','account-list-note','توضیح تو: ' + row.customer_note);
     if (row.quoted_amount_toman !== null && row.quoted_amount_toman !== undefined) appendText(card,'p','account-list-quote','مبلغ پیشنهادی: ' + formatToman(row.quoted_amount_toman));
@@ -251,7 +252,7 @@ function renderRequests(rows) {
     if (row.status === 'accepted_by_customer') appendText(card,'p','account-list-meta','پیشنهاد پذیرفته شده است؛ اگر پرداخت را انجام دادی، از داخل گفتگو اعلام واریز کن.');
     const chatButton = document.createElement('button'); chatButton.type = 'button'; chatButton.className = 'btn btn-ghost btn-small';
     chatButton.textContent = 'گفت‌وگوی خصوصی با مدیریت';
-    const chat = createCustomerChatPanel(row);
+    const chat = createCustomerChatPanel(row,badge);
     chatButton.addEventListener('click',() => toggleCustomerChat(row,chat,chatButton));
     card.append(chatButton,chat.panel); container.append(card);
   });
