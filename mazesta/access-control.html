@@ -2,28 +2,64 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111329">
-<meta name="description" content="کنترل دسترسی حساب‌ها و دستگاه‌های MAZESTA ASTRAL">
+<meta name="description" content="کنترل دسترسی حساب‌ها، پلن‌ها، قابلیت‌ها، افزونه‌ها و دستگاه‌های MAZESTA ASTRAL">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://hikjvtvtexzdpkrstugx.supabase.co; form-action 'self'; frame-ancestors 'none'">
 <title>کنترل دسترسی کاربران | MAZESTA ASTRAL</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=20261217-access-control"><link rel="icon" href="assets/mazesta-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css?v=20261219-canonical-access"><link rel="icon" href="assets/mazesta-mark.svg" type="image/svg+xml">
 <style>
-.access-wrap{width:min(1120px,calc(100% - 32px));margin:38px auto 80px}.access-panel{padding:22px;border:1px solid var(--line);border-radius:20px;background:rgba(26,32,66,.82);box-shadow:var(--shadow);margin-top:20px}.access-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}.access-card{padding:18px;border:1px solid var(--line);border-radius:15px;background:rgba(10,16,39,.45)}.access-form{display:grid;gap:10px}.access-form label{font-size:12px;color:#c6cbed}.access-form input,.access-form select,.access-form textarea{width:100%;min-height:43px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#111633;color:var(--text);font:inherit}.access-form textarea{min-height:88px;resize:vertical}.access-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}.access-actions>*{flex:1}.access-muted{color:var(--muted);font-size:12px;line-height:1.9}.access-notice{min-height:26px;margin:12px 0;color:var(--accent);font-size:12px;line-height:1.9}.access-users,.access-devices,.access-plugins{display:grid;gap:10px;margin-top:12px}.access-user,.access-device,.access-plugin{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(8,14,32,.48)}.access-user strong,.access-device strong,.access-plugin strong{display:block;font-size:13px}.access-user small,.access-device small,.access-plugin small{display:block;color:var(--muted);font-size:11px;line-height:1.8}.access-device-actions{display:flex;gap:7px;flex-wrap:wrap}.access-plugin select{min-width:135px;padding:8px;border:1px solid var(--line);border-radius:9px;background:#111633;color:var(--text);font:inherit;font-size:12px}.access-switch{display:flex;align-items:center;gap:9px;color:var(--text);font-size:13px}.access-switch input{width:19px;height:19px;accent-color:#7c94ff}.access-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.access-hidden{display:none!important}.access-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}@media(max-width:600px){.access-panel{padding:15px}.access-user,.access-device,.access-plugin{align-items:flex-start;flex-direction:column}.access-plugin select{width:100%}}
+.access-wrap{width:min(1180px,calc(100% - 32px));margin:34px auto 80px}
+.access-panel{padding:22px;border:1px solid var(--line);border-radius:20px;background:rgba(26,32,66,.82);box-shadow:var(--shadow);margin-top:18px}
+.access-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.access-card{padding:18px;border:1px solid var(--line);border-radius:15px;background:rgba(10,16,39,.45);min-width:0}
+.access-card h3{margin:0 0 8px;font-size:15px}
+.access-form{display:grid;gap:10px}
+.access-form label{font-size:12px;color:#c6cbed}
+.access-form input,.access-form select,.access-form textarea{width:100%;min-height:43px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#111633;color:var(--text);font:inherit}
+.access-form textarea{min-height:88px;resize:vertical}
+.access-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:12px}
+.access-actions>*{flex:1}
+.access-muted{color:var(--muted);font-size:11px;line-height:1.9}
+.access-notice{min-height:24px;margin:12px 0;color:var(--accent);font-size:12px;line-height:1.9;overflow-wrap:anywhere}
+.access-users,.access-devices,.access-plugins,.access-features,.access-audit{display:grid;gap:10px;margin-top:12px}
+.access-user,.access-device,.access-plugin,.access-feature,.access-audit-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px;border:1px solid var(--line);border-radius:12px;background:rgba(8,14,32,.48)}
+.access-user strong,.access-device strong,.access-plugin strong,.access-feature strong{display:block;font-size:13px}
+.access-user small,.access-device small,.access-plugin small,.access-feature small,.access-audit-row small{display:block;color:var(--muted);font-size:10px;line-height:1.8}
+.access-device-actions{display:flex;gap:7px;flex-wrap:wrap}
+.access-plugin select,.access-feature select{min-width:145px;padding:8px;border:1px solid var(--line);border-radius:9px;background:#111633;color:var(--text);font:inherit;font-size:11px}
+.access-switch{display:flex;align-items:center;gap:9px;color:var(--text);font-size:13px}
+.access-switch input{width:19px;height:19px;accent-color:#7c94ff}
+.access-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.access-hidden{display:none!important}
+.access-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.access-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.access-stat{padding:12px;border:1px solid var(--line);border-radius:12px;background:rgba(8,14,32,.48);min-width:0}
+.access-stat span{display:block;color:var(--muted);font-size:10px}
+.access-stat strong{display:block;margin-top:5px;font-size:12px;overflow-wrap:anywhere}
+.access-feature-status{display:inline-flex;align-items:center;gap:6px;margin-top:5px;font-size:10px}
+.access-feature-status.allowed{color:#8ce2bd}.access-feature-status.blocked{color:#ffacb7}
+.access-audit-row{align-items:flex-start}
+.access-audit-row time{display:block;color:var(--muted);font-size:9px;white-space:nowrap}
+.access-audit-row strong{display:block;font-size:11px}
+@media(max-width:720px){.access-panel{padding:15px}.access-user,.access-device,.access-plugin,.access-feature{align-items:flex-start;flex-direction:column}.access-plugin select,.access-feature select{width:100%}.access-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style></head>
 <body>
-<header class="site-header"><a class="brand" href="index.html"><img src="assets/mazesta-mark.svg" alt="" class="brand-mark"><span class="brand-copy"><strong>MAZESTA</strong><small>ASTRAL</small></span></a></header>
+<header class="site-header"><a class="brand" href="index.html"><img src="assets/mazesta-mark.svg" alt="" class="brand-mark"><span class="brand-copy"><strong>MAZESTA</strong><small>ASTRAL</small></span></a><div class="admin-actions"><a class="btn btn-ghost btn-small" href="admin.html">پنل مدیریت</a><a class="btn btn-ghost btn-small" href="index.html">سایت</a></div></header>
 <main class="access-wrap">
-<div class="access-heading"><div><div class="eyebrow">ASTRAL ACCESS CONTROL</div><h1>کنترل دسترسی کاربران</h1><p class="access-muted">مدیریت فعال/غیرفعال‌بودن حساب، تعداد دستگاه‌ها و مجوز جداگانهٔ هر افزونه.</p></div><div class="access-actions" style="margin:0;min-width:230px"><a class="btn btn-ghost" href="admin.html">بازگشت به پنل اصلی</a></div></div>
+<div class="access-heading"><div><div class="eyebrow">ASTRAL ACCESS CONTROL · AUDIT & DIAGNOSTICS</div><h1>مرکز کنترل دسترسی و پلن‌ها</h1><p class="access-muted">پلن، استثناهای قابلیت‌ها، افزونه‌ها، دستگاه‌ها و رویدادهای حساب را جداگانه بررسی و مدیریت کن.</p></div></div>
 <section class="access-panel" id="adminCheckPanel"><div id="adminCheckMessage" class="access-notice" role="status" aria-live="polite">در حال بررسی ورود مدیر…</div></section>
 <section class="access-panel access-hidden" id="searchPanel"><h2>پیدا کردن حساب</h2><form class="access-form" id="userSearchForm"><label for="userEmail">ایمیل کامل کاربر</label><input id="userEmail" type="email" placeholder="user@example.com" autocomplete="off" required><button class="btn btn-primary" id="searchButton" type="submit">جست‌وجوی کاربر</button></form><div id="userResults" class="access-users" aria-live="polite"></div><p class="access-notice" id="searchNotice" role="status" aria-live="polite"></p></section>
 <section class="access-panel access-hidden" id="controlsPanel">
 <div class="access-heading"><div><div class="eyebrow">ACCOUNT CONTROL</div><h2 id="selectedUserTitle">حساب انتخاب‌شده</h2><p class="access-muted" id="selectedUserMeta"></p></div><button class="btn btn-ghost btn-small" id="reloadControls" type="button">بارگذاری دوباره</button></div>
-<div class="access-grid" style="margin-top:18px">
-<div class="access-card"><h3>وضعیت کلی حساب</h3><form id="accountControlsForm" class="access-form"><label class="access-switch"><input id="accountEnabled" type="checkbox" checked> اجازهٔ ورود و استفاده از برنامه</label><label for="maxDevices">حداکثر دستگاه‌های هم‌زمان (۱ تا ۲۰)</label><input id="maxDevices" type="number" min="1" max="20" value="3" required><label for="internalNote">یادداشت داخلی مدیر</label><textarea id="internalNote" maxlength="1000" placeholder="یادداشت فقط برای مدیر"></textarea><button class="btn btn-primary" id="saveAccountControls" type="submit">ذخیرهٔ محدودیت‌های حساب</button></form><p class="access-muted">غیرفعال‌کردن حساب، دسترسی برنامه را در بررسی بعدی سرور متوقف می‌کند. تعداد دستگاه‌ها برای اتصال‌های جدید بررسی می‌شود.</p></div>
-<div class="access-card"><h3>دستگاه‌های ثبت‌شده</h3><p class="access-muted">می‌توانی هر دستگاه را جداگانه مسدود یا دوباره مجاز کنی.</p><div id="deviceList" class="access-devices"></div></div>
+<div class="access-summary" id="subscriptionSummary"><div class="access-stat"><span>پلن</span><strong>در حال بررسی…</strong></div></div>
+<div class="access-grid" style="margin-top:16px">
+<div class="access-card"><h3>وضعیت کلی حساب</h3><form id="accountControlsForm" class="access-form"><label class="access-switch"><input id="accountEnabled" type="checkbox" checked> اجازهٔ ورود و استفاده از برنامه</label><label for="maxDevices">حداکثر دستگاه‌های هم‌زمان (۱ تا ۲۰)</label><input id="maxDevices" type="number" min="1" max="20" value="3" required><label for="internalNote">یادداشت داخلی مدیر</label><textarea id="internalNote" maxlength="1000" placeholder="یادداشت فقط برای مدیر"></textarea><button class="btn btn-primary" id="saveAccountControls" type="submit">ذخیرهٔ محدودیت‌های حساب</button></form><p class="access-muted">غیرفعال‌کردن حساب، دسترسی برنامه را در بررسی بعدی سرور متوقف می‌کند.</p></div>
+<div class="access-card"><h3>دستگاه‌های ثبت‌شده</h3><p class="access-muted">هر دستگاه را جداگانه مسدود یا دوباره مجاز کن. زمان آخرین فعالیت نیز نمایش داده می‌شود.</p><div id="deviceList" class="access-devices"></div></div>
 </div>
-<div class="access-card" style="margin-top:16px"><div class="access-toolbar"><div><h3>مجوز افزونه‌ها</h3><p class="access-muted">«مطابق پلن» یعنی دسترسی را پلن اشتراک تعیین کند؛ فعال/مسدود، فقط برای همین حساب است.</p></div><button class="btn btn-primary btn-small" id="savePluginControls" type="button">ذخیرهٔ مجوز افزونه‌ها</button></div><div id="pluginList" class="access-plugins"></div></div>
+<div class="access-card" style="margin-top:16px"><div class="access-toolbar"><div><h3>قابلیت‌های پلن و دسترسی مؤثر</h3><p class="access-muted">این فهرست از ماتریس رسمی دیتابیس خوانده می‌شود؛ وضعیت نهایی شامل پلن و استثنای همین حساب است.</p></div></div><div id="featureMatrix" class="access-features" aria-live="polite"></div><div class="access-toolbar" style="margin-top:14px"><p class="access-muted">«مطابق پلن» استثنای شخصی را پاک می‌کند و دوباره به پلن پایه برمی‌گردد.</p><button class="btn btn-primary btn-small" id="saveFeatureControls" type="button">ذخیرهٔ استثناهای قابلیت</button></div></div>
+<div class="access-card" style="margin-top:16px"><div class="access-toolbar"><div><h3>مجوز افزونه‌ها و ماژول‌های محلی</h3><p class="access-muted">این بخش با قابلیت‌های پلن جداست؛ تغییر آن، استثنای اشتراک ایجاد نمی‌کند.</p></div><button class="btn btn-primary btn-small" id="savePluginControls" type="button">ذخیرهٔ مجوز افزونه‌ها</button></div><div id="pluginList" class="access-plugins"></div></div>
+<div class="access-card" style="margin-top:16px"><div class="access-toolbar"><div><h3>تاریخچهٔ تغییرات حساب</h3><p class="access-muted">آخرین رویدادهای ثبت‌شده برای پلن، مجوزها، دستگاه‌ها و تنظیمات حساب.</p></div></div><div id="auditList" class="access-audit"></div></div>
 <p class="access-notice" id="controlsNotice" role="status" aria-live="polite"></p>
 </section>
-</main><script type="module" src="access-control.js?v=20261217-v1"></script></body></html>
+</main><script type="module" src="access-control.js?v=20261219-canonical-access-v2"></script></body></html>
