@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111329">
+  <meta name="description" content="MAZESTA ASTRAL Video Studio — ساخت ویدیو از متن یا تصویر با موتور محلی روی دستگاه خودت.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://hikjvtvtexzdpkrstugx.supabase.co http://127.0.0.1:43822; form-action 'self'; frame-ancestors 'none'">
+  <title>استودیوی ساخت ویدیو | MAZESTA ASTRAL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261219-video-studio">
+  <link rel="stylesheet" href="video-studio.css?v=20261219-video-studio">
+  <link rel="icon" href="assets/mazesta-mark.svg" type="image/svg+xml">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="index.html">
+      <img src="assets/mazesta-mark.svg" alt="" class="brand-mark">
+      <span class="brand-copy"><strong>MAZESTA</strong><small>ASTRAL</small></span>
+    </a>
+    <button class="menu-toggle" id="videoMenuToggle" aria-label="باز کردن منو" aria-expanded="false">☰</button>
+    <nav class="main-nav" id="videoMainNav">
+      <a href="index.html#features">قابلیت‌ها</a>
+      <a href="index.html#plans">پلن‌ها</a>
+      <a href="desktop.html">برنامه دسکتاپ</a>
+      <a href="account.html">حساب من</a>
+    </nav>
+    <div class="header-actions">
+      <a class="btn btn-ghost btn-small" href="account.html">حساب کاربری</a>
+      <a class="btn btn-primary btn-small" href="index.html">بازگشت به سایت</a>
+    </div>
+  </header>
+
+  <main class="video-page">
+    <section class="video-hero">
+      <div class="eyebrow">MAZESTA ASTRAL · LOCAL VIDEO STUDIO</div>
+      <h1>استودیوی ساخت ویدیو</h1>
+      <p>از یک توضیح کوتاه یا تصویر خودت، یک کلیپ کوتاه بساز. پردازش روی کامپیوتر خودت انجام می‌شود؛ تصویر و پرامپت به سرویس ابری ارسال نمی‌شوند.</p>
+      <div class="video-hero-meta">
+        <span><i></i> موتور محلی</span>
+        <span>Wan 2.2 · 480p</span>
+        <span>متن به ویدیو / تصویر به ویدیو</span>
+      </div>
+    </section>
+
+    <section class="video-panel" id="videoAccessGate" aria-live="polite">
+      <div class="video-status-line">
+        <span class="video-status-dot"></span>
+        <strong id="videoAccessTitle">در حال بررسی دسترسی…</strong>
+      </div>
+      <p id="videoAccessMessage">وضعیت حساب و پلن Max در حال بررسی است.</p>
+      <a class="btn btn-primary btn-small" id="videoAccessLink" href="index.html#plans">مشاهده پلن‌ها</a>
+    </section>
+
+    <section class="video-studio-panel hidden" id="videoStudioPanel">
+      <div class="video-panel-heading">
+        <div>
+          <div class="eyebrow">LOCAL ENGINE</div>
+          <h2>۱. اتصال موتور ویدیو</h2>
+          <p>ComfyUI باید روی همین کامپیوتر و نشانی محلی پیش‌فرض اجرا باشد.</p>
+        </div>
+        <span class="video-engine-badge" id="videoEngineBadge">اتصال بررسی نشده</span>
+      </div>
+      <div class="video-connection-row">
+        <div class="video-connection-copy">
+          <strong id="videoEngineTitle">موتور محلی هنوز متصل نیست</strong>
+          <small id="videoEngineMessage">ابتدا ComfyUI را اجرا کن، سپس اتصال را بررسی کن.</small>
+        </div>
+        <button class="btn btn-primary" id="videoConnectButton" type="button">بررسی اتصال</button>
+      </div>
+      <p class="video-feedback" id="videoConnectFeedback" role="status" aria-live="polite"></p>
+
+      <div class="video-model-check hidden" id="videoModelCheck">
+        <strong>فایل‌های مدل لازم</strong>
+        <ul id="videoMissingModels"></ul>
+      </div>
+
+      <div class="video-divider"></div>
+
+      <div class="video-panel-heading">
+        <div>
+          <div class="eyebrow">CREATE</div>
+          <h2>۲. ساخت ویدیو</h2>
+          <p>یک روش ساخت انتخاب کن و بعد توضیح صحنه را بنویس.</p>
+        </div>
+        <span class="video-step-label">کلیپ کوتاه ۲ تا ۳ ثانیه</span>
+      </div>
+
+      <div class="video-mode-switch" role="group" aria-label="روش ساخت ویدیو">
+        <button class="video-mode-button active" id="videoModeText" type="button" aria-pressed="true">
+          <span class="video-mode-icon">T</span>
+          <span><strong>متن به ویدیو</strong><small>فقط با توضیح متنی</small></span>
+        </button>
+        <button class="video-mode-button" id="videoModeImage" type="button" aria-pressed="false">
+          <span class="video-mode-icon">▧</span>
+          <span><strong>تصویر به ویدیو</strong><small>حرکت‌دادن یک تصویر</small></span>
+        </button>
+      </div>
+
+      <div class="video-form-grid">
+        <div class="video-field video-field-full">
+          <label for="videoPrompt">توضیح ویدیو</label>
+          <textarea id="videoPrompt" rows="4" maxlength="1600" placeholder="مثلاً: نمای سینمایی از یک دریاچه آرام هنگام طلوع، مه نازک روی آب حرکت می‌کند و دوربین خیلی آهسته به جلو می‌رود…"></textarea>
+          <small>حرکت دوربین، نور، محیط و حرکت سوژه را واضح توصیف کن.</small>
+        </div>
+
+        <div class="video-field video-field-full hidden" id="videoImageField">
+          <label for="videoReferenceImage">تصویر شروع</label>
+          <input id="videoReferenceImage" type="file" accept="image/png,image/jpeg,image/webp">
+          <small>فقط PNG، JPG یا WebP تا ۱۰ مگابایت. از تصویری استفاده کن که مالک آن هستی یا اجازهٔ استفاده از آن را داری.</small>
+          <img class="video-reference-preview hidden" id="videoReferencePreview" alt="پیش‌نمایش تصویر انتخاب‌شده">
+        </div>
+
+        <div class="video-field">
+          <label for="videoAspectRatio">نسبت تصویر</label>
+          <select id="videoAspectRatio">
+            <option value="landscape">افقی · ۱۶:۹</option>
+            <option value="portrait">عمودی · ۹:۱۶</option>
+            <option value="square">مربع · ۱:۱</option>
+          </select>
+        </div>
+        <div class="video-field">
+          <label for="videoDuration">مدت ویدیو</label>
+          <select id="videoDuration">
+            <option value="2">حدود ۲ ثانیه · سبک‌تر</option>
+            <option value="3">حدود ۳ ثانیه</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="video-safety-note">
+        از تصویر افراد واقعی بدون رضایت آن‌ها استفاده نکن و اطلاعات شخصی را در پرامپت ننویس. درخواست‌های جنسی، خودآسیب‌رسان یا خشونت‌آمیز پذیرفته نمی‌شوند.
+      </div>
+
+      <div class="video-generate-row">
+        <div>
+          <strong>ساخت روی کامپیوتر خودت</strong>
+          <small>در زمان تولید، ممکن است GPU و RAM برای چند دقیقه درگیر شوند.</small>
+        </div>
+        <button class="btn btn-primary" id="videoGenerateButton" type="button" disabled>ساخت ویدیو</button>
+      </div>
+      <p class="video-feedback" id="videoGenerationStatus" role="status" aria-live="polite"></p>
+
+      <section class="video-result hidden" id="videoResultPanel">
+        <div class="video-panel-heading">
+          <div><div class="eyebrow">YOUR VIDEO</div><h2>ویدیوی ساخته‌شده</h2></div>
+          <span class="video-engine-badge ready">آماده</span>
+        </div>
+        <video id="videoResult" controls playsinline preload="metadata"></video>
+        <a class="btn btn-primary" id="videoDownload" href="#" download="MAZESTA-video.webm">دانلود ویدیو</a>
+      </section>
+    </section>
+
+    <section class="video-panel video-setup-panel">
+      <div class="eyebrow">ONE-TIME SETUP</div>
+      <h2>راه‌اندازی موتور محلی</h2>
+      <p>این بخش یک‌بار باید روی ویندوز تنظیم شود. پس از دانلود مدل‌ها، تولید ویدیو روی GPU خودت انجام می‌شود و به کلید API پولی احتیاج ندارد.</p>
+      <ol class="video-setup-list">
+        <li>نسخهٔ ویندوز <a href="https://github.com/comfyanonymous/ComfyUI" target="_blank" rel="noopener noreferrer">ComfyUI</a> را از منبع رسمی نصب و اجرا کن. آدرس محلی باید <code dir="ltr">http://127.0.0.1:8188</code> باشد.</li>
+        <li>سه فایل مدل Wan 2.2 را در پوشه‌های درست ComfyUI قرار بده؛ راهنمای کامل پایین صفحه است.</li>
+        <li>دو فایل پل محلی MAZESTA را کنار هم دانلود کن و فایل BAT را اجرا کن.</li>
+        <li>برگرد به این صفحه و «بررسی اتصال» را بزن.</li>
+      </ol>
+      <div class="video-download-tools">
+        <a class="btn btn-ghost btn-small" href="video-bridge.py" download>دانلود پل محلی Python</a>
+        <a class="btn btn-ghost btn-small" href="RUN_MAZESTA_VIDEO_BRIDGE.bat" download>دانلود اجراکننده ویندوز</a>
+        <a class="btn btn-ghost btn-small" href="VIDEO_ENGINE_SETUP_FA.md" target="_blank" rel="noopener noreferrer">راهنمای نصب مدل‌ها</a>
+      </div>
+      <div class="video-model-list">
+        <div><strong>مدل اصلی</strong><code>wan2.2_ti2v_5B_fp16.safetensors</code><small>ComfyUI/models/diffusion_models</small></div>
+        <div><strong>رمزگذار متن</strong><code>umt5_xxl_fp8_e4m3fn_scaled.safetensors</code><small>ComfyUI/models/text_encoders</small></div>
+        <div><strong>VAE</strong><code>wan2.2_vae.safetensors</code><small>ComfyUI/models/vae</small></div>
+      </div>
+      <p class="video-local-warning">ComfyUI را فقط روی localhost اجرا کن و پورت ۸۱۸۸ را روی اینترنت یا شبکهٔ عمومی باز نکن. مدل‌ها حجیم‌اند و دریافت اولیه به فضای دیسک و اینترنت نیاز دارد.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer"><span>MAZESTA ASTRAL · Video Studio</span><a href="index.html">بازگشت به خانه</a></footer>
+  <script type="module" src="video-studio.js?v=20261219-video-studio"></script>
+</body>
+</html>
