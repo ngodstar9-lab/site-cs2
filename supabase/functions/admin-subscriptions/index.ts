@@ -9,11 +9,27 @@ const corsHeaders = {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 const validUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
+const FEATURE_KEYS = [
+  "astral_ai","learning_center","translation_tools","smart_tutor",
+  "math_solver","exam_prep","homework_inbox","smart_planning",
+];
+const FEATURE_LABELS: Record<string,string> = {
+  astral_ai:"هوش مصنوعی اصلی ASTRAL", learning_center:"مرکز یادگیری",
+  translation_tools:"جعبه‌ابزار حرفه‌ای و تولید محتوا", smart_tutor:"معلم هوشمند",
+  math_solver:"حل‌یار ریاضی", exam_prep:"آمادگی امتحان",
+  homework_inbox:"صندوق تکالیف", smart_planning:"برنامه‌ریزی هوشمند",
+};
+const featureMatrix = (rows: Array<{feature_key:string;included:boolean}>, overrides: Record<string,boolean>, active:boolean) => {
+  const included = new Set(rows.filter((row)=>row.included===true).map((row)=>row.feature_key));
+  return Object.fromEntries(FEATURE_KEYS.map((key)=>[
+    key, active && (Object.prototype.hasOwnProperty.call(overrides,key) ? overrides[key]===true : included.has(key)),
+  ]));
+};
 const pluginIds = new Set([
   "file_manager","powershell_safe","ollama_tools",
   "powerpoint","openai_api","image_generation","plugin_marketplace","windows_agent","long_memory",
   "task_orchestrator","media_studio","office_studio","multi_provider","coding_studio","voice_assistant",
-  "control_center","astral_ai","learning_center","translation_tools","prompt_library","snippet_vault","knowledge_vault","model_arena","prompt_chains",
+  "control_center","prompt_library","snippet_vault","knowledge_vault","model_arena","prompt_chains",
   "text_lab","data_lab","regex_lab","file_inspector","workspace_search","obsidian_vault","power_suite",
 ]);
 
@@ -84,7 +100,12 @@ Deno.serve(async (req: Request) => {
       p_user_id: userId, p_plan_code: plan, p_days: days, p_admin_note: note, p_actor_id: actorId,
     });
     if (error) return json({ error: "Subscription grant failed: " + error.message }, 503);
-    return json({ ok: true, subscription: sub, user: target });
+    const { data: grantedFeatures, error: grantedFeaturesError } = await admin.from("subscription_plan_features")
+      .select("feature_key,label_fa,included").eq("plan_code", plan).eq("included", true).order("sort_order");
+    if (grantedFeaturesError) return json({ error: "Subscription was granted, but its feature matrix could not be loaded" }, 503);
+    return json({ ok: true, subscription: sub, user: target,
+      granted_features: (grantedFeatures ?? []).map((row)=>({key:row.feature_key,label:row.label_fa})),
+      granted_feature_count: (grantedFeatures ?? []).length, feature_overrides_reset: true });
   }
 
   if (action === "suspend" || action === "revoke") {
@@ -100,18 +121,52 @@ Deno.serve(async (req: Request) => {
   if (action === "get_controls") {
     const userId = String(body.user_id ?? "");
     if (!validUuid(userId)) return json({ error: "Invalid user_id UUID" }, 400);
-    const { data: target, error: targetError } = await admin.from("profiles").select("id,email,display_name,role").eq("id", userId).maybeSingle();
+    const { data: target, error: targetError } = await admin.from("profiles")
+      .select("id,email,display_name,role,created_at").eq("id", userId).maybeSingle();
     if (targetError || !target) return json({ error: "Target account not found" }, 404);
-    const [controlsResult, devicesResult, pluginsResult] = await Promise.all([
+    const [controlsResult, devicesResult, pluginsResult, overridesResult, subResult, auditResult] = await Promise.all([
       admin.from("account_controls").select("account_enabled,max_devices,internal_note,updated_at,updated_by").eq("user_id", userId).maybeSingle(),
       admin.from("account_devices").select("id,device_label,first_seen_at,last_seen_at,revoked_at").eq("user_id", userId).order("last_seen_at", { ascending: false }).limit(50),
       admin.from("plugin_entitlements").select("plugin_id,enabled,updated_at").eq("user_id", userId),
+      admin.from("subscription_feature_overrides").select("feature_key,enabled,updated_at,updated_by").eq("user_id", userId),
+      admin.from("subscriptions").select("id,plan_code,status,starts_at,expires_at,revoked_at,created_at,updated_at,admin_note").eq("user_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle(),
+      admin.from("audit_events").select("id,actor_id,action,details,created_at").eq("subject_user_id", userId).order("created_at", { ascending: false }).limit(30),
     ]);
-    if (controlsResult.error || devicesResult.error || pluginsResult.error) return json({ error: "Account controls could not be loaded" }, 503);
+    if (controlsResult.error || devicesResult.error || pluginsResult.error || overridesResult.error || subResult.error || auditResult.error) {
+      return json({ error: "Account controls, plan or audit history could not be loaded" }, 503);
+    }
     const controls = controlsResult.data ?? { account_enabled: true, max_devices: 3, internal_note: "" };
     const plugins: Record<string, boolean> = {};
-    for (const row of pluginsResult.data ?? []) plugins[row.plugin_id] = !!row.enabled;
-    return json({ ok: true, user: target, controls, devices: devicesResult.data ?? [], plugin_entitlements: plugins });
+    for (const row of pluginsResult.data ?? []) plugins[row.plugin_id] = row.enabled === true;
+    const overrides: Record<string, boolean> = {};
+    for (const row of overridesResult.data ?? []) {
+      if (FEATURE_KEYS.includes(row.feature_key)) overrides[row.feature_key] = row.enabled === true;
+    }
+    const currentSubscription = subResult.data ?? null;
+    const starts = currentSubscription?.starts_at ? Date.parse(currentSubscription.starts_at) : Number.NaN;
+    const expires = currentSubscription?.expires_at ? Date.parse(currentSubscription.expires_at) : Number.NaN;
+    const active = Boolean(currentSubscription && currentSubscription.status === "active" &&
+      !currentSubscription.revoked_at && Number.isFinite(starts) && starts <= Date.now() &&
+      Number.isFinite(expires) && expires > Date.now());
+    const planCode = String(currentSubscription?.plan_code ?? "");
+    const { data: featureRows, error: featureRowsError } = await admin.from("subscription_plan_features")
+      .select("feature_key,label_fa,category,description_fa,sort_order,included").eq("plan_code", planCode).order("sort_order");
+    if (featureRowsError) return json({ error: "Canonical plan features could not be loaded" }, 503);
+    const rows = featureRows ?? [];
+    const effective = featureMatrix(rows, overrides, active);
+    const featureAccess = FEATURE_KEYS.map((key)=>({
+      key, label: FEATURE_LABELS[key],
+      plan_included: rows.some((row)=>row.feature_key===key && row.included===true),
+      override: Object.prototype.hasOwnProperty.call(overrides,key) ? overrides[key] : null,
+      enabled: effective[key],
+    }));
+    return json({
+      ok: true, user: target, controls, devices: devicesResult.data ?? [],
+      plugin_entitlements: plugins, feature_entitlements: overrides,
+      current_subscription: currentSubscription, subscription_active: active,
+      plan_features: effective, feature_access: featureAccess,
+      audit_events: auditResult.data ?? [],
+    });
   }
 
   if (action === "set_controls") {
@@ -199,6 +254,42 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, updated: entries.length });
   }
 
+  if (action === "set_features") {
+    const userId = String(body.user_id ?? "");
+    const overrides = body.overrides;
+    if (!validUuid(userId) || !overrides || typeof overrides !== "object" || Array.isArray(overrides)) {
+      return json({ error: "Invalid user or feature override map" }, 400);
+    }
+    const entries = Object.entries(overrides as Record<string, unknown>);
+    if (entries.length > FEATURE_KEYS.length) return json({ error: "Too many feature overrides" }, 400);
+    for (const [featureKey, enabled] of entries) {
+      if (!FEATURE_KEYS.includes(featureKey) || !(enabled === true || enabled === false || enabled === null)) {
+        return json({ error: "Unknown feature or invalid override value" }, 400);
+      }
+    }
+    const { data: target, error: targetError } = await admin.from("profiles").select("id").eq("id", userId).maybeSingle();
+    if (targetError || !target) return json({ error: "Target account not found" }, 404);
+    const now = new Date().toISOString();
+    const upserts = entries.filter(([, value]) => value !== null).map(([feature_key, enabled]) => ({
+      user_id: userId, feature_key, enabled, updated_at: now, updated_by: actorId,
+    }));
+    const clears = entries.filter(([, value]) => value === null).map(([featureKey]) => featureKey);
+    if (upserts.length) {
+      const { error } = await admin.from("subscription_feature_overrides").upsert(upserts, { onConflict: "user_id,feature_key" });
+      if (error) return json({ error: "Feature overrides could not be saved" }, 503);
+    }
+    if (clears.length) {
+      const { error } = await admin.from("subscription_feature_overrides").delete().eq("user_id", userId).in("feature_key", clears);
+      if (error) return json({ error: "Feature overrides could not be cleared" }, 503);
+    }
+    const { error: auditError } = await admin.from("audit_events").insert({
+      actor_id: actorId, subject_user_id: userId, action: "plan_feature_overrides_updated",
+      details: { feature_keys: entries.map(([key])=>key), override_count: entries.length },
+    });
+    if (auditError) console.error("feature override audit failed:", auditError.message);
+    return json({ ok: true, updated: entries.length });
+  }
+
   if (action === "revoke_device" || action === "restore_device") {
     const userId = String(body.user_id ?? "");
     const deviceRecordId = String(body.device_id ?? "");
@@ -217,5 +308,5 @@ Deno.serve(async (req: Request) => {
     return json({ ok: true, device: updated });
   }
 
-  return json({ error: "Unsupported action. Use find_users, list, grant, suspend, revoke, get_controls, set_controls, set_plugin, revoke_device or restore_device." }, 400);
+  return json({ error: "Unsupported action. Use find_users, list, grant, suspend, revoke, get_controls, set_controls, set_plugin, set_plugins, set_features, revoke_device or restore_device." }, 400);
 });
