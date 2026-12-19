@@ -52,6 +52,9 @@ class BridgeError(Exception):
         self.status = status
 
 
+_LOCAL_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def _comfy_request(path: str, method: str = "GET", data: bytes | None = None,
                    content_type: str = "application/json", timeout: int = 30):
     url = COMFY_URL + path
@@ -60,7 +63,7 @@ def _comfy_request(path: str, method: str = "GET", data: bytes | None = None,
         headers["Content-Type"] = content_type
     request = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
+        with _LOCAL_OPENER.open(request, timeout=timeout) as response:
             content = response.read()
             response_type = response.headers.get("Content-Type", "application/json")
             return content, response_type
@@ -238,7 +241,8 @@ class VideoBridgeHandler(BaseHTTPRequestHandler):
                 except BridgeError as error:
                     self._json(200, {
                         "ok": True, "token": TOKEN, "comfyui_ready": False,
-                        "models_ready": False, "missing_models": list(EXPECTED_MODELS.values()),
+                        "models_ready": False,
+                        "missing_models": [model for _, model in EXPECTED_MODELS.values()],
                         "error": str(error),
                     })
                     return
