@@ -15,7 +15,7 @@ let selectedSubscriptionUser = null;
 let resetCooldownUntil = Number(localStorage.getItem('mazesta-admin-reset-cooldown') || 0);
 let resetCooldownTicker = 0;
 let adminCaptcha = null;
-const SUBSCRIPTION_PLAN_LABELS_FA = {starter:'Starter · اقتصادی / ASTRAL پایه',plus:'Plus · مرکز یادگیری',pro:'Pro · مرکز + ASTRAL',team:'Team · ترجمه و ابزارها'};
+const SUBSCRIPTION_PLAN_LABELS_FA = {plus:'Plus · مرکز یادگیری',pro:'Pro · مرکز + ASTRAL، بدون برنامه‌ریزی هوشمند',max:'Max · همه قابلیت‌ها و ابزارها'};
 function subscriptionPlanLabel(code){return SUBSCRIPTION_PLAN_LABELS_FA[String(code||'').toLowerCase()]||String(code||'—').toUpperCase();}
 
 const statusLabels = {
@@ -997,7 +997,7 @@ function renderSubscriptions(rows) {
         display_name: row.user?.display_name || ''
       };
       $('#subscriptionSelectedUser').textContent = `حساب انتخاب‌شده: ${selectedSubscriptionUser.email || selectedSubscriptionUser.id}`;
-      $('#subscriptionPlan').value = ['starter', 'plus', 'pro', 'team'].includes(row.plan_code) ? row.plan_code : 'pro';
+      $('#subscriptionPlan').value = ['plus', 'pro', 'max'].includes(row.plan_code) ? row.plan_code : 'pro';
       $('#subscriptionGrantButton').disabled = false;
       $('#subscriptionAdminNote').value = '';
       $('#subscriptionAdminPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
