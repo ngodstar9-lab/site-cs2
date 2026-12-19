@@ -27,6 +27,7 @@
 .video-mode-switch{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .video-mode-button{display:flex;align-items:center;gap:11px;padding:13px;border:1px solid var(--line);border-radius:14px;background:rgba(7,12,32,.34);text-align:right;cursor:pointer}
 .video-mode-button.active{border-color:rgba(129,140,248,.65);background:rgba(99,102,241,.13);box-shadow:0 0 0 2px rgba(99,102,241,.08)}
+.video-mode-button:disabled{opacity:.55;cursor:not-allowed;filter:saturate(.55)}
 .video-mode-button span:last-child{display:grid;gap:3px}
 .video-mode-button strong{font-size:12px}
 .video-mode-button small{color:var(--muted);font-size:10px}
