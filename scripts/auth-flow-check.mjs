@@ -646,8 +646,9 @@ try {
   await page.locator("#videoStudioPanel").waitFor({ state: "visible" });
   assert.equal(await page.locator("#videoModeText").isVisible(), true);
   assert.equal(await page.locator("#videoModeImage").isVisible(), true);
+  assert.equal(await page.locator("#videoModeImage").isDisabled(), true);
   assert.equal(await page.locator("#videoGenerateButton").isDisabled(), true);
-  console.log("✓ Video Studio checks Max/admin access and exposes both local video modes without enabling generation before engine connection");
+  console.log("✓ Video Studio checks Max/admin access, text-to-video mode, disabled image mode, and local-engine gating");
 
   // Returning to the storefront must use the exact same persisted auth key.
   await page.goto("http://127.0.0.1:4174/mazesta/index.html", { waitUntil: "domcontentloaded" });
