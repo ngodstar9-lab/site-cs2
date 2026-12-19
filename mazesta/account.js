@@ -88,32 +88,158 @@ async function syncProfileEmail(user) {
   if (updateError) console.warn('MAZESTA profile email sync:', updateError.message);
 }
 
+
+let activeCustomerChat = null;
+function closeCustomerChat() {
+  if (!activeCustomerChat) return;
+  if (activeCustomerChat.interval) window.clearInterval(activeCustomerChat.interval);
+  if (activeCustomerChat.channel) supabase.removeChannel(activeCustomerChat.channel).catch((error) => console.warn('Customer chat unsubscribe:', error));
+  activeCustomerChat = null;
+}
+function copyCustomerChatValue(value, feedback) {
+  const text = String(value ?? '');
+  const fallback = () => {
+    const field = document.createElement('textarea');
+    field.value = text; field.setAttribute('readonly', '');
+    field.style.position = 'fixed'; field.style.opacity = '0';
+    document.body.append(field); field.select();
+    const copied = document.execCommand('copy'); field.remove();
+    if (!copied) throw new Error('clipboard_unavailable');
+  };
+  const operation = navigator.clipboard?.writeText && window.isSecureContext ? navigator.clipboard.writeText(text) : Promise.resolve().then(fallback);
+  operation.then(() => { if (feedback) feedback.textContent = 'شماره کارت کپی شد.'; })
+    .catch(() => { if (feedback) feedback.textContent = 'کپی خودکار انجام نشد؛ شماره را دستی انتخاب کن.'; });
+}
+function appendCustomerChatMessage(message, timeline, userId) {
+  const bubble = document.createElement('article');
+  bubble.className = 'private-chat-message ' + (message.sender_id === userId ? 'from-customer' : 'from-admin');
+  const header = document.createElement('div'); header.className = 'private-chat-message-head';
+  appendText(header, 'strong', '', message.sender_id === userId ? 'شما' : 'مدیریت MAZESTA');
+  const time = document.createElement('time'); time.dateTime = message.created_at || '';
+  time.textContent = formatDate(message.created_at); header.append(time); bubble.append(header);
+  appendText(bubble, 'p', 'private-chat-message-body', message.body || '');
+  if (message.message_type === 'payment_details') {
+    const payment = document.createElement('div'); payment.className = 'private-chat-payment';
+    appendText(payment, 'strong', '', 'مبلغ توافق‌شده: ' + formatToman(message.quoted_amount_toman));
+    appendText(payment, 'p', '', 'صاحب حساب: ' + (message.card_holder || '—'));
+    appendText(payment, 'span', '', 'شماره کارت مقصد');
+    const card = document.createElement('code'); card.dir = 'ltr';
+    card.textContent = String(message.card_number || '').replace(/(\d{4})(?=\d)/g, '$1 '); payment.append(card);
+    const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'btn btn-ghost btn-small'; copy.textContent = 'کپی شماره کارت';
+    const note = document.createElement('small'); copy.addEventListener('click', () => copyCustomerChatValue(message.card_number, note));
+    payment.append(copy, note); bubble.append(payment);
+  } else if (message.message_type === 'payment_reported') {
+    bubble.classList.add('payment-reported');
+    appendText(bubble, 'small', '', 'اعلام واریز شما ثبت شده است؛ فعال‌سازی فقط پس از بررسی مدیریت انجام می‌شود.');
+  }
+  timeline.append(bubble);
+}
+async function loadCustomerChatMessages(row, chat) {
+  const result = await supabase.from('purchase_request_messages')
+    .select('id,request_id,sender_id,sender_role,message_type,body,quoted_amount_toman,card_holder,card_number,created_at')
+    .eq('request_id', row.id).order('created_at', { ascending: true }).limit(150);
+  if (result.error) throw result.error;
+  const messages = Array.isArray(result.data) ? result.data : [];
+  chat.timeline.replaceChildren();
+  if (!messages.length) setEmpty(chat.timeline, 'هنوز پیامی در این گفت‌وگو ثبت نشده است.');
+  else messages.forEach((message) => appendCustomerChatMessage(message, chat.timeline, activeSession?.user?.id));
+  const hasPayment = messages.some((message) => message.message_type === 'payment_details');
+  const reported = messages.some((message) => message.message_type === 'payment_reported' && message.sender_id === activeSession?.user?.id);
+  chat.paymentButton.hidden = !(hasPayment && row.status === 'accepted_by_customer');
+  chat.paymentButton.disabled = reported;
+  chat.paymentButton.textContent = reported ? 'اعلام واریز ثبت شده' : 'اعلام واریز انجام‌شده';
+  chat.timeline.scrollTop = chat.timeline.scrollHeight;
+  return messages;
+}
+function createCustomerChatPanel(row) {
+  const panel = document.createElement('section'); panel.className = 'private-chat-panel account-hidden';
+  panel.setAttribute('aria-label', 'گفت‌وگوی خصوصی با مدیریت');
+  const heading = document.createElement('div'); heading.className = 'private-chat-heading';
+  appendText(heading, 'strong', '', 'گفت‌وگوی خصوصی با مدیریت');
+  appendText(heading, 'small', '', 'این گفتگو فقط برای حساب تو و مدیریت قابل مشاهده است.');
+  const timeline = document.createElement('div'); timeline.className = 'private-chat-timeline'; timeline.setAttribute('aria-live', 'polite');
+  const form = document.createElement('form'); form.className = 'private-chat-compose';
+  const input = document.createElement('textarea'); input.rows = 2; input.maxLength = 2000; input.required = true;
+  input.placeholder = 'پیام، پرسش دربارهٔ قیمت یا درخواست تخفیف…'; input.setAttribute('aria-label', 'پیام به مدیریت');
+  const send = document.createElement('button'); send.type = 'submit'; send.className = 'btn btn-primary btn-small'; send.textContent = 'ارسال پیام';
+  form.append(input, send);
+  const actions = document.createElement('div'); actions.className = 'private-chat-actions';
+  const paymentButton = document.createElement('button'); paymentButton.type = 'button'; paymentButton.className = 'btn btn-ghost btn-small'; paymentButton.textContent = 'اعلام واریز انجام‌شده'; paymentButton.hidden = true;
+  const refresh = document.createElement('button'); refresh.type = 'button'; refresh.className = 'btn btn-ghost btn-small'; refresh.textContent = 'تازه‌سازی پیام‌ها';
+  actions.append(paymentButton, refresh);
+  const safety = document.createElement('small'); safety.className = 'private-chat-safety';
+  safety.textContent = 'هرگز رمز کارت، CVV2، تاریخ انقضا، رمز پویا یا کد پیامکی را در چت نفرست.';
+  const feedback = document.createElement('p'); feedback.className = 'private-chat-feedback'; feedback.setAttribute('role', 'status'); feedback.setAttribute('aria-live', 'polite');
+  const chat = {panel,timeline,paymentButton,feedback};
+  refresh.addEventListener('click', () => loadCustomerChatMessages(row,chat).catch((error) => { feedback.textContent = 'دریافت پیام‌ها ناموفق بود: ' + (error.message || 'خطای ارتباط'); }));
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault(); const body = input.value.trim();
+    if (!activeSession?.user || !body || send.disabled) return;
+    send.disabled = true; feedback.textContent = 'در حال ارسال پیام…';
+    try {
+      const result = await supabase.from('purchase_request_messages').insert({request_id:row.id,sender_id:activeSession.user.id,sender_role:'customer',message_type:'text',body});
+      if (result.error) throw result.error;
+      input.value = ''; await loadCustomerChatMessages(row,chat); feedback.textContent = 'پیام ارسال شد.';
+    } catch (error) { feedback.textContent = 'ارسال پیام ناموفق بود: ' + (error.message || 'خطای ارتباط'); }
+    finally { send.disabled = false; }
+  });
+  paymentButton.addEventListener('click', async () => {
+    if (!activeSession?.user || paymentButton.disabled) return;
+    paymentButton.disabled = true; feedback.textContent = 'در حال ثبت اعلام واریز…';
+    try {
+      const result = await supabase.from('purchase_request_messages').insert({
+        request_id:row.id,sender_id:activeSession.user.id,sender_role:'customer',message_type:'payment_reported',
+        body:'واریز مبلغ توافق‌شده را انجام داده‌ام. لطفاً تراکنش را بررسی کن.'
+      });
+      if (result.error) throw result.error;
+      await loadCustomerChatMessages(row,chat);
+      feedback.textContent = 'اعلام واریز ارسال شد؛ تا بررسی واقعی تراکنش توسط مدیریت، اشتراک فعال نمی‌شود.';
+    } catch (error) { paymentButton.disabled = false; feedback.textContent = 'ثبت اعلام واریز ناموفق بود: ' + (error.message || 'خطای ارتباط'); }
+  });
+  panel.append(heading,timeline,form,actions,safety,feedback);
+  return chat;
+}
+function toggleCustomerChat(row, chat, button) {
+  if (activeCustomerChat?.requestId === row.id) {
+    closeCustomerChat(); chat.panel.classList.add('account-hidden'); button.textContent = 'گفت‌وگوی خصوصی با مدیریت'; return;
+  }
+  closeCustomerChat(); chat.panel.classList.remove('account-hidden'); button.textContent = 'بستن گفت‌وگو';
+  activeCustomerChat = {requestId:row.id,channel:null,interval:null};
+  loadCustomerChatMessages(row,chat).catch((error) => { chat.feedback.textContent = error.message || 'دریافت گفتگو ناموفق بود.'; });
+  const channel = supabase.channel('customer-purchase-chat-' + row.id)
+    .on('postgres_changes',{event:'INSERT',schema:'public',table:'purchase_request_messages',filter:'request_id=eq.' + row.id},() => {
+      loadCustomerChatMessages(row,chat).catch((error) => { chat.feedback.textContent = error.message || 'به‌روزرسانی گفتگو ناموفق بود.'; });
+    });
+  activeCustomerChat.channel = channel;
+  channel.subscribe((status) => { if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') chat.feedback.textContent = 'اتصال زنده برقرار نشد؛ تازه‌سازی دوره‌ای فعال است.'; });
+  activeCustomerChat.interval = window.setInterval(() => {
+    loadCustomerChatMessages(row,chat).catch((error) => { chat.feedback.textContent = error.message || 'تازه‌سازی خودکار ناموفق بود.'; });
+  },20000);
+}
 function renderRequests(rows) {
+  closeCustomerChat();
   const container = $('#accountRequests');
   container.replaceChildren();
   if (!rows.length) return setEmpty(container, 'هنوز درخواستی ثبت نکرده‌ای.');
   rows.forEach((row) => {
-    const card = document.createElement('article');
-    card.className = 'account-list-card';
-    const head = document.createElement('div');
-    head.className = 'account-list-head';
-    appendText(head, 'strong', '', products.get(row.product_code)?.name_fa || row.product_code.toUpperCase());
-    const badge = appendText(head, 'span', 'request-status', statusLabel(row.status));
-    card.append(head);
-    appendText(card, 'p', 'account-list-meta', `${row.purchase_type === 'one_time' ? 'خرید یک‌باره' : row.billing_interval === 'year' ? 'اشتراک سالانه' : 'اشتراک ماهانه'} · ${formatDate(row.created_at)}`);
-    if (row.customer_note) appendText(card, 'p', 'account-list-note', 'توضیح تو: ' + row.customer_note);
-    if (row.quoted_amount_toman !== null && row.quoted_amount_toman !== undefined) appendText(card, 'p', 'account-list-quote', 'مبلغ پیشنهادی: ' + formatToman(row.quoted_amount_toman));
-    if (row.admin_response) appendText(card, 'p', 'account-list-response', 'پاسخ مدیریت: ' + row.admin_response);
+    const card = document.createElement('article'); card.className = 'account-list-card';
+    const head = document.createElement('div'); head.className = 'account-list-head';
+    appendText(head,'strong','',products.get(row.product_code)?.name_fa || row.product_code.toUpperCase());
+    appendText(head,'span','request-status',statusLabel(row.status)); card.append(head);
+    appendText(card,'p','account-list-meta',(row.purchase_type === 'one_time' ? 'خرید یک‌باره' : row.billing_interval === 'year' ? 'اشتراک سالانه' : 'اشتراک ماهانه') + ' · ' + formatDate(row.created_at));
+    if (row.customer_note) appendText(card,'p','account-list-note','توضیح تو: ' + row.customer_note);
+    if (row.quoted_amount_toman !== null && row.quoted_amount_toman !== undefined) appendText(card,'p','account-list-quote','مبلغ پیشنهادی: ' + formatToman(row.quoted_amount_toman));
+    if (row.admin_response) appendText(card,'p','account-list-response','پاسخ مدیریت: ' + row.admin_response);
     if (row.status === 'offer_sent') {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'btn btn-primary btn-small';
-      button.textContent = 'پذیرفتن پیشنهاد';
-      button.addEventListener('click', () => acceptOffer(row.id, button));
-      card.append(button);
+      const accept = document.createElement('button'); accept.type = 'button'; accept.className = 'btn btn-primary btn-small';
+      accept.textContent = 'پذیرفتن پیشنهاد'; accept.addEventListener('click', () => acceptOffer(row.id,accept)); card.append(accept);
     }
-    if (row.status === 'accepted_by_customer') appendText(card, 'p', 'account-list-meta', 'پذیرش پیشنهاد، پرداخت یا تکمیل خرید محسوب نمی‌شود.');
-    container.append(card);
+    if (row.status === 'accepted_by_customer') appendText(card,'p','account-list-meta','پیشنهاد پذیرفته شده است؛ اگر پرداخت را انجام دادی، از داخل گفتگو اعلام واریز کن.');
+    const chatButton = document.createElement('button'); chatButton.type = 'button'; chatButton.className = 'btn btn-ghost btn-small';
+    chatButton.textContent = 'گفت‌وگوی خصوصی با مدیریت';
+    const chat = createCustomerChatPanel(row);
+    chatButton.addEventListener('click',() => toggleCustomerChat(row,chat,chatButton));
+    card.append(chatButton,chat.panel); container.append(card);
   });
 }
 
@@ -398,6 +524,7 @@ async function init() {
   supabase.auth.onAuthStateChange((event, session) => {
     activeSession = session;
     if (event === 'SIGNED_OUT') {
+      closeCustomerChat();
       showSignedOut();
       $('#accountPageNotice').textContent = 'از حساب خارج شدی.';
     } else if (session?.user && ['INITIAL_SESSION', 'SIGNED_IN', 'TOKEN_REFRESHED', 'USER_UPDATED'].includes(event)) {
