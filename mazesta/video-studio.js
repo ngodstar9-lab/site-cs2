@@ -15,8 +15,6 @@ const PROMPT_BLOCKS = [
 let localToken = '';
 let engineReady = false;
 let selectedMode = 'text';
-let selectedImage = null;
-let previewUrl = '';
 let resultUrl = '';
 let busy = false;
 
@@ -201,35 +199,13 @@ async function connectLocalEngine() {
 }
 
 function setMode(mode) {
-  selectedMode = mode;
-  const imageMode = mode === 'image';
-  $('#videoModeText').classList.toggle('active', !imageMode);
-  $('#videoModeImage').classList.toggle('active', imageMode);
-  $('#videoModeText').setAttribute('aria-pressed', String(!imageMode));
-  $('#videoModeImage').setAttribute('aria-pressed', String(imageMode));
-  $('#videoImageField').classList.toggle('hidden', !imageMode);
-}
-
-function showImagePreview(file) {
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  previewUrl = URL.createObjectURL(file);
-  const image = $('#videoReferencePreview');
-  image.src = previewUrl;
-  image.classList.remove('hidden');
-}
-
-function readFileAsBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('خواندن تصویر انتخاب‌شده ناموفق بود.'));
-    reader.onload = () => {
-      const result = String(reader.result || '');
-      const comma = result.indexOf(',');
-      if (comma < 0) return reject(new Error('ساختار تصویر معتبر نیست.'));
-      resolve(result.slice(comma + 1));
-    };
-    reader.readAsDataURL(file);
-  });
+  if (mode === 'image') {
+    setFeedback('#videoGenerationStatus', 'حالت تصویر به ویدیو فعلاً غیرفعال است؛ در حال حاضر فقط متن به ویدیو پشتیبانی می‌شود.', 'error');
+    return;
+  }
+  selectedMode = 'text';
+  $('#videoModeText').classList.add('active');
+  $('#videoModeText').setAttribute('aria-pressed', 'true');
 }
 
 function isSafePrompt(prompt) {
@@ -242,7 +218,7 @@ function videoDimensions(ratio) {
   return { width: 832, height: 480 };
 }
 
-function buildWorkflow(promptText, negativeText, fileName) {
+function buildWorkflow(promptText, negativeText) {
   const { width, height } = videoDimensions($('#videoAspectRatio').value);
   const frames = $('#videoDuration').value === '3' ? 73 : 49;
   const seedArray = new Uint32Array(1);
@@ -262,10 +238,6 @@ function buildWorkflow(promptText, negativeText, fileName) {
     "8": { class_type: "VAEDecode", inputs: { samples: ["3", 0], vae: ["39", 0] } },
     "47": { class_type: "SaveWEBM", inputs: { images: ["8", 0], filename_prefix: "MAZESTA_Video", codec: "vp9", fps: 24, crf: 20 } }
   };
-  if (fileName) {
-    prompt["57"] = { class_type: "LoadImage", inputs: { image: fileName } };
-    prompt["55"].inputs.start_image = ["57", 0];
-  }
   return prompt;
 }
 
@@ -344,10 +316,6 @@ async function generateVideo() {
     setFeedback('#videoGenerationStatus', 'این درخواست با قواعد ایمنی سازگار نیست؛ موضوع امن دیگری انتخاب کن.', 'error');
     return;
   }
-  if (selectedMode === 'image' && !selectedImage) {
-    setFeedback('#videoGenerationStatus', 'برای حالت تصویر به ویدیو ابتدا یک تصویر انتخاب کن.', 'error');
-    return;
-  }
   busy = true;
   const button = $('#videoGenerateButton');
   button.disabled = true;
@@ -355,17 +323,7 @@ async function generateVideo() {
   $('#videoResultPanel').classList.add('hidden');
   setFeedback('#videoGenerationStatus', 'در حال آماده‌سازی ورودی‌ها و ارسال درخواست به موتور محلی…');
   try {
-    let uploadedName = '';
-    if (selectedMode === 'image') {
-      const base64 = await readFileAsBase64(selectedImage);
-      const upload = await localRequest('/api/upload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: selectedImage.name, mime: selectedImage.type, data: base64 })
-      }, 60000);
-      uploadedName = upload.name;
-    }
-    const workflow = buildWorkflow(promptText, $('#videoNegativePrompt')?.value?.trim() || '', uploadedName);
+    const workflow = buildWorkflow(promptText, $('#videoNegativePrompt')?.value?.trim() || '');
     const submitted = await localRequest('/api/prompt', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -400,19 +358,6 @@ async function init() {
   $('#videoConnectButton').addEventListener('click', connectLocalEngine);
   $('#videoModeText').addEventListener('click', () => setMode('text'));
   $('#videoModeImage').addEventListener('click', () => setMode('image'));
-  $('#videoReferenceImage').addEventListener('change', (event) => {
-    const file = event.target.files?.[0] || null;
-    selectedImage = null;
-    if (!file) return;
-    if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 10 * 1024 * 1024) {
-      event.target.value = '';
-      setFeedback('#videoGenerationStatus', 'تصویر باید PNG، JPG یا WebP و حداکثر ۱۰ مگابایت باشد.', 'error');
-      return;
-    }
-    selectedImage = file;
-    showImagePreview(file);
-    setFeedback('#videoGenerationStatus', 'تصویر آماده است؛ برای شروع ساخت دکمه را بزن.');
-  });
   $('#videoGenerateButton').addEventListener('click', generateVideo);
   try {
     await verifyVideoEntitlement();
