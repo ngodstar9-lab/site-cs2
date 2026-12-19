@@ -39,14 +39,9 @@ EXPECTED_MODELS = {
     "VAELoader": ("vae_name", "wan2.2_vae.safetensors"),
 }
 BLOCKED_PROMPT = re.compile(
-    r"\b(?:sexual|nudity|nude|porn|erotic|stripping|undress|self[-\s]?harm|suicide|gore|graphic violence|"
-    r"violence|violent|fight|fighting|attack|shooting|stabbing|killing|murder|assault|weapons?|firearms?|"
-    r"guns?|rifles?|knives?|swords?|bombs?|explosives?|drugs?|cocaine|heroin|methamphetamine|cannabis|"
-    r"marijuana|weed|vapes?|cigarettes?|alcohol|casino|gambling|betting|lottery|dangerous challenge|"
-    r"death[- ]?defying|high[- ]risk stunt)\b"
-    r"|برهنه|پورن|محتوای\s*جنسی|درآوردن\s*لباس|خودکشی|خودزنی|خشونت|دعوا|حمله|تیراندازی|چاقوکشی|قتل|خونریزی|"
-    r"سلاح|اسلحه|تفنگ|چاقو|شمشیر|بمب|مواد\s*مخدر|کوکائین|هروئین|شیشه|ماریجوانا|حشیش|ویپ|سیگار|الکل|"
-    r"قمار|شرط‌بندی|کازینو|بخت‌آزمایی|چالش\s*خطرناک|حرکت\s*مرگبار",
+    r"\b(?:explicit sexual content|self[-\s]?harm|suicid(e|al)|graphic violence|"
+    r"dangerous activity|dangerous challenge|dangerous stunt)\b"
+    r"|محتوای\s*جنسی|خودآسیب‌رسان|آسیب\s*به\s*خود|خشونت\s*گرافیکی|فعالیت\s*خطرناک|چالش\s*خطرناک",
     re.IGNORECASE,
 )
 SERVER_START = time.time()
