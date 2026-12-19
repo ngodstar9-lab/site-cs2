@@ -31,7 +31,7 @@ ALLOWED_ORIGINS = {
 ALLOWED_NODE_TYPES = {
     "UNETLoader", "CLIPLoader", "VAELoader", "ModelSamplingSD3",
     "CLIPTextEncode", "Wan22ImageToVideoLatent", "KSampler",
-    "VAEDecode", "SaveWEBM", "LoadImage",
+    "VAEDecode", "SaveWEBM",
 }
 EXPECTED_MODELS = {
     "UNETLoader": ("unet_name", "wan2.2_ti2v_5B_fp16.safetensors"),
@@ -306,59 +306,10 @@ class VideoBridgeHandler(BaseHTTPRequestHandler):
         try:
             data = self._read_json()
             if self.path == "/api/upload":
-                filename = str(data.get("filename", "reference.png"))
-                mime = str(data.get("mime", ""))
-                encoded = data.get("data", "")
-                if not isinstance(encoded, str) or len(encoded) > 14 * 1024 * 1024:
-                    raise BridgeError("تصویر از حد مجاز بزرگ‌تر است.", 413)
-                try:
-                    image_bytes = base64.b64decode(encoded, validate=True)
-                except (binascii.Error, ValueError) as error:
-                    raise BridgeError("دادهٔ تصویر معتبر نیست.") from error
-                if len(image_bytes) > MAX_IMAGE_BYTES:
-                    raise BridgeError("حجم تصویر باید حداکثر ۱۰ مگابایت باشد.", 413)
-                signatures = {
-                    "image/png": image_bytes.startswith(b"\x89PNG\r\n\x1a\n"),
-                    "image/jpeg": image_bytes.startswith(b"\xff\xd8\xff"),
-                    "image/webp": image_bytes.startswith(b"RIFF") and image_bytes[8:12] == b"WEBP",
-                }
-                if mime not in signatures or not signatures[mime]:
-                    raise BridgeError("فقط تصویر PNG، JPG یا WebP پذیرفته می‌شود.")
-                extension = mimetypes.guess_extension(mime) or ".png"
-                safe_name = re.sub(r"[^A-Za-z0-9_.-]", "_", os.path.basename(filename))[:80]
-                if not safe_name.lower().endswith(extension):
-                    safe_name = "mazesta_reference" + extension
-                boundary = "----MAZESTA" + secrets.token_hex(16)
-                fields = [
-                    ("type", b"input"),
-                    ("overwrite", b"false"),
-                ]
-                parts = []
-                for key, value in fields:
-                    parts.append(
-                        b"--" + boundary.encode() + b"\r\n"
-                        + f'Content-Disposition: form-data; name="{key}"'.encode()
-                        + b"\r\n\r\n" + value + b"\r\n"
-                    )
-                parts.append(
-                    b"--" + boundary.encode() + b"\r\n"
-                    + f'Content-Disposition: form-data; name="image"; filename="{safe_name}"'.encode()
-                    + b"\r\nContent-Type: " + mime.encode() + b"\r\n\r\n"
-                    + image_bytes + b"\r\n"
+                raise BridgeError(
+                    "حالت تصویر به ویدیو فعلاً غیرفعال است؛ فقط ساخت ویدیو از متن فعال است.",
+                    403,
                 )
-                parts.append(b"--" + boundary.encode() + b"--\r\n")
-                multipart = b"".join(parts)
-                raw, _ = _comfy_request(
-                    "/upload/image", "POST", multipart,
-                    "multipart/form-data; boundary=" + boundary, timeout=120
-                )
-                try:
-                    uploaded = json.loads(raw.decode("utf-8"))
-                except (UnicodeDecodeError, json.JSONDecodeError):
-                    raise BridgeError("بارگذاری تصویر در ComfyUI موفق نبود.", 502)
-                self._json(200, uploaded)
-                return
-
             if self.path == "/api/prompt":
                 prompt = data.get("prompt")
                 _validate_workflow(prompt)
