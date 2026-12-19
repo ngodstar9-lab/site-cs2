@@ -18,21 +18,20 @@ const FEATURE_KEYS = [
   "astral_ai", "learning_center", "translation_tools", "smart_tutor",
   "math_solver", "exam_prep", "homework_inbox", "smart_planning",
 ];
-const MAX_FEATURES = [...FEATURE_KEYS];
-const PLAN_FEATURES: Record<string, string[]> = {
-  plus: ["learning_center"],
-  pro: ["astral_ai", "learning_center", "smart_tutor", "math_solver", "exam_prep", "homework_inbox"],
-  max: MAX_FEATURES,
-  starter: ["astral_ai"],
-  team: MAX_FEATURES,
-};
-const planFeaturesFor = (planCode: string, overrides: Record<string, boolean> = {}, isAdmin = false) =>
-  Object.fromEntries(FEATURE_KEYS.map((key) => [
+const planFeaturesFor = (
+  planRows: Array<{ feature_key: string; included: boolean }> = [],
+  overrides: Record<string, boolean> = {},
+  entitled = false,
+  isAdmin = false,
+) => {
+  const included = new Set(planRows.filter((row) => row.included === true).map((row) => row.feature_key));
+  return Object.fromEntries(FEATURE_KEYS.map((key) => [
     key,
-    isAdmin || (Object.prototype.hasOwnProperty.call(overrides, key)
+    isAdmin || (entitled && (Object.prototype.hasOwnProperty.call(overrides, key)
       ? overrides[key] === true
-      : (PLAN_FEATURES[planCode] ?? []).includes(key)),
+      : included.has(key))),
   ]));
+};
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -69,7 +68,7 @@ Deno.serve(async (req: Request) => {
       status: "account_disabled", subscription: null,
       account_controls: { account_enabled: false, max_devices: maxDevices },
       plugin_entitlements: {},
-      plan_features: planFeaturesFor(""), device: null });
+      plan_features: planFeaturesFor(), device: null });
   }
 
   const deviceId = req.headers.get("x-mazesta-device-id") ?? "";
@@ -79,7 +78,7 @@ Deno.serve(async (req: Request) => {
       status: "device_not_registered", subscription: null,
       account_controls: { account_enabled: true, max_devices: maxDevices },
       plugin_entitlements: {},
-      plan_features: planFeaturesFor(""), device: null });
+      plan_features: planFeaturesFor(), device: null });
   }
   const { data: device, error: deviceError } = await admin.from("account_devices")
     .select("id,device_label,device_token_hash,revoked_at,first_seen_at,last_seen_at")
@@ -91,7 +90,7 @@ Deno.serve(async (req: Request) => {
       subscription: null,
       account_controls: { account_enabled: true, max_devices: maxDevices },
       plugin_entitlements: {},
-      plan_features: planFeaturesFor(""),
+      plan_features: planFeaturesFor(),
       device: device ? { label: device.device_label, revoked: !!device.revoked_at } : null });
   }
   const { count: activeDeviceCount, error: activeDeviceCountError } = await admin.from("account_devices")
@@ -103,7 +102,7 @@ Deno.serve(async (req: Request) => {
       status: "device_limit", subscription: null,
       account_controls: { account_enabled: true, max_devices: maxDevices },
       plugin_entitlements: {},
-      plan_features: planFeaturesFor(""),
+      plan_features: planFeaturesFor(),
       device: { id: device.id, label: device.device_label, revoked: false },
       message: "تعداد دستگاه‌های مجاز این حساب از سقف تعیین‌شده بیشتر است؛ مدیر باید دستگاه‌های اضافی را مسدود کند.",
     });
@@ -112,12 +111,13 @@ Deno.serve(async (req: Request) => {
   const nowIso = new Date().toISOString();
   await admin.from("account_devices").update({ last_seen_at: nowIso, updated_at: nowIso }).eq("id", device.id);
 
+  const FEATURE_KEY_SET = new Set(FEATURE_KEYS);
   const { data: entitlements, error: entitlementsError } = await admin.from("plugin_entitlements")
     .select("plugin_id,enabled").eq("user_id", userId);
   if (entitlementsError) return json({ error: "Feature access lookup failed" }, 503);
   const pluginMap: Record<string, boolean> = {};
   for (const item of entitlements ?? []) {
-    if (typeof item.plugin_id === "string" && item.plugin_id.length <= 100) pluginMap[item.plugin_id] = !!item.enabled;
+    if (typeof item.plugin_id === "string" && item.plugin_id.length <= 100 && !FEATURE_KEY_SET.has(item.plugin_id)) pluginMap[item.plugin_id] = !!item.enabled;
   }
 
   // Read the latest subscription for every account, including administrators.
@@ -139,7 +139,8 @@ Deno.serve(async (req: Request) => {
       } : null,
       account_controls: { account_enabled: true, max_devices: maxDevices },
       plugin_entitlements: pluginMap,
-      plan_features: planFeaturesFor(String(sub?.plan_code ?? ""), pluginMap, true),
+      plan_features: planFeaturesFor([], {}, true, true),
+      feature_entitlements: {},
       device: { id: device.id, label: device.device_label, last_seen_at: nowIso, revoked: false },
     });
   }
@@ -153,7 +154,7 @@ Deno.serve(async (req: Request) => {
       },
       account_controls: { account_enabled: true, max_devices: maxDevices },
       plugin_entitlements: pluginMap,
-      plan_features: planFeaturesFor(""),
+      plan_features: planFeaturesFor(),
       device: { id: device.id, label: device.device_label, last_seen_at: nowIso, revoked: false },
       message: "دسترسی این اشتراک توسط مدیر لغو یا تعلیق شده است.",
     });
@@ -169,6 +170,26 @@ Deno.serve(async (req: Request) => {
     : Number.isFinite(expiresAt) && expiresAt <= now ? "expired"
     : sub.status;
 
+  const planCode = String(sub?.plan_code ?? "");
+  const [featureRowsResult, featureOverridesResult] = await Promise.all([
+    admin.from("subscription_plan_features").select("feature_key,included")
+      .eq("plan_code", planCode),
+    admin.from("subscription_feature_overrides").select("feature_key,enabled")
+      .eq("user_id", userId),
+  ]);
+  if (featureRowsResult.error || featureOverridesResult.error) {
+    return json({ error: "Plan feature catalog or user overrides could not be loaded" }, 503);
+  }
+  const planRows = featureRowsResult.data ?? [];
+  if (active && planRows.length === 0) {
+    return json({ error: "The active subscription has no canonical feature catalog" }, 503);
+  }
+  const featureEntitlements: Record<string, boolean> = {};
+  for (const row of featureOverridesResult.data ?? []) {
+    if (FEATURE_KEY_SET.has(row.feature_key)) featureEntitlements[row.feature_key] = row.enabled === true;
+  }
+  const effectiveFeatures = planFeaturesFor(planRows, featureEntitlements, active);
+
   return json({
     authenticated: true, active, is_admin: false, status: derivedStatus,
     subscription: sub ? {
@@ -177,7 +198,8 @@ Deno.serve(async (req: Request) => {
     } : null,
     account_controls: { account_enabled: true, max_devices: maxDevices },
     plugin_entitlements: pluginMap,
-    plan_features: active ? planFeaturesFor(String(sub?.plan_code ?? ""), pluginMap) : planFeaturesFor(""),
+    plan_features: effectiveFeatures,
+    feature_entitlements: featureEntitlements,
     device: { id: device.id, label: device.device_label, last_seen_at: nowIso, revoked: false },
   });
 });
