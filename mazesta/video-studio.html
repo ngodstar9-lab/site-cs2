@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=20261219-video-studio">
-  <link rel="stylesheet" href="video-studio.css?v=20261219-video-studio">
+  <link rel="stylesheet" href="video-studio.css?v=20261219-video-tier-duration">
   <link rel="icon" href="assets/mazesta-mark.svg" type="image/svg+xml">
 </head>
 <body>
@@ -85,7 +85,7 @@
           <h2>۲. ساخت ویدیو</h2>
           <p>یک روش ساخت انتخاب کن و بعد توضیح صحنه را بنویس.</p>
         </div>
-        <span class="video-step-label">کلیپ کوتاه ۲ تا ۳ ثانیه</span>
+        <span class="video-step-label">سقف زمان بر اساس پلن فعال</span>
       </div>
 
       <div class="video-mode-switch" role="group" aria-label="روش ساخت ویدیو">
@@ -120,16 +120,25 @@
           </select>
         </div>
         <div class="video-field">
-          <label for="videoDuration">مدت ویدیو</label>
-          <select id="videoDuration">
-            <option value="2">حدود ۲ ثانیه · سبک‌تر</option>
-            <option value="3">حدود ۳ ثانیه</option>
+          <label for="videoDuration">مدت ویدیو (ثانیه)</label>
+          <input id="videoDuration" type="number" min="5" max="300" step="5" value="5" inputmode="numeric">
+          <small id="videoPlanLimit">سقف مدت بر اساس پلن فعال پس از بررسی اشتراک نمایش داده می‌شود.</small>
+        </div>
+        <div class="video-field">
+          <label for="videoQuality">کیفیت خروجی</label>
+          <select id="videoQuality">
+            <option value="standard">استاندارد · 480p</option>
+            <option value="high">کیفیت بالاتر · 720p-class (مصرف حافظه بیشتر)</option>
           </select>
+          <small>کیفیت بالاتر ممکن است به حافظهٔ گرافیکی و زمان بیشتری نیاز داشته باشد.</small>
         </div>
       </div>
 
       <div class="video-safety-note">
         از تصویر افراد واقعی بدون رضایت آن‌ها استفاده نکن و اطلاعات شخصی را در پرامپت ننویس. درخواست‌های جنسی، خودآسیب‌رسان یا خشونت‌آمیز پذیرفته نمی‌شوند.
+      </div>
+      <div class="video-safety-note">
+        ویدیوهای بلند در بخش‌های مستقل ۵ ثانیه‌ای تولید و در پایان به یک فایل متصل می‌شوند. ممکن است در مرز بخش‌ها پرش یا تغییر صحنه دیده شود؛ این نسخه هنوز تداوم یک برداشت کاملاً پیوسته را تضمین نمی‌کند.
       </div>
 
       <div class="video-generate-row">
@@ -176,6 +185,6 @@
   </main>
 
   <footer class="site-footer"><span>MAZESTA ASTRAL · Video Studio</span><a href="index.html">بازگشت به خانه</a></footer>
-  <script type="module" src="video-studio.js?v=20261219-video-studio"></script>
+  <script type="module" src="video-studio.js?v=20261219-video-tier-duration"></script>
 </body>
 </html>

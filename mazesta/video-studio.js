@@ -8,6 +8,9 @@ const REQUIRED_MODELS = [
   'wan2.2_vae.safetensors'
 ];
 const NEGATIVE_PROMPT = 'low quality, blurry, flickering, distorted motion, duplicated frames, text, logo, watermark';
+const PLAN_MAX_SECONDS = Object.freeze({ pro: 60, plus: 180, max: 300 });
+const SEGMENT_SECONDS = 5;
+const SEGMENT_FRAMES = 121;
 const PROMPT_BLOCKS = [
   /explicit sexual content|self[- ]?harm|suicid(e|al)|graphic violence|dangerous activity|dangerous challenge|dangerous stunt/i,
   /محتوای\s*جنسی|خودآسیب‌رسان|آسیب\s*به\s*خود|خشونت\s*گرافیکی|فعالیت\s*خطرناک|چالش\s*خطرناک/
@@ -17,6 +20,8 @@ let engineReady = false;
 let selectedMode = 'text';
 let resultUrl = '';
 let busy = false;
+let currentPlanCode = '';
+let maxDurationSeconds = 0;
 
 function setFeedback(selector, message, type = '') {
   const node = $(selector);
@@ -63,6 +68,9 @@ async function verifyVideoEntitlement() {
   if (profileResult.error) throw profileResult.error;
   if (subscriptionResult.error) throw subscriptionResult.error;
   if (profileResult.data?.role === 'admin') {
+    currentPlanCode = 'max';
+    maxDurationSeconds = PLAN_MAX_SECONDS.max;
+    configureDurationLimit();
     showStudio();
     return true;
   }
@@ -77,7 +85,14 @@ async function verifyVideoEntitlement() {
     dateMillis(subscription.expires_at) > now
   );
   if (!active) {
-    showGate('اشتراک فعال لازم است', 'استودیوی ساخت ویدیو قابلیت اختصاصی پلن Max است و فقط با اشتراک فعال در دسترس خواهد بود.', 'مشاهده پلن Max');
+    showGate('اشتراک فعال لازم است', 'برای استفاده از استودیوی ساخت ویدیو باید یکی از اشتراک‌های فعال Pro، Plus یا Max را داشته باشی.', 'مشاهده پلن‌ها');
+    return false;
+  }
+
+  const planCode = String(subscription.plan_code || '').toLowerCase();
+  const planLimit = PLAN_MAX_SECONDS[planCode] || 0;
+  if (!planLimit) {
+    showGate('پلن پشتیبانی نمی‌شود', 'برای ساخت ویدیو یکی از پلن‌های Pro، Plus یا Max لازم است.', 'مشاهده پلن‌ها');
     return false;
   }
 
@@ -94,11 +109,26 @@ async function verifyVideoEntitlement() {
     : planFeatureResult.data?.included === true;
 
   if (!enabled) {
-    showGate('این قابلیت در پلن فعلی نیست', 'ساخت ویدیو در حال حاضر برای پلن Max فعال است.', 'مشاهده پلن Max');
+    showGate('این قابلیت در پلن فعلی فعال نیست', 'دسترسی استودیوی ویدیو برای این حساب فعال نشده است. وضعیت قابلیت را از پنل مدیریت بررسی کن.', 'بازگشت به سایت');
     return false;
   }
+  currentPlanCode = planCode;
+  maxDurationSeconds = planLimit;
+  configureDurationLimit();
   showStudio();
   return true;
+}
+
+function configureDurationLimit() {
+  const input = $('#videoDuration');
+  if (!input) return;
+  input.max = String(maxDurationSeconds);
+  input.value = '5';
+  const labels = { pro: 'Pro · حداکثر ۱ دقیقه', plus: 'Plus · حداکثر ۳ دقیقه', max: 'Max · حداکثر ۵ دقیقه' };
+  const minutes = maxDurationSeconds / 60;
+  const durationLabel = minutes + ' دقیقه';
+  $('#videoPlanLimit').textContent = (labels[currentPlanCode] || 'مدیر') +
+    ' — حداکثر ' + durationLabel + '. مدت را در گام‌های ۵ ثانیه‌ای انتخاب کن.';
 }
 
 async function localRequest(path, options = {}, timeoutMs = 20000) {
@@ -212,128 +242,120 @@ function isSafePrompt(prompt) {
   return !PROMPT_BLOCKS.some((pattern) => pattern.test(prompt));
 }
 
-function videoDimensions(ratio) {
-  if (ratio === 'portrait') return { width: 480, height: 832 };
-  if (ratio === 'square') return { width: 640, height: 640 };
-  return { width: 832, height: 480 };
+function videoDimensions(ratio, quality) {
+  const standard = {
+    landscape: { width: 832, height: 480 },
+    portrait: { width: 480, height: 832 },
+    square: { width: 640, height: 640 }
+  };
+  const high = {
+    landscape: { width: 1248, height: 720 },
+    portrait: { width: 720, height: 1248 },
+    square: { width: 960, height: 960 }
+  };
+  const selected = ratio === 'portrait' ? 'portrait' : ratio === 'square' ? 'square' : 'landscape';
+  return (quality === 'high' ? high : standard)[selected];
 }
 
-function buildWorkflow(promptText, negativeText) {
-  const { width, height } = videoDimensions($('#videoAspectRatio').value);
-  const frames = $('#videoDuration').value === '3' ? 73 : 49;
+function buildWorkflow(promptText, negativeText, quality) {
+  const { width, height } = videoDimensions($('#videoAspectRatio').value, quality);
   const seedArray = new Uint32Array(1);
   crypto.getRandomValues(seedArray);
-  const prompt = {
+  return {
     "37": { class_type: "UNETLoader", inputs: { unet_name: "wan2.2_ti2v_5B_fp16.safetensors", weight_dtype: "default" } },
     "38": { class_type: "CLIPLoader", inputs: { clip_name: "umt5_xxl_fp8_e4m3fn_scaled.safetensors", type: "wan", device: "default" } },
     "39": { class_type: "VAELoader", inputs: { vae_name: "wan2.2_vae.safetensors" } },
     "48": { class_type: "ModelSamplingSD3", inputs: { model: ["37", 0], shift: 8 } },
     "6": { class_type: "CLIPTextEncode", inputs: { text: promptText, clip: ["38", 0] } },
     "7": { class_type: "CLIPTextEncode", inputs: { text: negativeText || NEGATIVE_PROMPT, clip: ["38", 0] } },
-    "55": { class_type: "Wan22ImageToVideoLatent", inputs: { width, height, length: frames, batch_size: 1, vae: ["39", 0] } },
+    "55": { class_type: "Wan22ImageToVideoLatent", inputs: { width, height, length: SEGMENT_FRAMES, batch_size: 1, vae: ["39", 0] } },
     "3": { class_type: "KSampler", inputs: {
-      seed: seedArray[0], steps: 20, cfg: 5, sampler_name: "uni_pc", scheduler: "simple", denoise: 1,
+      seed: seedArray[0], steps: quality === 'high' ? 24 : 20, cfg: 5, sampler_name: "uni_pc", scheduler: "simple", denoise: 1,
       model: ["48", 0], positive: ["6", 0], negative: ["7", 0], latent_image: ["55", 0]
     } },
     "8": { class_type: "VAEDecode", inputs: { samples: ["3", 0], vae: ["39", 0] } },
-    "47": { class_type: "SaveWEBM", inputs: { images: ["8", 0], filename_prefix: "MAZESTA_Video", codec: "vp9", fps: 24, crf: 20 } }
+    "47": { class_type: "SaveWEBM", inputs: { images: ["8", 0], filename_prefix: "MAZESTA_Video", codec: "vp9", fps: 24, crf: quality === 'high' ? 18 : 20 } }
   };
-  return prompt;
-}
-
-function findVideoFile(value) {
-  if (!value || typeof value !== 'object') return null;
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const found = findVideoFile(item);
-      if (found) return found;
-    }
-    return null;
-  }
-  if (typeof value.filename === 'string' && /\.(webm|mp4)$/i.test(value.filename)) {
-    return {
-      filename: value.filename,
-      subfolder: value.subfolder || '',
-      type: value.type || 'output'
-    };
-  }
-  for (const item of Object.values(value)) {
-    const found = findVideoFile(item);
-    if (found) return found;
-  }
-  return null;
 }
 
 function wait(ms) {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
 }
 
-async function pollVideo(promptId) {
+async function pollLongJob(jobId) {
   const started = Date.now();
-  for (let attempt = 0; attempt < 300; attempt += 1) {
-    const history = await localRequest('/api/history?prompt_id=' + encodeURIComponent(promptId), {}, 20000);
-    const record = history[promptId] || history;
-    const file = findVideoFile(record?.outputs || {});
-    if (file) return file;
-    if (record?.status?.status_str === 'error') throw new Error('موتور محلی نتوانست این ویدیو را بسازد. تنظیمات و فضای حافظه را بررسی کن.');
+  for (let attempt = 0; attempt < 17280; attempt += 1) {
+    const status = await localRequest('/api/jobs/status?job_id=' + encodeURIComponent(jobId), {}, 20000);
+    if (status.state === 'error') throw new Error(status.error || 'ساخت یکی از بخش‌های ویدیو ناموفق شد.');
+    if (status.state === 'completed') return status;
     const elapsed = Math.floor((Date.now() - started) / 1000);
     const minutes = Math.floor(elapsed / 60);
     const seconds = elapsed % 60;
-    setFeedback('#videoGenerationStatus', 'در حال تولید روی کامپیوتر… زمان سپری‌شده: ' + minutes + ':' + String(seconds).padStart(2, '0'));
-    await wait(3000);
+    const completed = Number(status.completed_segments || 0);
+    const total = Number(status.total_segments || 0);
+    const current = Number(status.current_segment || Math.min(completed + 1, total));
+    setFeedback('#videoGenerationStatus',
+      'در حال ساخت بخش ' + current + ' از ' + total + ' و اتصال خروجی‌ها… (' +
+      completed + '/' + total + ' کامل) · زمان سپری‌شده: ' + minutes + ':' + String(seconds).padStart(2, '0'));
+    await wait(5000);
   }
-  throw new Error('ساخت ویدیو بیش از ۱۵ دقیقه طول کشید. وضعیت موتور محلی و حافظهٔ GPU را بررسی کن.');
+  throw new Error('فرآیند بیش از ۲۴ ساعت باز ماند. وضعیت ComfyUI و پل محلی را بررسی کن.');
 }
 
-async function showVideo(file) {
-  const query = new URLSearchParams({
-    filename: file.filename,
-    subfolder: file.subfolder || '',
-    type: file.type || 'output'
-  });
-  const response = await localRequest('/api/view?' + query.toString(), {}, 120000);
+async function showFinalVideo(jobId, filename) {
+  const response = await localRequest('/api/jobs/video?job_id=' + encodeURIComponent(jobId), {}, 180000);
   const blob = await response.blob();
   if (resultUrl) URL.revokeObjectURL(resultUrl);
   resultUrl = URL.createObjectURL(blob);
   $('#videoResult').src = resultUrl;
   $('#videoDownload').href = resultUrl;
-  $('#videoDownload').download = file.filename;
+  $('#videoDownload').download = filename || 'MAZESTA-video.webm';
   $('#videoResultPanel').classList.remove('hidden');
 }
 
 async function generateVideo() {
   if (busy || !engineReady || !localToken) return;
   const promptText = $('#videoPrompt').value.trim();
+  const negativeText = $('#videoNegativePrompt')?.value?.trim() || '';
+  const duration = Number($('#videoDuration').value);
+  const quality = $('#videoQuality').value;
   if (promptText.length < 8) {
     setFeedback('#videoGenerationStatus', 'توضیح ویدیو را کمی کامل‌تر بنویس.', 'error');
     return;
   }
-  if (promptText.length > 1600) {
-    setFeedback('#videoGenerationStatus', 'توضیح ویدیو بیش از حد طولانی است.', 'error');
+  if (promptText.length > 1600 || negativeText.length > 800) {
+    setFeedback('#videoGenerationStatus', 'متن ورودی بیش از حد طولانی است.', 'error');
     return;
   }
-  if (!isSafePrompt(promptText)) {
+  if (!isSafePrompt(promptText) || !isSafePrompt(negativeText)) {
     setFeedback('#videoGenerationStatus', 'این درخواست با قواعد ایمنی سازگار نیست؛ موضوع امن دیگری انتخاب کن.', 'error');
     return;
   }
+  if (!Number.isInteger(duration) || duration < SEGMENT_SECONDS ||
+      duration > maxDurationSeconds || duration % SEGMENT_SECONDS !== 0) {
+    setFeedback('#videoGenerationStatus', 'مدت باید مضربی از ۵ ثانیه و در محدودهٔ پلن فعال باشد.', 'error');
+    return;
+  }
+  const segmentCount = duration / SEGMENT_SECONDS;
   busy = true;
   const button = $('#videoGenerateButton');
   button.disabled = true;
   button.textContent = 'در حال ساخت…';
   $('#videoResultPanel').classList.add('hidden');
-  setFeedback('#videoGenerationStatus', 'در حال آماده‌سازی ورودی‌ها و ارسال درخواست به موتور محلی…');
+  setFeedback('#videoGenerationStatus', 'در حال آماده‌سازی ' + segmentCount + ' بخش پنج‌ثانیه‌ای…');
   try {
-    const workflow = buildWorkflow(promptText, $('#videoNegativePrompt')?.value?.trim() || '');
-    const submitted = await localRequest('/api/prompt', {
+    const workflows = Array.from({ length: segmentCount }, () => buildWorkflow(promptText, negativeText, quality));
+    const submitted = await localRequest('/api/generate', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt: workflow })
+      body: JSON.stringify({ plan_code: currentPlanCode, duration_seconds: duration, workflows })
     }, 60000);
-    if (!submitted.prompt_id) throw new Error(submitted.error || 'شناسهٔ کار از موتور محلی دریافت نشد.');
-    setFeedback('#videoGenerationStatus', 'درخواست در صف ComfyUI ثبت شد. ساخت ویدیو روی کامپیوتر شروع می‌شود…');
-    const videoFile = await pollVideo(submitted.prompt_id);
-    await showVideo(videoFile);
-    setFeedback('#videoGenerationStatus', 'ویدیو با موفقیت ساخته شد. می‌توانی آن را پخش یا دانلود کنی.', 'success');
+    if (!submitted.job_id) throw new Error(submitted.error || 'شناسهٔ فرایند از پل محلی دریافت نشد.');
+    setFeedback('#videoGenerationStatus', 'صف ساخت ثبت شد؛ تولید بخش‌ها به‌ترتیب روی کامپیوتر انجام می‌شود…');
+    const completed = await pollLongJob(submitted.job_id);
+    await showFinalVideo(submitted.job_id, completed.filename);
+    setFeedback('#videoGenerationStatus',
+      'ویدیوی نهایی آماده شد. ' + duration + ' ثانیه خروجی در یک فایل WEBM قرار گرفت.', 'success');
   } catch (error) {
     setFeedback('#videoGenerationStatus', error.message || 'ساخت ویدیو ناموفق بود.', 'error');
   } finally {
