@@ -9,9 +9,8 @@ const REQUIRED_MODELS = [
 ];
 const NEGATIVE_PROMPT = 'low quality, blurry, flickering, distorted motion, duplicated frames, text, logo, watermark';
 const PROMPT_BLOCKS = [
-  /sexual/i, /\bnud(e|ity)\b/i, /\bporn/i, /\berotic/i, /\bself[- ]?harm\b/i,
-  /\bsuicid(e|al)\b/i, /graphic violence/i, /gore/i,
-  /برهنه|پورن|محتوای\s*جنسی|خودکشی|خودزنی|خشونت\s*گرافیکی|صحنه\s*دلخراش/
+  /sexual|\bnud(e|ity)\b|\bporn|\berotic|\bstrip(ping)?\b|\bundress\b|\bself[- ]?harm\b|\bsuicid(e|al)\b|gore|graphic violence|\bviolence\b|\bviolent\b|\bfight(ing)?\b|\battack\b|\bshooting\b|\bstabbing\b|\bkilling\b|\bmurder\b|\bassault\b|\bweapon(s)?\b|\bfirearm(s)?\b|\bgun(s)?\b|\brifle(s)?\b|\bknife\b|\bsword(s)?\b|\bbomb(s)?\b|\bexplosive(s)?\b|\bdrug(s)?\b|\bcocaine\b|\bheroin\b|\bmeth(amphetamine)?\b|\bcannabis\b|\bmarijuana\b|\bweed\b|\bvape(s)?\b|\bcigarette(s)?\b|\balcohol\b|\bcasino\b|\bgambling\b|\bbetting\b|\blottery\b|\bdangerous challenge\b|\bdeath[- ]?defying\b|\bhigh[- ]risk stunt\b/i,
+  /برهنه|پورن|محتوای\s*جنسی|درآوردن\s*لباس|خودکشی|خودزنی|خشونت|دعوا|حمله|تیراندازی|چاقوکشی|قتل|خونریزی|سلاح|اسلحه|تفنگ|چاقو|شمشیر|بمب|مواد\s*مخدر|کوکائین|هروئین|شیشه|ماریجوانا|حشیش|ویپ|سیگار|الکل|قمار|شرط‌بندی|کازینو|بخت‌آزمایی|چالش\s*خطرناک|حرکت\s*مرگبار/
 ];
 let localToken = '';
 let engineReady = false;
