@@ -37,11 +37,11 @@
     <section class="video-hero">
       <div class="eyebrow">MAZESTA ASTRAL · LOCAL VIDEO STUDIO</div>
       <h1>استودیوی ساخت ویدیو</h1>
-      <p>از یک توضیح کوتاه یا تصویر خودت، یک کلیپ کوتاه بساز. پردازش روی کامپیوتر خودت انجام می‌شود؛ تصویر و پرامپت به سرویس ابری ارسال نمی‌شوند.</p>
+      <p>از یک توضیح متنی، یک کلیپ کوتاه بساز. پردازش روی کامپیوتر خودت انجام می‌شود و پرامپت به سرویس ابری ارسال نمی‌شود.</p>
       <div class="video-hero-meta">
         <span><i></i> موتور محلی</span>
         <span>Wan 2.2 · 480p</span>
-        <span>متن به ویدیو / تصویر به ویدیو</span>
+        <span>متن به ویدیو</span>
       </div>
     </section>
 
@@ -93,9 +93,9 @@
           <span class="video-mode-icon">T</span>
           <span><strong>متن به ویدیو</strong><small>فقط با توضیح متنی</small></span>
         </button>
-        <button class="video-mode-button" id="videoModeImage" type="button" aria-pressed="false">
+        <button class="video-mode-button" id="videoModeImage" type="button" aria-pressed="false" aria-disabled="true" disabled>
           <span class="video-mode-icon">▧</span>
-          <span><strong>تصویر به ویدیو</strong><small>حرکت‌دادن یک تصویر</small></span>
+          <span><strong>تصویر به ویدیو</strong><small>فعلاً غیرفعال؛ بررسی ایمنی تصویر در حال تکمیل است</small></span>
         </button>
       </div>
 
@@ -104,13 +104,6 @@
           <label for="videoPrompt">توضیح ویدیو</label>
           <textarea id="videoPrompt" rows="4" maxlength="1600" placeholder="مثلاً: نمای سینمایی از یک دریاچه آرام هنگام طلوع، مه نازک روی آب حرکت می‌کند و دوربین خیلی آهسته به جلو می‌رود…"></textarea>
           <small>حرکت دوربین، نور، محیط و حرکت سوژه را واضح توصیف کن.</small>
-        </div>
-
-        <div class="video-field video-field-full hidden" id="videoImageField">
-          <label for="videoReferenceImage">تصویر شروع</label>
-          <input id="videoReferenceImage" type="file" accept="image/png,image/jpeg,image/webp">
-          <small>فقط PNG، JPG یا WebP تا ۱۰ مگابایت. از تصویری استفاده کن که مالک آن هستی یا اجازهٔ استفاده از آن را داری.</small>
-          <img class="video-reference-preview hidden" id="videoReferencePreview" alt="پیش‌نمایش تصویر انتخاب‌شده">
         </div>
 
         <div class="video-field video-field-full">
