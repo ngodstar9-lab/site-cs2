@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const read=p=>fs.readFileSync(p,'utf8');
+const account=read('mazesta/account.js'),admin=read('mazesta/admin.js'),app=read('mazesta/app.js');
+const migration=read('supabase/migrations/20261219172124_mazesta_private_purchase_chat_payment_flow_v1.sql');
+const payments=read('supabase/migrations/20261219172515_mazesta_atomic_send_purchase_payment_details_v1.sql');
+const edge=read('supabase/functions/admin-purchase-requests/index.ts');
+assert.match(account,/purchase_request_messages/);assert.match(account,/payment_reported/);
+assert.match(admin,/send_payment_details/);assert.match(admin,/complete_payment/);
+assert.match(admin,/بررسی واقعی تراکنش/);assert.match(app,/storedAmount \/ 10/);
+assert.match(migration,/ENABLE ROW LEVEL SECURITY/);assert.match(migration,/purchase_request_messages_customer_insert/);
+assert.match(migration,/mazesta_admin_complete_purchase_request/);
+assert.match(payments,/mazesta_admin_send_payment_details/);
+assert.match(edge,/mazesta_admin_complete_purchase_request/);assert.match(edge,/mazesta_admin_send_payment_details/);
+console.log('MAZESTA private purchase chat and manual-payment checks passed.');
