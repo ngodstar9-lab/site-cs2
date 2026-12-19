@@ -306,7 +306,18 @@ try {
       const subscription = { id: "66666666-6666-4666-8666-666666666666", user_id: account.id, plan_code: testSubscriptionPlan, status: testSubscriptionStatus, starts_at: "2026-12-13T00:00:00.000Z", expires_at: "2027-01-27T00:00:00.000Z", revoked_at: testSubscriptionStatus === "revoked" ? "2026-12-17T00:00:00.000Z" : null, created_at: "2026-12-13T00:00:00.000Z", admin_note: "E2E subscription integration", user: account };
       if (body.action === "find_users") return json({ ok: true, users: [account] });
       if (body.action === "list") return json({ ok: true, subscriptions: [subscription] });
-      if (body.action === "grant") { testSubscriptionPlan = body.plan_code; testSubscriptionStatus = "active"; return json({ ok: true, user: account, subscription: { ...subscription, plan_code: testSubscriptionPlan, status: testSubscriptionStatus } }); }
+      if (body.action === "grant") {
+        testSubscriptionPlan = body.plan_code;
+        testSubscriptionStatus = "active";
+        const grantedFeatureCount = ({ plus: 1, pro: 6, max: 8 })[testSubscriptionPlan] || 0;
+        return json({
+          ok: true, user: account,
+          subscription: { ...subscription, plan_code: testSubscriptionPlan, status: testSubscriptionStatus },
+          granted_feature_count: grantedFeatureCount,
+          granted_features: [],
+          feature_overrides_reset: true
+        });
+      }
       if (body.action === "suspend" || body.action === "revoke") { testSubscriptionStatus = body.action === "suspend" ? "suspended" : "revoked"; return json({ ok: true, subscription: { ...subscription, status: testSubscriptionStatus } }); }
       return json({ error: "Unsupported action" }, 400);
     }
@@ -576,6 +587,7 @@ try {
   await page.locator("#subscriptionAdminNote").fill("E2E subscription integration");
   await page.locator("#subscriptionGrantButton").click();
   await page.locator("#subscriptionAdminNotice").filter({ hasText: "به مدت 45 روز فعال شد" }).waitFor();
+  await page.locator("#subscriptionAdminNotice").filter({ hasText: "8 قابلیت" }).waitFor();
   const grantCall = apiCalls.filter(call => call.path.endsWith("/functions/v1/admin-subscriptions") && call.body.action === "grant").at(-1);
   assert.equal(grantCall?.body?.user_id, "55555555-5555-4555-8555-555555555555");
   assert.equal(grantCall?.body?.plan_code, "max");
@@ -600,6 +612,10 @@ try {
   await page.goto("http://127.0.0.1:4174/mazesta/account.html", { waitUntil: "domcontentloaded" });
   await page.locator("#accountContent").waitFor({ state: "visible" });
   assert.equal(await page.locator("#accountCurrentEmail").inputValue(), "existing@example.test");
+  const actualPlanFeatures = await page.locator("#accountPlanFeatures").innerText();
+  assert.match(actualPlanFeatures, /معلم هوشمند — فعال/);
+  assert.match(actualPlanFeatures, /جعبه‌ابزار حرفه‌ای و تولید محتوا — در این پلن نیست/);
+  console.log("✓ customer account renders the canonical Pro feature matrix");
   await page.locator("#accountCurrentPassword").fill("TestOnly-Current-Password-2026!");
   await page.locator("#accountNewPassword").fill("TestOnly-Account-New-Password-2026!");
   await page.locator("#accountNewPasswordAgain").fill("TestOnly-Account-New-Password-2026!");
