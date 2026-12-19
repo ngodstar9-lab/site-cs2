@@ -170,18 +170,22 @@ async function refreshAccount() {
     showSignedIn(activeSession);
     const user = activeSession.user;
     $('#accountCurrentEmail').value = user.email || '';
-    const [profileResult, subResult, ordersResult, requestsResult, productsResult] = await Promise.all([
+    const [profileResult, subResult, ordersResult, requestsResult, productsResult, planFeaturesResult, featureOverridesResult] = await Promise.all([
       supabase.from('profiles').select('email,display_name,role,created_at').eq('id', user.id).maybeSingle(),
       supabase.from('subscriptions').select('plan_code,status,starts_at,expires_at,revoked_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('store_orders').select('id,product_code,status,amount_minor,currency,created_at,paid_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(20),
       supabase.from('purchase_requests').select('id,product_code,purchase_type,billing_interval,customer_note,status,admin_response,quoted_amount_toman,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(20),
-      supabase.from('store_products').select('code,name_fa,features')
+      supabase.from('store_products').select('code,name_fa'),
+      supabase.from('subscription_plan_features').select('plan_code,feature_key,label_fa,sort_order,included').order('sort_order'),
+      supabase.from('subscription_feature_overrides').select('feature_key,enabled').eq('user_id', user.id)
     ]);
     if (profileResult.error) throw profileResult.error;
     if (subResult.error) console.warn('Subscription lookup:', subResult.error.message);
     if (ordersResult.error) throw ordersResult.error;
     if (requestsResult.error) throw requestsResult.error;
     if (productsResult.error) throw productsResult.error;
+    if (planFeaturesResult.error) throw planFeaturesResult.error;
+    if (featureOverridesResult.error) throw featureOverridesResult.error;
     products = new Map((productsResult.data || []).map((product) => [product.code, product]));
     await syncProfileEmail(user);
 
@@ -206,12 +210,30 @@ async function refreshAccount() {
     $('#accountSubDates').textContent = sub ? `شروع: ${formatDate(sub.starts_at)} · پایان: ${formatDate(sub.expires_at)}` : 'هنوز اشتراکی برای حساب ثبت نشده است.';
     const planFeatures = $('#accountPlanFeatures');
     planFeatures.replaceChildren();
-    const activeProduct = active && sub?.plan_code ? products.get(sub.plan_code) : null;
-    const features = Array.isArray(activeProduct?.features) ? activeProduct.features : [];
-    if (features.length) {
-      features.forEach((feature) => appendText(planFeatures, 'li', '', feature));
+    const featureLabels = {
+      astral_ai: 'هوش مصنوعی اصلی ASTRAL',
+      learning_center: 'مرکز یادگیری',
+      translation_tools: 'جعبه‌ابزار حرفه‌ای و تولید محتوا',
+      smart_tutor: 'معلم هوشمند',
+      math_solver: 'حل‌یار ریاضی',
+      exam_prep: 'آمادگی امتحان',
+      homework_inbox: 'صندوق تکالیف',
+      smart_planning: 'برنامه‌ریزی هوشمند'
+    };
+    const planRows = (planFeaturesResult.data || []).filter((row) => row.plan_code === sub?.plan_code);
+    const featureOverrides = Object.fromEntries((featureOverridesResult.data || []).map((row) => [row.feature_key, row.enabled === true]));
+    const allFeatureKeys = Object.keys(featureLabels);
+    if (active && sub?.plan_code) {
+      allFeatureKeys.forEach((key) => {
+        const included = planRows.some((row) => row.feature_key === key && row.included === true);
+        const hasOverride = Object.prototype.hasOwnProperty.call(featureOverrides, key);
+        const enabled = hasOverride ? featureOverrides[key] : included;
+        const label = featureLabels[key] || key;
+        const state = enabled ? 'فعال' : hasOverride ? 'غیرفعال با استثنای مدیریت' : 'در این پلن نیست';
+        appendText(planFeatures, 'li', '', label + ' — ' + state);
+      });
     } else {
-      appendText(planFeatures, 'li', '', active ? 'جزئیات امکانات این پلن هنوز در کاتالوگ منتشر نشده است.' : 'پس از فعال‌سازی اشتراک، امکانات پلن در این بخش نمایش داده می‌شود.');
+      appendText(planFeatures, 'li', '', 'برای نمایش دسترسی‌ها، یک اشتراک فعال لازم است.');
     }
     $('#accountActivityCount').textContent = new Intl.NumberFormat('fa-IR').format((ordersResult.data || []).length + (requestsResult.data || []).length);
     renderRequests(requestsResult.data || []);
