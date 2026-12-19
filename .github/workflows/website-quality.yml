@@ -33,8 +33,12 @@ jobs:
           node --check mazesta/access-control.js
           node --check mazesta/desktop.js
           node --check mazesta/download.js
+          node --check mazesta/video-studio.js
           node --check scripts/purchase-chat-check.mjs
           node scripts/purchase-chat-check.mjs
+          node --check scripts/video-studio-check.mjs
+          node scripts/video-studio-check.mjs
+          python -m py_compile mazesta/video-bridge.py
           test -s mazesta/download.html
           test -s mazesta/admin.html
           test -s mazesta/verify.html
