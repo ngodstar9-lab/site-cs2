@@ -619,7 +619,10 @@ async function grantSubscription(event) {
       days,
       admin_note: $('#subscriptionAdminNote').value.trim()
     });
-    setNotice($('#subscriptionAdminNotice'), `اشتراک ${subscriptionPlanLabel(data.subscription?.plan_code || $('#subscriptionPlan').value)} برای ${selectedSubscriptionUser.email} به مدت ${days} روز فعال شد.`, 'success');
+    const grantedCount = Number(data.granted_feature_count || 0);
+    setNotice($('#subscriptionAdminNotice'),
+      `اشتراک ${subscriptionPlanLabel(data.subscription?.plan_code || $('#subscriptionPlan').value)} برای ${selectedSubscriptionUser.email} به مدت ${days} روز فعال شد؛ ${grantedCount} قابلیت مطابق ماتریس رسمی ثبت شد و استثناهای قدیمی پلن پاک شدند.`,
+      'success');
     await loadSubscriptions();
   } catch (error) {
     setNotice($('#subscriptionAdminNotice'), `فعال‌سازی اشتراک ناموفق بود: ${error.message}`, 'error');
@@ -966,6 +969,7 @@ function renderSubscriptions(rows) {
     const fields = [
       ['شروع', formatDate(row.starts_at)],
       ['پایان', formatDate(row.expires_at)],
+      ['قابلیت‌های پلن', ({plus:'۱ قابلیت',pro:'۶ قابلیت',max:'۸ قابلیت'})[row.plan_code] || '—'],
       ['ثبت شده', formatDate(row.created_at)]
     ];
     fields.forEach(([label, value]) => {
@@ -986,6 +990,11 @@ function renderSubscriptions(rows) {
     }
     const actions = document.createElement('div');
     actions.className = 'subscription-row-actions';
+    const diagnose = document.createElement('a');
+    diagnose.href = `access-control.html?email=${encodeURIComponent(row.user?.email || '')}`;
+    diagnose.className = 'btn btn-ghost btn-small';
+    diagnose.textContent = 'تشخیص و مدیریت دسترسی';
+    actions.append(diagnose);
     const manage = document.createElement('button');
     manage.type = 'button';
     manage.className = 'btn btn-ghost btn-small';
