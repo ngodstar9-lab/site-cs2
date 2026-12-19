@@ -26,3 +26,32 @@
 .turnstile-slot{min-height:0;max-width:100%;overflow:hidden}
 .turnstile-slot:not([hidden]){min-height:65px}
 .captcha-status{min-height:18px;margin:0;color:var(--muted);font-size:10px;text-align:center}
+
+/* Private purchase-request conversations */
+.private-chat-panel{display:grid;gap:12px;margin-top:14px;padding:14px;border:1px solid rgba(129,140,248,.26);border-radius:16px;background:rgba(12,16,38,.78)}
+.private-chat-heading{display:flex;flex-direction:column;gap:2px}.private-chat-heading strong{font-size:13px;color:var(--text)}
+.private-chat-heading small,.private-chat-safety{color:var(--muted);font-size:10px;line-height:1.9}
+.private-chat-timeline{display:flex;flex-direction:column;gap:10px;max-height:340px;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(5,8,24,.38);overscroll-behavior:contain}
+.private-chat-message{max-width:min(92%,680px);padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:rgba(50,58,100,.42);overflow-wrap:anywhere}
+.private-chat-message.from-customer{align-self:flex-start;border-color:rgba(99,223,179,.23);background:rgba(34,90,81,.16)}
+.private-chat-message.from-admin{align-self:flex-end;border-color:rgba(129,140,248,.25);background:rgba(68,73,137,.2)}
+.private-chat-message.payment-reported{border-color:rgba(247,213,138,.42)}
+.private-chat-message-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:5px}
+.private-chat-message-head strong{font-size:10px;color:var(--accent)}.private-chat-message-head time{font-size:9px;color:var(--muted)}
+.private-chat-message-body{margin:0;white-space:pre-wrap;font-size:11px;line-height:1.9;color:var(--text)}
+.private-chat-message>small{display:block;margin-top:6px;color:var(--warning);font-size:9px;line-height:1.8}
+.private-chat-payment{display:grid;gap:6px;margin-top:9px;padding:10px;border:1px solid rgba(99,223,179,.25);border-radius:10px;background:rgba(20,66,59,.25)}
+.private-chat-payment strong{font-size:11px;color:#a8f0d7}.private-chat-payment p{margin:0;color:var(--text);font-size:10px}
+.private-chat-payment span{font-size:9px;color:var(--muted)}
+.private-chat-payment code{display:block;direction:ltr;text-align:left;letter-spacing:1px;padding:8px;border-radius:8px;background:rgba(0,0,0,.24);font-size:13px;color:#fff}
+.private-chat-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:9px;align-items:end}
+.private-chat-panel textarea,.private-chat-panel input{width:100%;min-width:0;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:rgba(8,12,30,.76);color:var(--text);font:inherit;font-size:11px;outline:none}
+.private-chat-panel textarea:focus,.private-chat-panel input:focus{border-color:var(--primary-2);box-shadow:0 0 0 3px rgba(129,140,248,.13)}
+.private-chat-actions{display:flex;flex-wrap:wrap;gap:8px}.private-chat-feedback{min-height:18px;margin:0;color:var(--muted);font-size:10px;line-height:1.8}
+.private-chat-subheading{margin:4px 0 0;font-size:12px;color:#dfe6ff}
+.private-chat-payment-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.private-chat-payment-form .field{min-width:0}.private-chat-payment-form .field:last-of-type{grid-column:1/-1}
+.private-chat-payment-form label,.private-chat-activate .field label{display:block;margin-bottom:4px;color:var(--muted);font-size:10px}
+.private-chat-payment-form button{grid-column:1/-1;justify-self:start}
+.private-chat-activate{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.private-chat-activate .field{width:min(180px,100%)}.private-chat-activate input{width:100%}
+@media(max-width:620px){.private-chat-compose{grid-template-columns:1fr}.private-chat-compose button{justify-self:start}.private-chat-payment-form{grid-template-columns:1fr}.private-chat-payment-form .field:last-of-type{grid-column:auto}.private-chat-message{max-width:100%}}
