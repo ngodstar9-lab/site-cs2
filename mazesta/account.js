@@ -359,7 +359,8 @@ async function refreshAccount() {
       math_solver: 'حل‌یار ریاضی',
       exam_prep: 'آمادگی امتحان',
       homework_inbox: 'صندوق تکالیف',
-      smart_planning: 'برنامه‌ریزی هوشمند'
+      smart_planning: 'برنامه‌ریزی هوشمند',
+      video_studio: 'استودیوی ساخت ویدیو'
     };
     const planRows = (Array.isArray(planFeaturesResult.data) ? planFeaturesResult.data : []).filter((row) => row.plan_code === sub?.plan_code);
     const featureOverrides = Object.fromEntries((Array.isArray(featureOverridesResult.data) ? featureOverridesResult.data : []).map((row) => [row.feature_key, row.enabled === true]));
