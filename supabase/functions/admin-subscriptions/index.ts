@@ -11,13 +11,14 @@ const json = (body: unknown, status = 200) =>
 const validUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 const FEATURE_KEYS = [
   "astral_ai","learning_center","translation_tools","smart_tutor",
-  "math_solver","exam_prep","homework_inbox","smart_planning",
+  "math_solver","exam_prep","homework_inbox","smart_planning","video_studio",
 ];
 const FEATURE_LABELS: Record<string,string> = {
   astral_ai:"هوش مصنوعی اصلی ASTRAL", learning_center:"مرکز یادگیری",
   translation_tools:"جعبه‌ابزار حرفه‌ای و تولید محتوا", smart_tutor:"معلم هوشمند",
   math_solver:"حل‌یار ریاضی", exam_prep:"آمادگی امتحان",
   homework_inbox:"صندوق تکالیف", smart_planning:"برنامه‌ریزی هوشمند",
+  video_studio:"استودیوی ساخت ویدیو",
 };
 const featureMatrix = (rows: Array<{feature_key:string;included:boolean}>, overrides: Record<string,boolean>, active:boolean) => {
   const included = new Set(rows.filter((row)=>row.included===true).map((row)=>row.feature_key));
