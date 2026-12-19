@@ -137,6 +137,11 @@ async function checkAdmin(){
   const profileResult=await supabase.from("profiles").select("role").eq("id",sessionResult.data.session.user.id).maybeSingle();
   if(profileResult.error||profileResult.data?.role!=="admin"){notice("adminCheckMessage","این صفحه فقط برای مدیر MAZESTA در دسترس است.",true);return;}
   $("adminCheckPanel").classList.add("access-hidden");$("searchPanel").classList.remove("access-hidden");
+  const presetEmail = new URLSearchParams(window.location.search).get("email");
+  if (presetEmail && /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(presetEmail)) {
+    $("userEmail").value = presetEmail;
+    $("userSearchForm").requestSubmit();
+  }
  }catch(error){notice("adminCheckMessage","بررسی دسترسی مدیر ناموفق بود: "+error.message,true);}
 }
 $("userSearchForm").addEventListener("submit",async(event)=>{
