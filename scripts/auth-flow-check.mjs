@@ -309,7 +309,7 @@ try {
       if (body.action === "grant") {
         testSubscriptionPlan = body.plan_code;
         testSubscriptionStatus = "active";
-        const grantedFeatureCount = ({ plus: 1, pro: 6, max: 8 })[testSubscriptionPlan] || 0;
+        const grantedFeatureCount = ({ plus: 1, pro: 6, max: 9 })[testSubscriptionPlan] || 0;
         return json({
           ok: true, user: account,
           subscription: { ...subscription, plan_code: testSubscriptionPlan, status: testSubscriptionStatus },
@@ -587,7 +587,7 @@ try {
   await page.locator("#subscriptionAdminNote").fill("E2E subscription integration");
   await page.locator("#subscriptionGrantButton").click();
   await page.locator("#subscriptionAdminNotice").filter({ hasText: "به مدت 45 روز فعال شد" }).waitFor();
-  await page.locator("#subscriptionAdminNotice").filter({ hasText: "8 قابلیت" }).waitFor();
+  await page.locator("#subscriptionAdminNotice").filter({ hasText: "9 قابلیت" }).waitFor();
   const grantCall = apiCalls.filter(call => call.path.endsWith("/functions/v1/admin-subscriptions") && call.body.action === "grant").at(-1);
   assert.equal(grantCall?.body?.user_id, "55555555-5555-4555-8555-555555555555");
   assert.equal(grantCall?.body?.plan_code, "max");
@@ -640,6 +640,14 @@ try {
   await secondTab.locator("#accountContent").waitFor({ state: "visible" });
   assert.equal(await secondTab.locator("#accountEmail").textContent(), "existing@example.test");
   console.log("✓ customer account page shows owned data and keeps the login after reload and new tab");
+
+  // Max/admin users can open the local-only Video Studio UI; generation itself needs a local ComfyUI engine.
+  await page.goto("http://127.0.0.1:4174/mazesta/video-studio.html", { waitUntil: "domcontentloaded" });
+  await page.locator("#videoStudioPanel").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#videoModeText").isVisible(), true);
+  assert.equal(await page.locator("#videoModeImage").isVisible(), true);
+  assert.equal(await page.locator("#videoGenerateButton").isDisabled(), true);
+  console.log("✓ Video Studio checks Max/admin access and exposes both local video modes without enabling generation before engine connection");
 
   // Returning to the storefront must use the exact same persisted auth key.
   await page.goto("http://127.0.0.1:4174/mazesta/index.html", { waitUntil: "domcontentloaded" });
