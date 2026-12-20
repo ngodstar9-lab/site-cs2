@@ -55,3 +55,21 @@
 .private-chat-payment-form button{grid-column:1/-1;justify-self:start}
 .private-chat-activate{display:flex;align-items:end;gap:10px;flex-wrap:wrap}.private-chat-activate .field{width:min(180px,100%)}.private-chat-activate input{width:100%}
 @media(max-width:620px){.private-chat-compose{grid-template-columns:1fr}.private-chat-compose button{justify-self:start}.private-chat-payment-form{grid-template-columns:1fr}.private-chat-payment-form .field:last-of-type{grid-column:auto}.private-chat-message{max-width:100%}}
+
+
+/* Passwordless MAZESTA access */
+.auth-access-icon{display:grid;place-items:center;width:54px;height:54px;margin:22px auto 13px;border:1px solid rgba(104,218,237,.4);border-radius:17px;background:radial-gradient(circle at 30% 20%,rgba(104,218,237,.35),transparent 65%),linear-gradient(145deg,#273879,#251b57);color:#e6fbff;font-size:26px;box-shadow:0 0 34px rgba(80,125,255,.2)}
+.auth-dialog h2{text-align:center}
+.dialog-intro{text-align:center;line-height:2}
+.auth-form input[type=email],.auth-form input[type=text]{min-height:48px}
+.auth-form input[type=email]{border-color:rgba(106,151,226,.44)}
+.auth-captcha-block{margin-top:13px;display:grid;justify-items:center;gap:4px}
+.auth-sent-panel{margin-top:14px;padding:17px 14px;border:1px solid rgba(104,218,180,.28);border-radius:16px;background:linear-gradient(145deg,rgba(18,56,52,.75),rgba(17,26,55,.8));text-align:center}
+.auth-sent-icon{display:grid;place-items:center;width:42px;height:42px;margin:0 auto 9px;border-radius:13px;background:rgba(104,218,180,.13);color:#a7e8cf;font-size:22px}
+.auth-sent-panel h3{margin:0 0 5px;color:#d9fff0;font-size:15px}
+.auth-sent-panel p{margin:0 0 10px;color:#b8c8d8;font-size:10px;line-height:2}
+.auth-sent-panel strong{display:block;max-width:100%;margin:0 auto 8px;padding:10px;border:1px solid rgba(104,218,180,.2);border-radius:10px;background:rgba(7,14,30,.55);font-size:11px;overflow-wrap:anywhere}
+.auth-sent-panel small{display:block;margin-top:8px;color:#9eaccb;font-size:9px;line-height:1.9}
+.auth-sent-panel button:disabled{opacity:.62;cursor:not-allowed;filter:saturate(.6)}
+.auth-dialog .captcha-status{min-height:15px}
+@media(max-width:680px){.auth-dialog{max-height:calc(100dvh - 24px);overflow-y:auto}.auth-sent-panel{padding:14px 12px}}
