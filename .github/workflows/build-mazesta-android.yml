@@ -1,4 +1,4 @@
-name: Build MAZESTA ASTRAL Android APK
+name: Build MAZESTA ASTRAL Android · Update 1 APK
 
 on:
   push:
@@ -68,20 +68,20 @@ jobs:
       - name: Stage APK
         run: |
           mkdir -p dist
-          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist/MAZESTA-ASTRAL-20.1.0-Android-Debug.apk
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist/MAZESTA_ASTRAL_UPDATE_1_ANDROID.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MAZESTA-ASTRAL-20.1.0-Android-APK
-          path: dist/MAZESTA-ASTRAL-20.1.0-Android-Debug.apk
+          name: MAZESTA-ASTRAL-UPDATE-1-ANDROID
+          path: dist/MAZESTA_ASTRAL_UPDATE_1_ANDROID.apk
           if-no-files-found: error
           retention-days: 90
       - name: Publish APK release
         if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: mazesta-astral-android-20.1.0-${{ github.run_number }}
-          name: MAZESTA ASTRAL Android 20.1.0
+          tag_name: mazesta-astral-update-1-${{ github.run_number }}
+          name: MAZESTA ASTRAL · Update 1
           make_latest: true
-          files: dist/MAZESTA-ASTRAL-20.1.0-Android-Debug.apk
+          files: dist/MAZESTA_ASTRAL_UPDATE_1_ANDROID.apk
           generate_release_notes: true
