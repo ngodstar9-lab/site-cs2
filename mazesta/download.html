@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#111329">
-  <meta name="description" content="دریافت بستهٔ نصب MAZESTA ASTRAL برای ویندوز">
+  <meta name="description" content="دریافت نسخه‌های Windows و Android برنامهٔ MAZESTA ASTRAL">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://hikjvtvtexzdpkrstugx.supabase.co; form-action 'self'; frame-ancestors 'none'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>دانلود MAZESTA ASTRAL</title>
@@ -22,6 +22,9 @@
     .download-status.success{border-color:rgba(104,218,180,.28);color:#a7e8cf}
     .download-status.error{border-color:rgba(255,156,170,.25);color:#ffb5c0}
     .download-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+    .download-card + .download-card{margin-top:20px}
+    .download-card h1,.download-card h2{margin:8px 0;font-size:clamp(25px,4.5vw,36px)}
+    .download-note{margin-top:14px!important;padding-top:12px;border-top:1px solid var(--line);font-size:10px!important}
   </style>
 </head>
 <body>
@@ -33,17 +36,28 @@
     </div>
   </header>
   <main class="download-wrap">
-    <section class="download-card">
+    <section class="download-card" id="android" aria-labelledby="androidDownloadTitle">
+      <div class="eyebrow">MAZESTA ASTRAL · ANDROID</div>
+      <h1 id="androidDownloadTitle">دریافت اپلیکیشن MAZESTA ASTRAL برای Android</h1>
+      <p>نسخهٔ اندروید برای استفاده از گوشی طراحی شده است. با آن می‌توانی وارد حساب MAZESTA شوی و وضعیت پلن و اشتراک خود را ببینی.</p>
+      <div class="download-status success" role="status">نسخهٔ 20.1.0 آمادهٔ دریافت است. فایل از انتشار رسمی MAZESTA در GitHub دانلود می‌شود.</div>
+      <div class="download-actions">
+        <a class="btn btn-primary" id="androidApkDownload" href="https://github.com/ngodstar9-lab/site-cs2/releases/download/mazesta-astral-android-20.1.0-8/MAZESTA-ASTRAL-20.1.0-Android-Debug.apk">دانلود فایل نصب Android (APK) <span aria-hidden="true">↓</span></a>
+        <a class="btn btn-ghost" href="https://github.com/ngodstar9-lab/site-cs2/releases/tag/mazesta-astral-android-20.1.0-8" target="_blank" rel="noopener noreferrer">جزئیات و تغییرات نسخه</a>
+      </div>
+      <p class="download-note">توجه: این بیلد با امضای Debug و برای آزمایش است؛ هنوز نسخهٔ نهایی انتشار عمومی یا Google Play نیست. ورود واقعی با ایمیل نیز به تکمیل تنظیمات هدایت و ایمیل پروژه نیاز دارد.</p>
+    </section>
+    <section class="download-card" id="windows" aria-labelledby="windowsDownloadTitle">
       <div class="eyebrow">MAZESTA ASTRAL · WINDOWS</div>
-      <h1>دریافت برنامهٔ MAZESTA ASTRAL</h1>
-      <p>صفحه ابتدا وجود فایل واقعی را در فضای دانلود بررسی می‌کند. دکمهٔ دانلود فقط وقتی نمایش داده می‌شود که بستهٔ نسخهٔ فعلی بارگذاری شده باشد.</p>
+      <h2 id="windowsDownloadTitle">دریافت برنامهٔ MAZESTA ASTRAL برای Windows</h2>
+      <p>صفحه وجود فایل واقعی بستهٔ نصب Windows را در فضای دانلود بررسی می‌کند. دکمهٔ دانلود فقط وقتی نمایش داده می‌شود که بستهٔ رسمی بارگذاری شده باشد.</p>
       <div class="download-status" id="downloadStatus" role="status" aria-live="polite">در حال بررسی وجود بستهٔ نصب…</div>
       <div class="download-actions">
         <a class="btn btn-primary" id="downloadPackageLink" href="#" hidden>دانلود بستهٔ نصب Windows</a>
         <button class="btn btn-ghost" id="downloadRetry" type="button">بررسی دوباره</button>
         <a class="btn btn-ghost" href="desktop.html">راهنمای اتصال برنامه</a>
       </div>
-      <p>نسخهٔ بستهٔ فعلی سایت: 16.0.0. با بارگذاری ZIP رسمی از پنل مدیر، دکمهٔ دانلود فعال می‌شود.</p>
+      <p>نسخهٔ بستهٔ فعلی Windows: 16.1.0. با بارگذاری ZIP رسمی از پنل مدیر، دکمهٔ دانلود فعال می‌شود.</p>
     </section>
   </main>
   <footer class="site-footer">
