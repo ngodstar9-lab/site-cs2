@@ -8,14 +8,14 @@ const js = readFileSync('src/app.js','utf8');
 test('branded email-link login only', () => {
   assert.match(html,/ارسال لینک امن ورود/);
   assert.match(html,/UPDATE 1/);
-  assert.match(html,/astral-emblem\\.svg/);
+  assert.match(html,/astral-emblem\.svg/);
   assert.doesNotMatch(html,/type="password"/i);
   assert.doesNotMatch(html,/Supabase/i);
   assert.match(js,/create_user: true/);
   assert.match(js,/auth\/v1\/otp/);
   assert.match(js,/getEmailLinkLimitState/);
   assert.match(js,/retryEmailButton/);
-  assert.match(html,/astral-emblem\\.svg/);
+  assert.match(html,/astral-emblem\.svg/);
   assert.match(html,/UPDATE 1/);
 });
 
