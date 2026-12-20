@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261220-astral-mobile">
+  <link rel="stylesheet" href="styles.css?v=20261220-passwordless-v1">
   <link rel="icon" href="assets/mazesta-mark.svg" type="image/svg+xml">
   <script src="config.js?v=20261213-turnstile"></script>
 </head>
@@ -162,21 +162,31 @@
   <dialog class="auth-dialog" id="authDialog" aria-labelledby="authTitle">
     <form method="dialog" class="dialog-close-form"><button class="dialog-close" aria-label="بستن">×</button></form>
     <div class="dialog-brand"><img src="assets/mazesta-mark.svg" alt=""><span>MAZESTA ASTRAL</span></div>
-    <div class="auth-tabs"><button class="auth-tab active" data-mode="signin" type="button">ورود</button><button class="auth-tab" data-mode="signup" type="button">ساخت حساب</button><button class="auth-tab" data-mode="reset" type="button">بازیابی رمز</button></div>
-    <h2 id="authTitle">به MAZESTA خوش آمدی</h2>
-    <p class="dialog-intro" id="authIntro">با ایمیل و گذرواژه وارد حساب خودت شو.</p>
+    <div class="auth-access-icon" aria-hidden="true">✦</div>
+    <h2 id="authTitle">ورود یا ساخت حساب</h2>
+    <p class="dialog-intro" id="authIntro">ایمیلت را وارد کن؛ لینک یک‌بارمصرف ورود برایت می‌فرستیم. اگر قبلاً حساب نداشته باشی، حساب جدید ساخته می‌شود.</p>
     <form id="authForm" class="auth-form">
-      <label for="authEmail">ایمیل</label><input id="authEmail" name="email" type="email" autocomplete="email" placeholder="name@example.com" required>
-      <div id="passwordFields"><label for="authPassword">گذرواژه</label><input id="authPassword" name="password" type="password" minlength="8" autocomplete="current-password" placeholder="حداقل ۸ نویسه" required></div>
-      <div id="confirmFields" class="hidden"><label for="authPasswordConfirm">تکرار گذرواژه</label><input id="authPasswordConfirm" type="password" minlength="8" autocomplete="new-password" placeholder="گذرواژه را دوباره وارد کن"></div>
-      <div class="captcha-block">
-        <div id="authTurnstile" class="turnstile-slot" hidden></div>
-        <p id="authCaptchaStatus" class="captcha-status" role="status" aria-live="polite"></p>
-      </div>
-      <button class="btn btn-primary auth-submit" id="authSubmit" type="submit">ورود به حساب</button>
+      <label for="authEmail">ایمیل حساب</label>
+      <input id="authEmail" name="email" type="email" inputmode="email" autocomplete="email" maxlength="254" placeholder="name@example.com" required>
+      <label for="authDisplayName">نام نمایشی <small>(اختیاری برای حساب جدید)</small></label>
+      <input id="authDisplayName" name="displayName" type="text" autocomplete="nickname" maxlength="80" placeholder="نام دلخواه">
+      <button class="btn btn-primary auth-submit" id="authSubmit" type="submit">ارسال لینک امن ورود</button>
     </form>
+    <div class="captcha-block auth-captcha-block">
+      <div id="authTurnstile" class="turnstile-slot" hidden></div>
+      <p id="authCaptchaStatus" class="captcha-status" role="status" aria-live="polite"></p>
+    </div>
+    <section id="authSentPanel" class="auth-sent-panel hidden" aria-live="polite">
+      <div class="auth-sent-icon" aria-hidden="true">✉</div>
+      <h3>لینک ورود ارسال شد</h3>
+      <p>صندوق ورودی و پوشهٔ Spam را بررسی کن. با انتخاب لینک ایمیل وارد MAZESTA می‌شوی.</p>
+      <strong id="authSentEmail" dir="ltr">—</strong>
+      <button class="btn btn-primary auth-submit" id="authResendButton" type="button" disabled>ارسال دوباره لینک</button>
+      <button class="btn btn-ghost auth-submit" id="authChangeEmail" type="button">تغییر ایمیل</button>
+      <small id="authResendHint">برای جلوگیری از ارسال تکراری، بین درخواست‌ها ۶۰ ثانیه فاصله است.</small>
+    </section>
     <p class="auth-feedback" id="authFeedback" role="status" aria-live="polite"></p>
-    <p class="privacy-hint">نشست ورود روی همین مرورگر ذخیره می‌شود تا دفعهٔ بعد لازم نباشد دوباره ثبت‌نام کنی. برای خروج از حساب، دکمهٔ خروج را بزن.</p>
+    <p class="privacy-hint">بدون گذرواژه · لینک یک‌بارمصرف · حداکثر ۳ درخواست برای هر ایمیل در هر ساعت</p>
   </dialog>
 
   <dialog class="auth-dialog" id="recoveryDialog" aria-labelledby="recoveryTitle">
@@ -215,6 +225,6 @@
   </dialog>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="app.js?v=20261220-astral-mobile"></script>
+  <script type="module" src="app.js?v=20261220-passwordless-v1"></script>
 </body>
 </html>
