@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { effectiveAdminFeatureMap } from "../_shared/feature-policy.js";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -59,7 +60,7 @@ Deno.serve(async (req: Request) => {
   if (profileError || !profile) return json({ error: "Account role lookup failed" }, 503);
 
   const { data: controls, error: controlsError } = await admin.from("account_controls")
-    .select("account_enabled,max_devices").eq("user_id", userId).maybeSingle();
+    .select("account_enabled,max_devices,updated_at").eq("user_id", userId).maybeSingle();
   if (controlsError) return json({ error: "Account access lookup failed" }, 503);
   const accountEnabled = controls?.account_enabled !== false;
   const maxDevices = Math.max(1, Math.min(20, Number(controls?.max_devices ?? 3)));
@@ -113,7 +114,7 @@ Deno.serve(async (req: Request) => {
 
   const FEATURE_KEY_SET = new Set(FEATURE_KEYS);
   const { data: entitlements, error: entitlementsError } = await admin.from("plugin_entitlements")
-    .select("plugin_id,enabled").eq("user_id", userId);
+    .select("plugin_id,enabled,updated_at").eq("user_id", userId);
   if (entitlementsError) return json({ error: "Feature access lookup failed" }, 503);
   const pluginMap: Record<string, boolean> = {};
   for (const item of entitlements ?? []) {
@@ -130,7 +131,27 @@ Deno.serve(async (req: Request) => {
 
   const adminSubscriptionBlocked = profile.role === "admin" && !!sub &&
     (["revoked", "suspended", "cancelled"].includes(String(sub.status)) || !!sub.revoked_at);
+
+  // Fetch feature overrides for admins too. Previously the admin shortcut
+  // returned every feature as enabled and discarded explicit self-denials.
+  const { data: overrideRows, error: overrideError } = await admin.from("subscription_feature_overrides")
+    .select("feature_key,enabled,updated_at").eq("user_id", userId);
+  if (overrideError) return json({ error: "Feature overrides could not be loaded" }, 503);
+  const featureEntitlements: Record<string, boolean> = {};
+  for (const row of overrideRows ?? []) {
+    if (FEATURE_KEY_SET.has(row.feature_key)) featureEntitlements[row.feature_key] = row.enabled === true;
+  }
+
+  const revisionCandidates = [
+    controls?.updated_at,
+    sub?.updated_at,
+    ...((entitlements ?? []).map((row: { updated_at?: string }) => row.updated_at)),
+    ...((overrideRows ?? []).map((row: { updated_at?: string }) => row.updated_at)),
+  ].filter((value): value is string => typeof value === "string" && Number.isFinite(Date.parse(value)));
+  const accessRevision = revisionCandidates.sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? nowIso;
+
   if (profile.role === "admin" && !adminSubscriptionBlocked) {
+    const adminFeatures = effectiveAdminFeatureMap(FEATURE_KEYS, featureEntitlements);
     return json({
       authenticated: true, active: true, is_admin: true, status: "admin_access",
       subscription: sub ? {
@@ -139,8 +160,9 @@ Deno.serve(async (req: Request) => {
       } : null,
       account_controls: { account_enabled: true, max_devices: maxDevices },
       plugin_entitlements: pluginMap,
-      plan_features: planFeaturesFor([], {}, true, true),
-      feature_entitlements: {},
+      plan_features: adminFeatures,
+      feature_entitlements: featureEntitlements,
+      access_revision: accessRevision,
       device: { id: device.id, label: device.device_label, last_seen_at: nowIso, revoked: false },
     });
   }
@@ -155,6 +177,8 @@ Deno.serve(async (req: Request) => {
       account_controls: { account_enabled: true, max_devices: maxDevices },
       plugin_entitlements: pluginMap,
       plan_features: planFeaturesFor(),
+      feature_entitlements: featureEntitlements,
+      access_revision: accessRevision,
       device: { id: device.id, label: device.device_label, last_seen_at: nowIso, revoked: false },
       message: "دسترسی این اشتراک توسط مدیر لغو یا تعلیق شده است.",
     });
@@ -171,22 +195,14 @@ Deno.serve(async (req: Request) => {
     : sub.status;
 
   const planCode = String(sub?.plan_code ?? "");
-  const [featureRowsResult, featureOverridesResult] = await Promise.all([
-    admin.from("subscription_plan_features").select("feature_key,included")
-      .eq("plan_code", planCode),
-    admin.from("subscription_feature_overrides").select("feature_key,enabled")
-      .eq("user_id", userId),
-  ]);
-  if (featureRowsResult.error || featureOverridesResult.error) {
-    return json({ error: "Plan feature catalog or user overrides could not be loaded" }, 503);
+  const { data: featureRows, error: featureRowsError } = await admin.from("subscription_plan_features")
+    .select("feature_key,included").eq("plan_code", planCode);
+  if (featureRowsError) {
+    return json({ error: "Plan feature catalog could not be loaded" }, 503);
   }
-  const planRows = featureRowsResult.data ?? [];
+  const planRows = featureRows ?? [];
   if (active && planRows.length === 0) {
     return json({ error: "The active subscription has no canonical feature catalog" }, 503);
-  }
-  const featureEntitlements: Record<string, boolean> = {};
-  for (const row of featureOverridesResult.data ?? []) {
-    if (FEATURE_KEY_SET.has(row.feature_key)) featureEntitlements[row.feature_key] = row.enabled === true;
   }
   const effectiveFeatures = planFeaturesFor(planRows, featureEntitlements, active);
 
@@ -200,6 +216,7 @@ Deno.serve(async (req: Request) => {
     plugin_entitlements: pluginMap,
     plan_features: effectiveFeatures,
     feature_entitlements: featureEntitlements,
+    access_revision: accessRevision,
     device: { id: device.id, label: device.device_label, last_seen_at: nowIso, revoked: false },
   });
 });
