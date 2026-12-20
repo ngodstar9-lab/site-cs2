@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 const required = [
-  'www/index.html','www/styles.css','www/config.js','src/app.js','src/auth-utils.js',
+  'www/index.html','www/styles.css','www/config.js','www/assets/astral-emblem.svg','src/app.js','src/auth-utils.js',
   'scripts/build-web.mjs','scripts/configure-android.mjs','scripts/android-manifest.mjs',
   'email-templates/magic-link.html','email-templates/confirm-signup.html',
   'tests/auth-utils.test.mjs','tests/android-manifest.test.mjs'
