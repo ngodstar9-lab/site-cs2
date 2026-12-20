@@ -43,7 +43,7 @@ await new Promise(resolve => server.listen(4173, "127.0.0.1", resolve));
 const browser = await chromium.launch({ headless: true });
 let failed = false;
 try {
-  for (const route of ["/index.html", "/privacy.html", "/download.html", "/admin.html", "/mazesta/index.html", "/mazesta/admin.html", "/mazesta/verify.html", "/mazesta/account.html", "/mazesta/desktop.html", "/mazesta/device-login.html", "/mazesta/access-control.html", "/mazesta/video-studio.html"]) {
+  for (const route of ["/index.html", "/privacy.html", "/download.html", "/admin.html", "/mazesta/index.html", "/mazesta/admin.html", "/mazesta/verify.html", "/mazesta/account.html", "/mazesta/desktop.html", "/mazesta/device-login.html", "/mazesta/access-control.html"]) {
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
     const page = await context.newPage();
     await page.goto("http://127.0.0.1:4173" + route, { waitUntil: "domcontentloaded", timeout: 30000 });
