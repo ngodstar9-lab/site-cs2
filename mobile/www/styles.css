@@ -23,3 +23,10 @@ body{background:radial-gradient(ellipse at 8% 2%,rgba(35,104,181,.38),transparen
 footer{color:#a7b9dd}
 .status{background:rgba(13,25,48,.84);border-color:rgba(113,169,235,.28)}
 @media(max-width:370px){.brand-icon{width:48px;height:48px;flex-basis:48px}.brand-row strong{font-size:9px}}
+
+.sent-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.sent-actions button{flex:1;min-width:120px}
+.sent-actions button:disabled{opacity:.6;cursor:not-allowed}
+.retry-hint{display:block;margin-top:9px;color:#a8bddc;font-size:9px;line-height:1.9}
+.brand-icon{width:55px;height:55px;flex:0 0 55px;border-radius:17px;border:1px solid rgba(126,211,255,.28);box-shadow:0 0 28px rgba(70,126,255,.22)}
+@media(max-width:370px){.brand-icon{width:48px;height:48px;flex-basis:48px}}
