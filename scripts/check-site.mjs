@@ -133,6 +133,7 @@ const turnstileHelper = readFileSync(path.join(root, "mazesta/turnstile.js"), "u
 assert.match(turnstileHelper, /challenges\.cloudflare\.com\/turnstile\/v0\/api\.js/);
 assert.match(turnstileHelper, /getToken\(\)/);
 const publicApp = readFileSync(path.join(root, "mazesta/app.js"), "utf8");
+const authClient = readFileSync(path.join(root, "mazesta/auth-client.js"), "utf8");
 const adminApp = readFileSync(path.join(root, "mazesta/admin.js"), "utf8");
 const desktopApp = readFileSync(path.join(root, "mazesta/desktop.js"), "utf8");
 assert.match(desktopApp, /function showDesktopResult\(data\)/);
@@ -180,7 +181,7 @@ assert.match(publicApp, /shouldCreateUser:\s*true/);
 assert.match(publicApp, /emailRedirectTo:\s*pageRedirectUrl\(\)/);
 assert.match(publicApp, /recordEmailLinkAttempt/);
 assert.doesNotMatch(publicApp, /signInWithPassword/);
-assert.match(publicApp, /verify\.html/);
+assert.match(authClient, /mazesta\/verify\.html/);
 assert.match(adminApp, /verify\.html/);
 
 console.log("All Noor Quran and MAZESTA static-site checks passed.");
