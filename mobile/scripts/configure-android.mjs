@@ -1,22 +1,9 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { patchAndroidManifest } from './android-manifest.mjs';
 
 const manifest = resolve('android/app/src/main/AndroidManifest.xml');
-let xml = readFileSync(manifest, 'utf8');
-
-if (!xml.includes('com.mazesta.astral')) {
-  const start = xml.indexOf('<activity');
-  const end = xml.indexOf('</activity>', start);
-  if (start < 0 || end < 0) throw new Error('Android main activity was not found.');
-  const filter = '<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="com.mazesta.astral" android:host="auth" android:pathPrefix="/callback"/></intent-filter>';
-  xml = xml.slice(0, end) + filter + xml.slice(end);
-}
-if (!xml.includes('android.permission.INTERNET')) {
-  const start = xml.indexOf('<manifest');
-  const end = xml.indexOf('>', start);
-  if (start < 0 || end < 0) throw new Error('Android manifest is malformed.');
-  xml = xml.slice(0, end + 1) + '<uses-permission android:name="android.permission.INTERNET"/>' + xml.slice(end + 1);
-}
+const xml = patchAndroidManifest(readFileSync(manifest, 'utf8'));
 writeFileSync(manifest, xml);
 
 const res = resolve('android/app/src/main/res');
