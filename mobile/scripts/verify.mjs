@@ -1,16 +1,16 @@
 import { existsSync, readFileSync } from 'node:fs';
 const required = [
-  'www/index.html','www/styles.css','www/config.js','www/assets/astral-emblem.svg','src/app.js','src/auth-utils.js',
+  'www/index.html','www/styles.css','www/config.js','www/assets/astral-emblem.svg','src/app.js','src/auth-utils.js','src/email-limit.js',
   'scripts/build-web.mjs','scripts/configure-android.mjs','scripts/android-manifest.mjs',
   'email-templates/magic-link.html','email-templates/confirm-signup.html',
-  'tests/auth-utils.test.mjs','tests/android-manifest.test.mjs'
+  'tests/auth-utils.test.mjs','tests/android-manifest.test.mjs','tests/email-limit.test.mjs'
 ];
 for (const file of required) if (!existsSync(file)) throw new Error('Missing: ' + file);
 const html = readFileSync('www/index.html','utf8');
 const app = readFileSync('src/app.js','utf8');
 const manifestScript = readFileSync('scripts/configure-android.mjs','utf8');
 if (/Supabase/i.test(html)) throw new Error('Backend name must not appear in UI.');
-for (const id of ['emailForm','email','sentView','accountView','planName','logout']) {
+for (const id of ['emailForm','email','sentView','accountView','planName','logout','retryEmailButton']) {
   if (!html.includes('id="' + id + '"')) throw new Error('Missing UI id: ' + id);
 }
 for (const feature of ['/auth/v1/otp','appUrlOpen','appStateChange','SecureStorage','/rest/v1/subscriptions','parseAuthCallback']) {
