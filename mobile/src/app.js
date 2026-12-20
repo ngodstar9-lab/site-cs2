@@ -13,6 +13,7 @@ let session = null;
 let user = null;
 let busy = false;
 let refreshPromise = null;
+let restorePromise = null;
 let lastHandledCallback = '';
 
 function setStatus(message, kind) {
@@ -97,7 +98,7 @@ async function loadSubscription() {
   box.textContent = 'در حال دریافت وضعیت اشتراک…';
   box.className = 'info';
   try {
-    const path = '/rest/v1/subscriptions?select=plan_code,status,expires_at,revoked_at,created_at&user_id=eq.' +
+    const path = '/rest/v1/subscriptions?select=plan_code,status,starts_at,expires_at,revoked_at,created_at&user_id=eq.' +
       encodeURIComponent(user.id) + '&order=created_at.desc&limit=1';
     const rows = await request(path, { token: session.access_token });
     const row = Array.isArray(rows) ? rows[0] : null;
@@ -174,33 +175,54 @@ function isInvalidRefreshToken(error) {
 
 async function restoreSession() {
   if (!Capacitor.isNativePlatform()) return;
-  try {
-    const stored = await SecureStorage.get({ key: sessionKey });
-    if (!stored || !stored.value) return;
-    const tokens = await request('/auth/v1/token?grant_type=refresh_token', {
-      method: 'POST',
-      body: { refresh_token: stored.value }
-    });
-    if (!tokens.access_token || !tokens.refresh_token) throw new Error('invalid_session');
-    const nextSession = {
-      access_token: tokens.access_token,
-      refresh_token: tokens.refresh_token,
-      expires_at: Date.now() + Number(tokens.expires_in || 3600) * 1000
-    };
-    await saveRefreshToken(nextSession.refresh_token);
-    const nextUser = tokens.user || await loadUser(nextSession.access_token);
-    session = nextSession;
-    user = nextUser;
-    await showAccount();
-  } catch (error) {
-    session = null;
-    user = null;
-    // Keep the stored refresh token on network failures so the user is not
-    // signed out just because the phone is temporarily offline.
-    if (isInvalidRefreshToken(error)) {
-      try { await removeRefreshToken(); } catch (_) {}
+  if (restorePromise) return restorePromise;
+
+  restorePromise = (async () => {
+    let attemptedRefreshToken = '';
+    try {
+      const stored = await SecureStorage.get({ key: sessionKey });
+      if (!stored || !stored.value) return;
+      attemptedRefreshToken = stored.value;
+
+      const tokens = await request('/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        body: { refresh_token: attemptedRefreshToken }
+      });
+      if (!tokens.access_token || !tokens.refresh_token) throw new Error('invalid_session');
+      const nextSession = {
+        access_token: tokens.access_token,
+        refresh_token: tokens.refresh_token,
+        expires_at: Date.now() + Number(tokens.expires_in || 3600) * 1000
+      };
+      await saveRefreshToken(nextSession.refresh_token);
+      const nextUser = tokens.user || await loadUser(nextSession.access_token);
+      session = nextSession;
+      user = nextUser;
+      await showAccount();
+    } catch (error) {
+      // Do not let a stale restore attempt erase a newer login completed
+      // while the network request was still in flight.
+      if (!session || session.refresh_token === attemptedRefreshToken) {
+        session = null;
+        user = null;
+      }
+
+      // Remove only the exact expired token this restore tried to use.
+      // A newer callback may already have written another token to Keystore.
+      if (attemptedRefreshToken && isInvalidRefreshToken(error)) {
+        try {
+          const latest = await SecureStorage.get({ key: sessionKey });
+          if (latest && latest.value === attemptedRefreshToken) await removeRefreshToken();
+        } catch (_) {}
+      }
+      setStatus(safeError(error), 'error');
     }
-    setStatus(safeError(error), 'error');
+  })();
+
+  try {
+    return await restorePromise;
+  } finally {
+    restorePromise = null;
   }
 }
 
