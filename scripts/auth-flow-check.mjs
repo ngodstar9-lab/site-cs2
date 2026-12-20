@@ -259,6 +259,7 @@ try {
       price_minor: null, currency: "EUR", is_active: true,
       checkout_enabled: false, sort_order: 1
     }]);
+    if (url.pathname.endsWith("/auth/v1/otp")) return json({});
     if (url.pathname.endsWith("/auth/v1/signup")) {
       return json(signupResponses[Math.min(signupIndex++, signupResponses.length - 1)]);
     }
@@ -375,74 +376,48 @@ try {
     return json({});
   });
 
-  // Duplicate account: Supabase deliberately returns an obfuscated user with no identities.
+  // Passwordless sign-in and account creation both use the same one-time email link.
   await page.goto("http://127.0.0.1:4174/mazesta/index.html", { waitUntil: "domcontentloaded" });
   await page.locator("#openAuthTop").click();
-  await page.locator('.auth-tab[data-mode="signup"]').click();
+  assert.equal(await page.locator("#authPassword").count(), 0);
+  assert.equal(await page.locator(".auth-tab").count(), 0);
   await page.locator("#authTurnstile [data-testid='turnstile-pass']").click();
   await page.locator("#authEmail").fill("existing@example.test");
-  await page.locator("#authPassword").fill("NotARealPassword-12345");
-  await page.locator("#authPasswordConfirm").fill("NotARealPassword-12345");
+  await page.locator("#authDisplayName").fill("Existing User");
   await page.locator("#authSubmit").click();
-  await page.locator("#authFeedback").filter({ hasText: "این ایمیل از قبل حساب دارد" }).waitFor();
-  assert.match(await page.locator("#authFeedback").textContent(), /از قبل حساب دارد/);
-  const duplicateCall = apiCalls.find(call => call.path.endsWith("/auth/v1/signup"));
-  assert.equal(duplicateCall?.body?.gotrue_meta_security?.captcha_token, "cloudflare-e2e-token");
-  assert.match(duplicateCall?.url || "", /verify\.html/);
-  console.log("✓ duplicate signup is not reported as a successful new registration");
+  await page.locator("#authSentPanel").waitFor({ state: "visible" });
+  assert.match(await page.locator("#authFeedback").textContent(), /لینک یک‌بارمصرف/);
+  const firstOtp = apiCalls.filter(call => call.path.endsWith("/auth/v1/otp")).at(-1);
+  assert.equal(firstOtp?.body?.email, "existing@example.test");
+  assert.equal(firstOtp?.body?.create_user, true);
+  assert.equal(firstOtp?.body?.data?.display_name, "Existing User");
+  assert.equal(firstOtp?.body?.gotrue_meta_security?.captcha_token, "cloudflare-e2e-token");
+  assert.equal(new URL(firstOtp?.url).searchParams.get("redirect_to"), "https://ngodstar9-lab.github.io/site-cs2/mazesta/verify.html");
+  assert.equal(await page.locator("#authResendButton").isDisabled(), true);
+  console.log("✓ existing users receive a one-time email login link with CAPTCHA and PKCE return URL");
 
-  // A fresh account gets a confirmation-pending message, not a false signed-in state.
-  await page.locator('.auth-tab[data-mode="signup"]').click();
+  // A different email uses the same flow and creates the account automatically.
+  await page.locator("#authChangeEmail").click();
   await page.locator("#authTurnstile [data-testid='turnstile-pass']").click();
   await page.locator("#authEmail").fill("new@example.test");
-  await page.locator("#authPassword").fill("NotARealPassword-67890");
-  await page.locator("#authPasswordConfirm").fill("NotARealPassword-67890");
+  await page.locator("#authDisplayName").fill("New User");
   await page.locator("#authSubmit").click();
-  await page.locator("#authFeedback").filter({ hasText: "ایمیل تأیید را باز کن" }).waitFor();
-  console.log("✓ new signup waits for email verification instead of pretending there is a session");
+  await page.locator("#authSentPanel").waitFor({ state: "visible" });
+  const otpCalls = apiCalls.filter(call => call.path.endsWith("/auth/v1/otp"));
+  assert.equal(otpCalls.length, 2);
+  assert.equal(otpCalls[1]?.body?.email, "new@example.test");
+  assert.equal(otpCalls[1]?.body?.create_user, true);
+  assert.equal(otpCalls[1]?.body?.data?.display_name, "New User");
+  console.log("✓ new accounts use the same email-link flow without password fields");
 
-  // Failed login keeps the entered password and sends the Turnstile token to Supabase.
-  await page.locator('.auth-tab[data-mode="signin"]').click();
-  assert.equal(await page.locator("#authPasswordConfirm").evaluate(element => element.required), false);
-  await page.locator("#authTurnstile [data-testid='turnstile-pass']").click();
-  await page.locator("#authCaptchaStatus").filter({ hasText: "تأیید شد" }).waitFor();
-  await page.locator("#authEmail").fill("existing@example.test");
-  await page.locator("#authPassword").fill("WrongButTestOnly-12345");
-  await page.locator("#authSubmit").click();
-  try {
-    await page.waitForFunction(() => {
-      const feedback = document.querySelector("#authFeedback")?.textContent || "";
-      return feedback.includes("ایمیل یا گذرواژه") || feedback.includes("آزمون امنیتی");
-    }, { timeout: 10000 });
-  } catch {
-    const diagnostic = {
-      feedback: await page.locator("#authFeedback").textContent(),
-      captchaStatus: await page.locator("#authCaptchaStatus").textContent(),
-      passwordConfirmRequired: await page.locator("#authPasswordConfirm").evaluate(element => element.required),
-      passwordValuePresent: Boolean(await page.locator("#authPassword").inputValue()),
-      recentCalls: apiCalls.slice(-8).map(call => ({ method: call.method, path: call.path, captcha: Boolean(call.body?.gotrue_meta_security?.captcha_token) }))
-    };
-    throw new Error("Login flow did not return feedback: " + JSON.stringify(diagnostic));
-  }
-  assert.match(await page.locator("#authFeedback").textContent(), /ایمیل یا گذرواژه/);
-  assert.equal(await page.locator("#authPassword").inputValue(), "WrongButTestOnly-12345");
-  const signinCall = apiCalls.find(call => call.path.endsWith("/auth/v1/token"));
-  assert.equal(signinCall?.body?.gotrue_meta_security?.captcha_token, "cloudflare-e2e-token");
-  console.log("✓ failed login preserves the password field and submits the CAPTCHA token");
+  // The PKCE callback exchange must produce a visible success state.
+  await page.goto("http://127.0.0.1:4174/mazesta/verify.html?code=mock-email-pkce-code&type=email", { waitUntil: "domcontentloaded" });
+  await page.locator("#verifyTitle").filter({ hasText: "ورود با موفقیت انجام شد" }).waitFor({ timeout: 15000 });
+  assert.ok(apiCalls.some(call => call.path.endsWith("/auth/v1/token") && new URL(call.url).searchParams.get("grant_type") === "pkce"));
+  assert.match(await page.locator("#verifyIntro").textContent(), /نشست ورود ذخیره شده است/);
+  console.log("✓ magic-link PKCE callback completes sign-in and shows the branded success page");
 
-  // Password reset uses the safe verification page and is CAPTCHA-protected.
-  await page.locator('.auth-tab[data-mode="reset"]').click();
-  assert.equal(await page.locator("#authPasswordConfirm").evaluate(element => element.required), false);
-  await page.locator("#authTurnstile [data-testid='turnstile-pass']").click();
-  await page.locator("#authEmail").fill("existing@example.test");
-  await page.locator("#authSubmit").click();
-  await page.locator("#authFeedback").filter({ hasText: "بازیابی" }).waitFor();
-  const resetCall = apiCalls.find(call => call.path.endsWith("/auth/v1/recover"));
-  assert.equal(resetCall?.body?.gotrue_meta_security?.captcha_token, "cloudflare-e2e-token");
-  assert.equal(new URL(resetCall.url).searchParams.get("redirect_to"), "https://ngodstar9-lab.github.io/site-cs2/mazesta/verify.html");
-  console.log("✓ password recovery includes CAPTCHA and redirects to verify.html");
-
-  // Admin login is also protected and retains the password after rejection.
+// Admin login is also protected and retains the password after rejection.
   await page.goto("http://127.0.0.1:4174/mazesta/admin.html", { waitUntil: "domcontentloaded" });
   await page.locator("#adminLoginForm").waitFor({ state: "visible" });
   try {
