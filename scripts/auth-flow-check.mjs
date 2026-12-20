@@ -611,6 +611,7 @@ try {
   // The customer account page restores the same session and lets the owner accept an offer.
   await page.goto("http://127.0.0.1:4174/mazesta/account.html", { waitUntil: "domcontentloaded" });
   await page.locator("#accountContent").waitFor({ state: "visible" });
+  await page.locator("#accountPageNotice").filter({ hasText: "اطلاعات حساب به‌روز است" }).waitFor();
   assert.equal(await page.locator("#accountCurrentEmail").inputValue(), "existing@example.test");
   const actualPlanFeatures = await page.locator("#accountPlanFeatures").innerText();
   assert.match(actualPlanFeatures, /معلم هوشمند — فعال/);
