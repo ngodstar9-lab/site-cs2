@@ -1,5 +1,6 @@
 import { supabase, MAZESTA_VERIFY_URL } from './auth-client.js';
 import { TurnstileGate } from './turnstile.js';
+import { getEmailLinkLimitState, recordEmailLinkAttempt, formatEmailLinkWait } from './email-link-limit.js';
 
 const $ = (selector) => document.querySelector(selector);
 const authDialog = $('#authDialog');
@@ -9,8 +10,11 @@ const authCaptcha = new TurnstileGate({
   container: $('#authTurnstile'),
   status: $('#authCaptchaStatus')
 });
-let authMode = 'signin';
 let currentSession = null;
+let authBusy = false;
+let currentAuthEmail = '';
+let resendTimer = null;
+const emailAttemptMemory = new Map();
 let selectedProductForRequest = null;
 let productCatalog = new Map();
 let toastTimer;
@@ -38,90 +42,38 @@ function pageRedirectUrl() {
 }
 
 function friendlyAuthError(error) {
-  const code = error?.code || '';
-  const message = error?.message || '';
+  const code = String(error?.code || '');
+  const message = String(error?.message || '');
 
-  if (code === 'invalid_credentials' || code === 'invalid_grant' || /invalid login credentials/i.test(message)) {
-    return 'ایمیل یا گذرواژه درست نیست. اگر حساب را قبلاً ساخته‌ای، از تب «بازیابی رمز» برای تعیین گذرواژهٔ تازه استفاده کن.';
+  if (/over_email_send_rate_limit|over_request_rate_limit|too many requests/i.test(code + ' ' + message)) {
+    return 'درخواست‌های ارسال ایمیل زیاد شده است. کمی صبر کن و دوباره تلاش کن.';
   }
-  if (code === 'email_not_confirmed') {
-    return 'ایمیل حساب هنوز تأیید نشده است. صندوق ورودی و پوشهٔ Spam را بررسی کن و لینک تأیید را باز کن.';
+  if (/captcha_failed|captcha_required/i.test(code + ' ' + message)) {
+    return 'بررسی امنیتی کامل نشد. آزمون ضدربات را دوباره انجام بده.';
   }
-  if (code === 'over_email_send_rate_limit' || message.includes('For security purposes')) {
-    return 'ارسال ایمیل در بازهٔ کوتاه محدود شده است. ایمیل قبلی را بررسی کن و درخواست تازه را پشت‌سرهم نفرست.';
+  if (/redirect_url_not_allowed|redirect url/i.test(code + ' ' + message)) {
+    return 'لینک بازگشت ورود هنوز در تنظیمات MAZESTA فعال نشده است.';
   }
-  if (code === 'user_already_exists' || code === 'email_exists') {
-    return 'با این ایمیل حساب وجود دارد. از بخش ورود یا بازیابی گذرواژه استفاده کن.';
+  if (/network|fetch|timeout|aborterror/i.test(code + ' ' + message)) {
+    return 'اتصال اینترنت برقرار نیست؛ اتصال را بررسی کن.';
   }
-  if (code === 'weak_password') {
-    return 'گذرواژه انتخابی ضعیف است؛ یک گذرواژهٔ قوی‌تر وارد کن.';
+  if (/email_not_confirmed/i.test(code + ' ' + message)) {
+    return 'ایمیل حساب هنوز تأیید نشده است. یک لینک ورود تازه درخواست کن.';
   }
-  if (code === 'captcha_failed' || code === 'captcha_required') {
-    return 'بررسی ضدربات تأیید نشد. آزمون Cloudflare را دوباره انجام بده.';
-  }
-  if (code === 'redirect_url_not_allowed' || message.toLowerCase().includes('redirect url')) {
-    return 'آدرس بازگشت در Supabase مجاز نیست. نشانی verify.html باید در Redirect URLs ثبت شود.';
-  }
-  if (code === 'otp_expired' || message.toLowerCase().includes('one-time token')) {
-    return 'پیوند ایمیل قبلاً استفاده شده یا اعتبارش تمام شده است. درخواست تازه‌ای بفرست.';
-  }
-  return message || 'خطای نامشخص رخ داد. دوباره تلاش کن.';
+  return 'ارسال لینک انجام نشد. ایمیل را بررسی کن و دوباره تلاش کن.';
 }
 
-function openAuth(mode = 'signin') {
-  setAuthMode(mode);
+function openAuth() {
+  $("#authTitle").textContent = "ورود یا ساخت حساب";
+  $("#authIntro").textContent = "ایمیلت را وارد کن؛ لینک یک‌بارمصرف ورود برایت می‌فرستیم. اگر قبلاً حساب نداشته باشی، حساب جدید ساخته می‌شود.";
+  $("#authForm").classList.remove("hidden");
+  $("#authSentPanel").classList.add("hidden");
+  setAuthFeedback("");
   if (!authDialog.open) authDialog.showModal();
   authCaptcha.mount().catch((error) => {
-    console.error('Cloudflare Turnstile initialization failed:', error);
-    setAuthFeedback('بارگذاری آزمون ضدربات انجام نشد. اتصال اینترنت را بررسی کن.', true);
+    console.error("Cloudflare Turnstile initialization failed:", error);
+    setAuthFeedback("آزمون امنیتی در دسترس نیست. اتصال اینترنت را بررسی کن.", true);
   });
-}
-
-function setAuthMode(mode) {
-  authMode = mode;
-  document.querySelectorAll('.auth-tab').forEach((tab) => tab.classList.toggle('active', tab.dataset.mode === mode));
-  const title = $('#authTitle');
-  const intro = $('#authIntro');
-  const submit = $('#authSubmit');
-  const passwordFields = $('#passwordFields');
-  const confirmFields = $('#confirmFields');
-  const password = $('#authPassword');
-  const passwordConfirm = $('#authPasswordConfirm');
-  if (mode === 'signup') {
-    title.textContent = 'حساب MAZESTA بساز';
-    intro.textContent = 'ایمیل و یک گذرواژهٔ قوی وارد کن.';
-    submit.textContent = 'ساخت حساب';
-    passwordFields.classList.remove('hidden');
-    confirmFields.classList.remove('hidden');
-    password.autocomplete = 'new-password';
-    password.required = true;
-    passwordConfirm.required = true;
-  } else if (mode === 'reset') {
-    title.textContent = 'بازیابی گذرواژه';
-    intro.textContent = 'لینک بازیابی به ایمیلت ارسال می‌شود.';
-    submit.textContent = 'ارسال لینک بازیابی';
-    passwordFields.classList.add('hidden');
-    confirmFields.classList.add('hidden');
-    password.required = false;
-    passwordConfirm.required = false;
-  } else {
-    title.textContent = 'به MAZESTA خوش آمدی';
-    intro.textContent = 'با ایمیل و گذرواژه وارد حساب خودت شو.';
-    submit.textContent = 'ورود به حساب';
-    passwordFields.classList.remove('hidden');
-    confirmFields.classList.add('hidden');
-    password.autocomplete = 'current-password';
-    password.required = true;
-    passwordConfirm.required = false;
-  }
-  setAuthFeedback('');
-  authCaptcha.reset();
-  if (authDialog.open) {
-    authCaptcha.mount().catch((error) => {
-      console.error('Cloudflare Turnstile initialization failed:', error);
-      setAuthFeedback('بارگذاری آزمون ضدربات انجام نشد. اتصال اینترنت را بررسی کن.', true);
-    });
-  }
 }
 
 function formatPrice(product) {
@@ -449,66 +401,149 @@ async function signOut() {
   }
 }
 
-async function handleAuthSubmit(event) {
-  event.preventDefault();
-  const email = $('#authEmail').value.trim().toLowerCase();
-  const password = $('#authPassword').value;
-  const submit = $('#authSubmit');
-  submit.disabled = true;
-  submit.textContent = 'در حال انجام…';
-  setAuthFeedback('');
+async function emailBucketKey(email) {
+  const normalized = email.trim().toLowerCase();
+  if (window.crypto?.subtle && window.TextEncoder) {
+    const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(normalized));
+    return Array.from(new Uint8Array(digest)).map((value) => value.toString(16).padStart(2, "0")).join("");
+  }
+  // Fallback hash is only used for local UI throttling, never authentication.
+  let hash = 2166136261;
+  for (let index = 0; index < normalized.length; index += 1) {
+    hash ^= normalized.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16);
+}
+
+async function readEmailLinkAttempts(email) {
+  const key = await emailBucketKey(email);
+  try {
+    const buckets = JSON.parse(localStorage.getItem("mazesta_email_link_attempts_v1") || "{}");
+    const rows = Array.isArray(buckets[key]) ? buckets[key] : [];
+    return { key, rows };
+  } catch {
+    return { key, rows: emailAttemptMemory.get(key) || [] };
+  }
+}
+
+async function saveEmailLinkAttempts(key, rows) {
+  emailAttemptMemory.set(key, rows);
+  try {
+    const buckets = JSON.parse(localStorage.getItem("mazesta_email_link_attempts_v1") || "{}");
+    buckets[key] = rows;
+    const entries = Object.entries(buckets).slice(-40);
+    localStorage.setItem("mazesta_email_link_attempts_v1", JSON.stringify(Object.fromEntries(entries)));
+  } catch {
+    // The in-memory fallback still prevents rapid duplicate clicks this session.
+  }
+}
+
+async function updateAuthResendState() {
+  const button = $("#authResendButton");
+  const hint = $("#authResendHint");
+  if (!button || !currentAuthEmail || $("#authSentPanel").classList.contains("hidden")) return;
+  const { rows } = await readEmailLinkAttempts(currentAuthEmail);
+  const state = getEmailLinkLimitState(rows);
+  button.disabled = !state.canSend || authBusy;
+  if (state.reason === "hourly_limit") {
+    button.textContent = "سهمیهٔ ارسال این ایمیل کامل شده";
+    hint.textContent = "برای حفظ امنیت حساب، تا پایان بازهٔ یک‌ساعته درخواست دیگری نمی‌توانی بفرستی.";
+  } else if (state.reason === "cooldown") {
+    button.textContent = "ارسال دوباره پس از " + formatEmailLinkWait(state.retryAt - Date.now());
+    hint.textContent = "بین هر دو درخواست حداقل ۶۰ ثانیه فاصله لازم است؛ " + state.remaining + " فرصت دیگر باقی مانده.";
+  } else {
+    button.textContent = "ارسال دوباره لینک";
+    hint.textContent = "برای این ایمیل " + state.remaining + " فرصت ارسال در این ساعت باقی مانده است.";
+  }
+}
+
+function startAuthResendTimer() {
+  if (resendTimer) window.clearInterval(resendTimer);
+  updateAuthResendState().catch((error) => console.warn("Email resend status:", error));
+  resendTimer = window.setInterval(() => {
+    updateAuthResendState().catch((error) => console.warn("Email resend status:", error));
+  }, 1000);
+}
+
+async function sendEmailAccessLink(email, isResend = false) {
+  if (authBusy) return;
+  const normalizedEmail = email.trim().toLowerCase();
+  const displayName = $("#authDisplayName").value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    setAuthFeedback("ایمیل را به شکل درست وارد کن.", true);
+    return;
+  }
+  if (displayName.length > 80) {
+    setAuthFeedback("نام نمایشی نباید بیشتر از ۸۰ نویسه باشد.", true);
+    return;
+  }
+
+  let attemptKey = "";
   try {
     const captchaToken = authCaptcha.getToken();
-    const captchaOptions = captchaToken ? { captchaToken } : {};
-
-    if (authMode === 'signup') {
-      const confirm = $('#authPasswordConfirm').value;
-      if (password.length < 8) throw new Error('گذرواژه باید حداقل ۸ نویسه داشته باشد.');
-      if (password !== confirm) throw new Error('تکرار گذرواژه با گذرواژه یکسان نیست.');
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: pageRedirectUrl(), ...captchaOptions }
-      });
-      if (error) throw error;
-      if (Array.isArray(data.user?.identities) && data.user.identities.length === 0) {
-        setAuthFeedback('این ایمیل از قبل حساب دارد. ساخت حساب تازه انجام نشد و این گذرواژه روی حساب قبلی تنظیم نشده است. از بخش ورود یا بازیابی رمز استفاده کن.', true);
-      } else if (data.session) {
-        setAuthFeedback('حساب ساخته شد و وارد شدی.');
-        showToast('حساب MAZESTA ساخته شد.');
-      } else {
-        setAuthFeedback('درخواست ساخت حساب ثبت شد. ایمیل تأیید را باز کن؛ صفحهٔ MAZESTA باز می‌شود و با زدن دکمهٔ «تأیید ایمیل» حساب فعال می‌شود.');
-      }
-    } else if (authMode === 'reset') {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: pageRedirectUrl(),
-        ...captchaOptions
-      });
-      if (error) throw error;
-      setAuthFeedback('درخواست بازیابی ثبت شد. ایمیل «بازیابی گذرواژه» را باز کن؛ در صفحهٔ MAZESTA تأیید را بزن و گذرواژهٔ تازه را انتخاب کن.');
-    } else {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-        options: captchaOptions
-      });
-      if (error) throw error;
-      setAuthFeedback('ورود موفق بود.');
-      showToast('خوش آمدی!');
-      window.setTimeout(() => authDialog.close(), 550);
+    const bucket = await readEmailLinkAttempts(normalizedEmail);
+    attemptKey = bucket.key;
+    const state = getEmailLinkLimitState(bucket.rows);
+    if (!state.canSend) {
+      setAuthFeedback(
+        state.reason === "hourly_limit"
+          ? "برای این ایمیل در یک ساعت اخیر سه درخواست ثبت شده است. بعداً دوباره تلاش کن."
+          : "برای ارسال درخواست بعدی " + formatEmailLinkWait(state.retryAt - Date.now()) + " صبر کن.",
+        true
+      );
+      if (isResend) await updateAuthResendState();
+      return;
     }
+
+    const reserved = recordEmailLinkAttempt(state.attempts);
+    await saveEmailLinkAttempts(attemptKey, reserved);
+    authBusy = true;
+    $("#authSubmit").disabled = true;
+    $("#authResendButton").disabled = true;
+    if (isResend) $("#authResendButton").textContent = "در حال ارسال لینک…";
+    else $("#authSubmit").textContent = "در حال ارسال لینک امن…";
+    setAuthFeedback("");
+
+    const { error } = await supabase.auth.signInWithOtp({
+      email: normalizedEmail,
+      options: {
+        emailRedirectTo: pageRedirectUrl(),
+        shouldCreateUser: true,
+        data: displayName ? { display_name: displayName } : {},
+        ...(captchaToken ? { captchaToken } : {})
+      }
+    });
+    if (error) throw error;
+
+    currentAuthEmail = normalizedEmail;
+    $("#authSentEmail").textContent = normalizedEmail;
+    $("#authForm").classList.add("hidden");
+    $("#authSentPanel").classList.remove("hidden");
+    setAuthFeedback("لینک یک‌بارمصرف به ایمیلت ارسال شد. پوشهٔ Spam را هم بررسی کن.");
+    showToast("درخواست لینک ورود ثبت شد.");
+    startAuthResendTimer();
   } catch (error) {
     setAuthFeedback(friendlyAuthError(error), true);
+    if (isResend) await updateAuthResendState();
   } finally {
-    // Keep the entered sign-in password visible after a failed attempt.
-    if (authMode === 'signin') $('#authPassword').value = password;
-    submit.disabled = false;
-    submit.textContent = authMode === 'signup' ? 'ساخت حساب' : authMode === 'reset' ? 'ارسال لینک بازیابی' : 'ورود به حساب';
-    authCaptcha.reset();
-    if (authDialog.open) {
-      authCaptcha.mount().catch((error) => console.error('Turnstile refresh failed:', error));
+    authBusy = false;
+    $("#authSubmit").disabled = false;
+    $("#authSubmit").textContent = "ارسال لینک امن ورود";
+    if ($("#authDialog").open) {
+      authCaptcha.reset();
+      authCaptcha.mount().catch((error) => {
+        console.error("Turnstile refresh failed:", error);
+        $("#authCaptchaStatus").textContent = "آزمون امنیتی بارگذاری نشد؛ اتصال اینترنت را بررسی کن.";
+      });
     }
+    if (attemptKey && isResend) await updateAuthResendState();
   }
+}
+
+async function handleAuthSubmit(event) {
+  event.preventDefault();
+  await sendEmailAccessLink($("#authEmail").value);
 }
 
 async function handlePasswordRecovery(event) {
@@ -545,10 +580,20 @@ function wireUi() {
   $('#heroAuth').addEventListener('click', () => openAuth('signup'));
   $('#openAuthAccount').addEventListener('click', () => openAuth('signin'));
   $('#authForm').addEventListener('submit', handleAuthSubmit);
+  $('#authResendButton').addEventListener('click', () => sendEmailAccessLink(currentAuthEmail, true));
+  $('#authChangeEmail').addEventListener('click', () => {
+    if (resendTimer) window.clearInterval(resendTimer);
+    $('#authSentPanel').classList.add('hidden');
+    $('#authForm').classList.remove('hidden');
+    $('#authEmail').value = currentAuthEmail;
+    setAuthFeedback('');
+    authCaptcha.reset();
+    authCaptcha.mount().catch((error) => console.error('Turnstile refresh failed:', error));
+    $('#authEmail').focus();
+  });
   $('#recoveryForm').addEventListener('submit', handlePasswordRecovery);
   $('#requestForm').addEventListener('submit', handlePurchaseRequestSubmit);
   $('#requestPurchaseType').addEventListener('change', () => $('#requestIntervalWrap').classList.toggle('hidden', $('#requestPurchaseType').value === 'one_time'));
-  document.querySelectorAll('.auth-tab').forEach((tab) => tab.addEventListener('click', () => setAuthMode(tab.dataset.mode)));
   $('#menuToggle').addEventListener('click', () => {
     const nav = $('#mainNav');
     const isOpen = nav.classList.toggle('open');
