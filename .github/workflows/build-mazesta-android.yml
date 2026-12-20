@@ -1,0 +1,79 @@
+name: Build MAZESTA ASTRAL Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/build-mazesta-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mazesta-astral-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package.json
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install dependencies
+        working-directory: mobile
+        run: npm install --no-audit --no-fund
+      - name: Run source checks
+        working-directory: mobile
+        run: |
+          npm test
+          npm run build:web
+          npm run verify
+      - name: Create native Android project
+        working-directory: mobile
+        run: npx cap add android
+      - name: Configure app identity and email deep link
+        working-directory: mobile
+        run: node scripts/configure-android.mjs
+      - name: Sync native project
+        working-directory: mobile
+        run: npx cap sync android
+      - name: Build installable debug APK
+        working-directory: mobile/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
+      - name: Stage APK
+        run: |
+          mkdir -p dist
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist/MAZESTA-ASTRAL-20.1.0-Android-Debug.apk
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAZESTA-ASTRAL-20.1.0-Android-APK
+          path: dist/MAZESTA-ASTRAL-20.1.0-Android-Debug.apk
+          if-no-files-found: error
+          retention-days: 90
+      - name: Publish APK release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: mazesta-astral-android-20.1.0-${{ github.run_number }}
+          name: MAZESTA ASTRAL Android 20.1.0
+          make_latest: true
+          files: dist/MAZESTA-ASTRAL-20.1.0-Android-Debug.apk
+          generate_release_notes: true
