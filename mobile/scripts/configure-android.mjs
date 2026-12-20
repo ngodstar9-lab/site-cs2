@@ -50,11 +50,11 @@ writeFileSync(resolve(values, 'mazesta_icon_colors.xml'),
 
 const gradleFile = resolve('android/app/build.gradle');
 let gradle = readFileSync(gradleFile, 'utf8');
-if (!/versionCode\\s+\\d+/.test(gradle) || !/versionName\\s+["'][^"']+["']/.test(gradle)) {
+if (!/versionCode\s+\\d+/.test(gradle) || !/versionName\s+["'][^"']+["']/.test(gradle)) {
   throw new Error('Android versionCode/versionName entries were not found.');
 }
-gradle = gradle.replace(/versionCode\\s+\\d+/, 'versionCode 1');
-gradle = gradle.replace(/versionName\\s+["'][^"']+["']/, 'versionName "1.0.0"');
+gradle = gradle.replace(/versionCode\s+\\d+/, 'versionCode 1');
+gradle = gradle.replace(/versionName\s+["'][^"']+["']/, 'versionName "1.0.0"');
 writeFileSync(gradleFile, gradle);
 
 console.log('MAZESTA ASTRAL Update 1 identity, launcher emblem, deep link and Android version configured.');
