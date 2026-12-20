@@ -39,6 +39,16 @@ async function syncProfileEmail(session) {
   if (error) console.warn('MAZESTA profile email sync:', error.message);
 }
 
+function showPkceSuccess() {
+  window.history.replaceState({}, document.title, window.location.pathname);
+  $('#verifyLinkPanel').classList.add('verify-hidden');
+  $('#verifyPasswordForm').classList.add('verify-hidden');
+  $('#verifyTitle').textContent = 'ورود با موفقیت انجام شد';
+  $('#verifyIntro').textContent = 'حساب MAZESTA تأیید شد. می‌توانی به سایت برگردی؛ نشست ورود ذخیره شده است.';
+  $('#verifyDonePanel').classList.remove('verify-hidden');
+  setFeedback('ورود به حساب MAZESTA ASTRAL با موفقیت انجام شد.');
+}
+
 supabase.auth.onAuthStateChange((event, session) => {
   if (event === 'PASSWORD_RECOVERY') {
     // The client has exchanged the PKCE recovery code; remove one-time values from the address bar.
@@ -46,27 +56,29 @@ supabase.auth.onAuthStateChange((event, session) => {
     showPasswordRecoveryForm();
   } else if ((event === 'USER_UPDATED' || event === 'SIGNED_IN') && session?.user?.email) {
     queueMicrotask(() => syncProfileEmail(session).catch((error) => console.warn('Profile email sync failed:', error)));
-    if (hasPkceCode && verificationType !== 'recovery') {
-      $('#verifyLinkPanel').classList.add('verify-hidden');
-      $('#verifyTitle').textContent = 'تأیید انجام شد';
-      $('#verifyIntro').textContent = 'تأیید ایمیل حساب انجام شد. می‌توانی به MAZESTA برگردی.';
-      $('#verifyDonePanel').classList.remove('verify-hidden');
-      setFeedback('پیوند ایمیل با موفقیت تأیید شد.');
-    }
+    if (hasPkceCode && verificationType !== 'recovery') showPkceSuccess();
   } else if (hasPkceCode && event === 'SIGNED_IN' && verificationType !== 'recovery') {
-    $('#verifyLinkPanel').classList.add('verify-hidden');
-    $('#verifyTitle').textContent = 'تأیید انجام شد';
-    $('#verifyIntro').textContent = 'حساب تأیید شد. حالا می‌توانی به MAZESTA برگردی.';
-    $('#verifyDonePanel').classList.remove('verify-hidden');
-    setFeedback('پیوند ایمیل با موفقیت تأیید شد.');
+    showPkceSuccess();
   }
 });
 
 if (hasPkceCode) {
   $('#verifyLinkPanel').classList.add('verify-hidden');
-  $('#verifyTitle').textContent = 'در حال تأیید پیوند…';
-  $('#verifyIntro').textContent = 'در حال بررسی پیوند امن Supabase هستیم. صفحه را نبند.';
-  setFeedback('در حال ساخت نشست امن…');
+  $('#verifyTitle').textContent = 'در حال ورود امن…';
+  $('#verifyIntro').textContent = 'در حال بررسی لینک ورود MAZESTA هستیم. صفحه را نبند.';
+  setFeedback('در حال تکمیل ورود…');
+  // getSession waits for the SDK's PKCE callback exchange to finish. Without
+  // this fallback, a failed exchange could leave the page on an endless spinner.
+  supabase.auth.getSession().then(({ data, error }) => {
+    if (error) throw error;
+    if (data?.session && verificationType !== 'recovery') showPkceSuccess();
+    else if (!data?.session && verificationType !== 'recovery') {
+      showInvalidLink('پیوند ورود کامل نشد یا اعتبارش پایان یافته است. از سایت یک لینک تازه بگیر.');
+    }
+  }).catch((error) => {
+    console.error('MAZESTA callback exchange:', error);
+    showInvalidLink('ورود کامل نشد. از صفحهٔ اصلی یک لینک ورود تازه درخواست کن.');
+  });
 }
 
 async function confirmEmailAction() {
