@@ -1,6 +1,7 @@
 import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { SecureStorage } from '@capnative/capacitor-secure-storage';
+import { parseAuthCallback, isSubscriptionActive } from './auth-utils.js';
 
 const $ = id => document.getElementById(id);
 const cfg = window.MAZESTA_MOBILE_CONFIG || {};
@@ -11,6 +12,8 @@ const sessionKey = 'mazesta_astral_refresh_v1';
 let session = null;
 let user = null;
 let busy = false;
+let refreshPromise = null;
+let lastHandledCallback = '';
 
 function setStatus(message, kind) {
   const box = $('status');
@@ -21,10 +24,11 @@ function setStatus(message, kind) {
 function clearStatus() { $('status').classList.add('hidden'); }
 function safeError(error) {
   const message = String(error && error.message || '');
-  if (/rate limit|too many requests/i.test(message)) return 'درخواست‌های زیادی ارسال شده؛ کمی بعد دوباره تلاش کن.';
+  const code = String(error && error.code || '');
+  if (/rate limit|too many requests|over_email_send_rate_limit/i.test(message + ' ' + code)) return 'درخواست‌های زیادی ارسال شده؛ کمی بعد دوباره تلاش کن.';
   if (/redirect|url not allowed|not whitelisted/i.test(message)) return 'پیوند بازگشت برنامه هنوز در تنظیمات ورود فعال نشده است.';
-  if (/network|fetch|timeout/i.test(message)) return 'اتصال اینترنت برقرار نیست؛ اتصال را بررسی کن.';
-  if (/expired|invalid|token/i.test(message)) return 'لینک ورود نامعتبر یا منقضی شده است؛ لینک تازه بگیر.';
+  if (/network|fetch|timeout|aborterror/i.test(message)) return 'اتصال اینترنت برقرار نیست؛ اتصال را بررسی کن.';
+  if (/expired|invalid|token|otp_expired|refresh_token_not_found/i.test(message + ' ' + code)) return 'لینک ورود نامعتبر یا منقضی شده است؛ لینک تازه بگیر.';
   return 'عملیات انجام نشد. اطلاعات را بررسی و دوباره تلاش کن.';
 }
 async function request(path, options) {
@@ -33,20 +37,33 @@ async function request(path, options) {
   const headers = { apikey: publicKey, Accept: 'application/json' };
   if (options.token) headers.Authorization = 'Bearer ' + options.token;
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
-  const response = await fetch(base + path, {
-    method: options.method || 'GET',
-    headers: headers,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    cache: 'no-store',
-    credentials: 'omit'
-  });
-  const raw = await response.text();
-  let data = {};
-  try { data = raw ? JSON.parse(raw) : {}; } catch (_) {}
-  if (!response.ok) {
-    throw new Error(String(data.msg || data.message || data.error_description || data.error || 'request_failed'));
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(base + path, {
+      method: options.method || 'GET',
+      headers: headers,
+      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      cache: 'no-store',
+      credentials: 'omit',
+      signal: controller.signal
+    });
+    const raw = await response.text();
+    let data = {};
+    try { data = raw ? JSON.parse(raw) : {}; } catch (_) {}
+    if (!response.ok) {
+      const error = new Error(String(data.msg || data.message || data.error_description || data.error || 'request_failed'));
+      error.status = response.status;
+      error.code = data.error_code || data.code || '';
+      throw error;
+    }
+    return data;
+  } catch (error) {
+    if (error && error.name === 'AbortError') throw new Error('network_timeout');
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
   }
-  return data;
 }
 async function saveRefreshToken(value) {
   if (Capacitor.isNativePlatform() && value) await SecureStorage.set({ key: sessionKey, value: value });
@@ -61,6 +78,12 @@ async function loadUser(token) {
   if (!profile || !profile.id) throw new Error('invalid_session');
   return profile;
 }
+function showAuthView() {
+  $('accountView').classList.add('hidden');
+  $('sentView').classList.add('hidden');
+  $('authView').classList.remove('hidden');
+}
+
 async function showAccount() {
   $('authView').classList.add('hidden');
   $('sentView').classList.add('hidden');
@@ -81,7 +104,7 @@ async function loadSubscription() {
     const planCode = String(row && row.plan_code || '').toLowerCase();
     const statusCode = String(row && row.status || '').toLowerCase();
     const end = row && row.expires_at ? new Date(row.expires_at) : null;
-    const active = Boolean(row && statusCode === 'active' && !row.revoked_at && (!end || end.getTime() > Date.now()));
+    const active = isSubscriptionActive(row, Date.now());
     const names = { plus: 'Plus', pro: 'Pro', max: 'Max' };
     $('planName').textContent = names[planCode] || 'بدون اشتراک';
     $('planStatus').textContent = active ? 'فعال' : (row ? 'غیرفعال' : 'بدون اشتراک');
@@ -98,45 +121,57 @@ async function loadSubscription() {
 }
 async function acceptTokens(tokens) {
   if (!tokens || !tokens.access_token || !tokens.refresh_token) throw new Error('invalid_link');
-  session = {
+  const nextSession = {
     access_token: tokens.access_token,
     refresh_token: tokens.refresh_token,
     expires_at: Date.now() + Number(tokens.expires_in || 3600) * 1000
   };
-  await saveRefreshToken(session.refresh_token);
-  user = await loadUser(session.access_token);
+  await saveRefreshToken(nextSession.refresh_token);
+  const nextUser = tokens.user || await loadUser(nextSession.access_token);
+  session = nextSession;
+  user = nextUser;
   await showAccount();
   setStatus('ورود به حساب MAZESTA ASTRAL با موفقیت انجام شد.', 'ok');
 }
 async function parseAuthLink(rawUrl) {
-  const url = new URL(rawUrl);
-  const hash = new URLSearchParams(url.hash.replace(/^#/, ''));
-  const query = url.searchParams;
-  const get = name => hash.get(name) || query.get(name) || '';
-  if (get('error')) throw new Error(get('error_description') || get('error'));
-  let tokens = {
-    access_token: get('access_token'),
-    refresh_token: get('refresh_token'),
-    expires_in: get('expires_in')
-  };
-  if ((!tokens.access_token || !tokens.refresh_token) && get('token_hash')) {
-    tokens = await request('/auth/v1/verify', {
-      method: 'POST',
-      body: { token_hash: get('token_hash'), type: get('type') || 'email' }
-    });
-  }
+  const callback = parseAuthCallback(rawUrl);
+  if (callback.kind === 'ignore') return false;
+  if (callback.kind === 'error') throw new Error(callback.message || 'auth_failed');
+  const tokens = callback.kind === 'token_hash'
+    ? await request('/auth/v1/verify', {
+        method: 'POST',
+        body: { token_hash: callback.token_hash, type: callback.type }
+      })
+    : callback.tokens;
   await acceptTokens(tokens);
+  return true;
 }
 async function handleLink(rawUrl) {
-  if (!rawUrl || rawUrl.indexOf('com.mazesta.astral://auth/callback') !== 0) return;
+  if (!rawUrl || rawUrl === lastHandledCallback) return;
+  let callback;
+  try { callback = parseAuthCallback(rawUrl); }
+  catch (error) {
+    if (!String(rawUrl).startsWith('com.mazesta.astral://auth/callback')) return;
+    lastHandledCallback = rawUrl;
+    showAuthView();
+    setStatus(safeError(error), 'error');
+    return;
+  }
+  if (callback.kind === 'ignore') return;
+  lastHandledCallback = rawUrl;
   try {
     await parseAuthLink(rawUrl);
   } catch (error) {
-    $('accountView').classList.add('hidden');
-    $('authView').classList.remove('hidden');
+    showAuthView();
     setStatus(safeError(error), 'error');
   }
 }
+function isInvalidRefreshToken(error) {
+  const message = String(error && error.message || '');
+  const code = String(error && error.code || '');
+  return /refresh_token_not_found|invalid refresh token|refresh token not found|expired_session|invalid_session/i.test(message + ' ' + code);
+}
+
 async function restoreSession() {
   if (!Capacitor.isNativePlatform()) return;
   try {
@@ -147,33 +182,78 @@ async function restoreSession() {
       body: { refresh_token: stored.value }
     });
     if (!tokens.access_token || !tokens.refresh_token) throw new Error('invalid_session');
-    session = {
+    const nextSession = {
       access_token: tokens.access_token,
       refresh_token: tokens.refresh_token,
       expires_at: Date.now() + Number(tokens.expires_in || 3600) * 1000
     };
-    await saveRefreshToken(session.refresh_token);
-    user = tokens.user || await loadUser(session.access_token);
+    await saveRefreshToken(nextSession.refresh_token);
+    const nextUser = tokens.user || await loadUser(nextSession.access_token);
+    session = nextSession;
+    user = nextUser;
     await showAccount();
-  } catch (_) {
+  } catch (error) {
     session = null;
     user = null;
-    await removeRefreshToken();
+    // Keep the stored refresh token on network failures so the user is not
+    // signed out just because the phone is temporarily offline.
+    if (isInvalidRefreshToken(error)) {
+      try { await removeRefreshToken(); } catch (_) {}
+    }
+    setStatus(safeError(error), 'error');
   }
 }
+
 async function refreshSession() {
-  if (!session || session.expires_at - Date.now() > 90000) return;
-  const tokens = await request('/auth/v1/token?grant_type=refresh_token', {
-    method: 'POST',
-    body: { refresh_token: session.refresh_token }
-  });
-  if (!tokens.access_token || !tokens.refresh_token) throw new Error('expired_session');
-  session = {
-    access_token: tokens.access_token,
-    refresh_token: tokens.refresh_token,
-    expires_at: Date.now() + Number(tokens.expires_in || 3600) * 1000
-  };
-  await saveRefreshToken(session.refresh_token);
+  if (!session) throw new Error('missing_session');
+  if (session.expires_at - Date.now() > 90000) return false;
+  if (refreshPromise) return refreshPromise;
+
+  const oldRefreshToken = session.refresh_token;
+  refreshPromise = (async () => {
+    const tokens = await request('/auth/v1/token?grant_type=refresh_token', {
+      method: 'POST',
+      body: { refresh_token: oldRefreshToken }
+    });
+    if (!tokens.access_token || !tokens.refresh_token) throw new Error('expired_session');
+    const nextSession = {
+      access_token: tokens.access_token,
+      refresh_token: tokens.refresh_token,
+      expires_at: Date.now() + Number(tokens.expires_in || 3600) * 1000
+    };
+    await saveRefreshToken(nextSession.refresh_token);
+    session = nextSession;
+    user = tokens.user || await loadUser(nextSession.access_token);
+    return true;
+  })();
+
+  try {
+    return await refreshPromise;
+  } catch (error) {
+    if (isInvalidRefreshToken(error)) {
+      session = null;
+      user = null;
+      try { await removeRefreshToken(); } catch (_) {}
+      showAuthView();
+      setStatus('نشست ورود منقضی شده است؛ دوباره با ایمیل وارد شو.', 'error');
+    }
+    throw error;
+  } finally {
+    refreshPromise = null;
+  }
+}
+
+async function onAppResume() {
+  if (!Capacitor.isNativePlatform()) return;
+  if (!session) return restoreSession();
+  try {
+    await refreshSession();
+    if (!session) return;
+    user = await loadUser(session.access_token);
+    await showAccount();
+  } catch (error) {
+    if (session) setStatus(safeError(error), 'error');
+  }
 }
 
 $('emailForm').addEventListener('submit', async event => {
@@ -231,10 +311,19 @@ $('logout').addEventListener('click', async () => {
 });
 async function boot() {
   try {
-    const opened = await App.getLaunchUrl();
-    if (opened && opened.url) await handleLink(opened.url);
-    App.addListener('appUrlOpen', event => handleLink(event.url));
-  } catch (_) {}
+    if (Capacitor.isNativePlatform()) {
+      // Register listeners before reading the initial launch URL so a callback
+      // arriving during startup cannot be missed.
+      await App.addListener('appUrlOpen', event => { void handleLink(event.url); });
+      await App.addListener('appStateChange', state => {
+        if (state && state.isActive) void onAppResume();
+      });
+      const opened = await App.getLaunchUrl();
+      if (opened && opened.url) await handleLink(opened.url);
+    }
+  } catch (error) {
+    console.warn('MAZESTA Android app initialization:', error);
+  }
   if ($('accountView').classList.contains('hidden')) await restoreSession();
 }
 boot().catch(() => setStatus('برنامه آماده نشد؛ آن را دوباره باز کن.', 'error'));
