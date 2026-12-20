@@ -2,6 +2,7 @@ import { App } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { SecureStorage } from '@capnative/capacitor-secure-storage';
 import { parseAuthCallback, isSubscriptionActive } from './auth-utils.js';
+import { getEmailLinkLimitState, recordEmailLinkAttempt, formatEmailLinkWait } from './email-limit.js';
 
 const $ = id => document.getElementById(id);
 const cfg = window.MAZESTA_MOBILE_CONFIG || {};
@@ -15,6 +16,9 @@ let busy = false;
 let refreshPromise = null;
 let restorePromise = null;
 let lastHandledCallback = '';
+let lastEmail = '';
+let resendTimer = null;
+const emailAttemptMemory = new Map();
 
 function setStatus(message, kind) {
   const box = $('status');
@@ -278,40 +282,144 @@ async function onAppResume() {
   }
 }
 
-$('emailForm').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (busy) return;
-  const email = $('email').value.trim().toLowerCase();
-  const displayName = $('displayName').value.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setStatus('ایمیل را به شکل درست وارد کن.', 'error');
-  if (displayName.length > 80) return setStatus('نام نمایشی نباید بیشتر از ۸۰ نویسه باشد.', 'error');
-  busy = true;
-  $('sendLink').disabled = true;
-  $('sendLink').textContent = 'در حال ارسال لینک امن…';
-  clearStatus();
+async function emailBucketKey(email) {
+  const normalized = email.trim().toLowerCase();
+  if (window.crypto?.subtle && window.TextEncoder) {
+    const digest = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(normalized));
+    return Array.from(new Uint8Array(digest)).map(value => value.toString(16).padStart(2, '0')).join('');
+  }
+  let hash = 2166136261;
+  for (let index = 0; index < normalized.length; index += 1) {
+    hash ^= normalized.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16);
+}
+
+async function readEmailAttempts(email) {
+  const key = await emailBucketKey(email);
   try {
+    const stored = JSON.parse(localStorage.getItem('mazesta_mobile_email_attempts_v1') || '{}');
+    return { key, rows: Array.isArray(stored[key]) ? stored[key] : [] };
+  } catch (_) {
+    return { key, rows: emailAttemptMemory.get(key) || [] };
+  }
+}
+
+async function saveEmailAttempts(key, rows) {
+  emailAttemptMemory.set(key, rows);
+  try {
+    const stored = JSON.parse(localStorage.getItem('mazesta_mobile_email_attempts_v1') || '{}');
+    stored[key] = rows;
+    localStorage.setItem('mazesta_mobile_email_attempts_v1', JSON.stringify(
+      Object.fromEntries(Object.entries(stored).slice(-40))
+    ));
+  } catch (_) {}
+}
+
+async function updateRetryEmailState() {
+  const button = $('retryEmailButton');
+  const hint = $('retryEmailHint');
+  if (!lastEmail || $('sentView').classList.contains('hidden')) return;
+  const { rows } = await readEmailAttempts(lastEmail);
+  const state = getEmailLinkLimitState(rows);
+  button.disabled = busy || !state.canSend;
+  if (state.reason === 'hourly_limit') {
+    button.textContent = 'سهمیهٔ ارسال این ایمیل کامل شده';
+    hint.textContent = 'برای این ایمیل سه درخواست در یک ساعت ثبت شده است. بعداً دوباره تلاش کن.';
+  } else if (state.reason === 'cooldown') {
+    button.textContent = 'ارسال دوباره پس از ' + formatEmailLinkWait(state.retryAt - Date.now());
+    hint.textContent = state.remaining + ' فرصت ارسال دیگر باقی مانده است.';
+  } else {
+    button.textContent = 'ارسال دوباره لینک';
+    hint.textContent = 'برای این ایمیل ' + state.remaining + ' فرصت ارسال در این ساعت باقی مانده است.';
+  }
+}
+
+function startRetryEmailTimer() {
+  if (resendTimer) window.clearInterval(resendTimer);
+  updateRetryEmailState().catch(() => {});
+  resendTimer = window.setInterval(() => updateRetryEmailState().catch(() => {}), 1000);
+}
+
+async function sendEmailLink(email, isRetry = false) {
+  if (busy) return;
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const displayName = $('displayName').value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    setStatus('ایمیل را به شکل درست وارد کن.', 'error');
+    return;
+  }
+  if (displayName.length > 80) {
+    setStatus('نام نمایشی نباید بیشتر از ۸۰ نویسه باشد.', 'error');
+    return;
+  }
+
+  let attemptKey = '';
+  try {
+    const bucket = await readEmailAttempts(normalizedEmail);
+    attemptKey = bucket.key;
+    const state = getEmailLinkLimitState(bucket.rows);
+    if (!state.canSend) {
+      setStatus(
+        state.reason === 'hourly_limit'
+          ? 'برای این ایمیل در یک ساعت اخیر سه درخواست ثبت شده است.'
+          : 'برای ارسال لینک بعدی ' + formatEmailLinkWait(state.retryAt - Date.now()) + ' صبر کن.',
+        'error'
+      );
+      await updateRetryEmailState();
+      return;
+    }
+
+    await saveEmailAttempts(attemptKey, recordEmailLinkAttempt(state.attempts));
+    busy = true;
+    $('sendLink').disabled = true;
+    $('retryEmailButton').disabled = true;
+    $('sendLink').textContent = 'در حال ارسال لینک امن…';
+    if (isRetry) $('retryEmailButton').textContent = 'در حال ارسال…';
+    clearStatus();
+
     await request('/auth/v1/otp?redirect_to=' + encodeURIComponent(redirectTo), {
       method: 'POST',
-      body: { email: email, create_user: true, data: displayName ? { display_name: displayName } : {} }
+      body: {
+        email: normalizedEmail,
+        create_user: true,
+        data: displayName ? { display_name: displayName } : {}
+      }
     });
+
+    lastEmail = normalizedEmail;
     $('authView').classList.add('hidden');
     $('sentView').classList.remove('hidden');
-    $('sentEmail').textContent = email;
-    setStatus('لینک امن به ایمیل ارسال شد. پوشهٔ Spam را هم بررسی کن.', 'ok');
+    $('sentEmail').textContent = normalizedEmail;
+    setStatus('لینک امن به ایمیلت ارسال شد. پوشهٔ Spam را هم بررسی کن.', 'ok');
+    startRetryEmailTimer();
   } catch (error) {
     setStatus(safeError(error), 'error');
+    if (isRetry) await updateRetryEmailState();
   } finally {
     busy = false;
     $('sendLink').disabled = false;
     $('sendLink').innerHTML = '<span>ارسال لینک امن ورود</span><b dir="ltr">CONTINUE →</b>';
+    if (attemptKey && isRetry) await updateRetryEmailState();
   }
+}
+
+$('emailForm').addEventListener('submit', event => {
+  event.preventDefault();
+  void sendEmailLink($('email').value);
 });
+$('retryEmailButton').addEventListener('click', () => void sendEmailLink(lastEmail, true));
 $('editEmail').addEventListener('click', () => {
+  if (resendTimer) window.clearInterval(resendTimer);
+  resendTimer = null;
   $('sentView').classList.add('hidden');
   $('authView').classList.remove('hidden');
+  $('email').value = lastEmail;
   $('email').focus();
   clearStatus();
 });
+
 $('refresh').addEventListener('click', async () => {
   try {
     await refreshSession();
