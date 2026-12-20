@@ -175,7 +175,11 @@ assert.match(readFileSync(path.join(root, "mazesta/desktop.html"), "utf8"), /htt
 assert.match(readFileSync(path.join(root, "mazesta/desktop.html"), "utf8"), /تست مستقیم سرور MAZESTA/);
 assert.match(publicApp, /captchaToken/);
 assert.match(adminApp, /captchaToken/);
-assert.match(publicApp, /identities\.length === 0/);
+assert.match(publicApp, /signInWithOtp/);
+assert.match(publicApp, /shouldCreateUser:\s*true/);
+assert.match(publicApp, /emailRedirectTo:\s*pageRedirectUrl\(\)/);
+assert.match(publicApp, /recordEmailLinkAttempt/);
+assert.doesNotMatch(publicApp, /signInWithPassword/);
 assert.match(publicApp, /verify\.html/);
 assert.match(adminApp, /verify\.html/);
 
