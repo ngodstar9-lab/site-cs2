@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
+import { effectiveAdminFeatureMap } from "../_shared/feature-policy.js";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -154,10 +155,15 @@ Deno.serve(async (req: Request) => {
       .select("feature_key,label_fa,category,description_fa,sort_order,included").eq("plan_code", planCode).order("sort_order");
     if (featureRowsError) return json({ error: "Canonical plan features could not be loaded" }, 503);
     const rows = featureRows ?? [];
-    const effective = featureMatrix(rows, overrides, active);
+    const adminBlocked = target.role === "admin" && !!currentSubscription &&
+      (["revoked", "suspended", "cancelled"].includes(String(currentSubscription.status)) || !!currentSubscription.revoked_at);
+    const isPrivilegedAdmin = target.role === "admin" && !adminBlocked;
+    const effective = isPrivilegedAdmin
+      ? effectiveAdminFeatureMap(FEATURE_KEYS, overrides)
+      : featureMatrix(rows, overrides, active);
     const featureAccess = FEATURE_KEYS.map((key)=>({
       key, label: FEATURE_LABELS[key],
-      plan_included: rows.some((row)=>row.feature_key===key && row.included===true),
+      plan_included: isPrivilegedAdmin || rows.some((row)=>row.feature_key===key && row.included===true),
       override: Object.prototype.hasOwnProperty.call(overrides,key) ? overrides[key] : null,
       enabled: effective[key],
     }));
@@ -283,6 +289,16 @@ Deno.serve(async (req: Request) => {
       const { error } = await admin.from("subscription_feature_overrides").delete().eq("user_id", userId).in("feature_key", clears);
       if (error) return json({ error: "Feature overrides could not be cleared" }, 503);
     }
+    const { data: persisted, error: persistedError } = await admin.from("subscription_feature_overrides")
+      .select("feature_key,enabled").eq("user_id", userId).in("feature_key", entries.map(([key]) => key));
+    if (persistedError) return json({ error: "Saved feature overrides could not be verified" }, 503);
+    const persistedMap = Object.fromEntries((persisted ?? []).map((row) => [row.feature_key, row.enabled === true]));
+    const mismatch = entries.some(([key, enabled]) =>
+      enabled === null
+        ? Object.prototype.hasOwnProperty.call(persistedMap, key)
+        : !Object.prototype.hasOwnProperty.call(persistedMap, key) || persistedMap[key] !== enabled
+    );
+    if (mismatch) return json({ error: "Feature settings did not persist correctly; refresh the panel and try again" }, 503);
     const { error: auditError } = await admin.from("audit_events").insert({
       actor_id: actorId, subject_user_id: userId, action: "plan_feature_overrides_updated",
       details: { feature_keys: entries.map(([key])=>key), override_count: entries.length },
