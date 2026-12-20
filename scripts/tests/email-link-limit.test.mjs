@@ -35,7 +35,7 @@ test('enforces a 60-second cooldown between attempts', () => {
 test('expires old attempts after the one-hour window', () => {
   const start = 1_800_000_000_000;
   const attempts = [start, start + 60_000, start + 120_000];
-  const state = getEmailLinkLimitState(attempts, start + EMAIL_LINK_WINDOW_MS + 1);
+  const state = getEmailLinkLimitState(attempts, start + 120_000 + EMAIL_LINK_WINDOW_MS + 1);
   assert.equal(state.canSend, true);
   assert.equal(state.remaining, EMAIL_LINK_MAX_ATTEMPTS);
   assert.deepEqual(state.attempts, []);
