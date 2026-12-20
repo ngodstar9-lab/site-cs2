@@ -4,7 +4,7 @@ import path from "node:path";
 import vm from "node:vm";
 
 const root = process.cwd();
-const pages = ["index.html", "admin.html", "download.html", "privacy.html", "offline.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/account.html", "mazesta/desktop.html", "mazesta/download.html", "mazesta/device-login.html", "mazesta/access-control.html", "mazesta/video-studio.html", "mazesta/404.html"];
+const pages = ["index.html", "admin.html", "download.html", "privacy.html", "offline.html", "mazesta/index.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/account.html", "mazesta/desktop.html", "mazesta/download.html", "mazesta/device-login.html", "mazesta/access-control.html", "mazesta/404.html"];
 
 function attr(tag, name) {
   const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])(.*?)\\1", "i"));
