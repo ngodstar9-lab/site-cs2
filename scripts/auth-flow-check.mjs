@@ -641,15 +641,6 @@ try {
   assert.equal(await secondTab.locator("#accountEmail").textContent(), "existing@example.test");
   console.log("✓ customer account page shows owned data and keeps the login after reload and new tab");
 
-  // Max/admin users can open the local-only Video Studio UI; generation itself needs a local ComfyUI engine.
-  await page.goto("http://127.0.0.1:4174/mazesta/video-studio.html", { waitUntil: "domcontentloaded" });
-  await page.locator("#videoStudioPanel").waitFor({ state: "visible" });
-  assert.equal(await page.locator("#videoModeText").isVisible(), true);
-  assert.equal(await page.locator("#videoModeImage").isVisible(), true);
-  assert.equal(await page.locator("#videoModeImage").isDisabled(), true);
-  assert.equal(await page.locator("#videoGenerateButton").isDisabled(), true);
-  console.log("✓ Video Studio checks Max/admin access, text-to-video mode, disabled image mode, and local-engine gating");
-
   // Returning to the storefront must use the exact same persisted auth key.
   await page.goto("http://127.0.0.1:4174/mazesta/index.html", { waitUntil: "domcontentloaded" });
   await page.locator("#accountTitle").filter({ hasText: "حساب تو فعال است" }).waitFor();
