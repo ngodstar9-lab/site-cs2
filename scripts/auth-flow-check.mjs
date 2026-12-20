@@ -417,6 +417,9 @@ try {
   assert.match(await page.locator("#verifyIntro").textContent(), /نشست ورود ذخیره شده است/);
   console.log("✓ magic-link PKCE callback completes sign-in and shows the branded success page");
 
+  // Keep the admin-login scenario isolated from the user session created above.
+  await page.evaluate(() => localStorage.removeItem("sb-hikjvtvtexzdpkrstugx-auth-token"));
+
 // Admin login is also protected and retains the password after rejection.
   await page.goto("http://127.0.0.1:4174/mazesta/admin.html", { waitUntil: "domcontentloaded" });
   await page.locator("#adminLoginForm").waitFor({ state: "visible" });
