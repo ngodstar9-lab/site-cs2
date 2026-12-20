@@ -12,7 +12,7 @@ if (!xml.includes('com.mazesta.astral')) {
   xml = xml.slice(0, end) + filter + xml.slice(end);
 }
 if (!xml.includes('android.permission.INTERNET')) {
-  const root = xml.match(/<manifest\\b[^>]*>/);
+  const root = xml.match(/<manifest\b[^>]*>/);
   if (!root) throw new Error('Android manifest is malformed.');
   xml = xml.replace(root[0], root[0] + '<uses-permission android:name="android.permission.INTERNET"/>');
 }
