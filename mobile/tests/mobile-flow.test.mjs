@@ -13,6 +13,10 @@ test('branded email-link login only', () => {
   assert.doesNotMatch(html,/Supabase/i);
   assert.match(js,/create_user: true/);
   assert.match(js,/auth\/v1\/otp/);
+  assert.match(js,/getEmailLinkLimitState/);
+  assert.match(js,/retryEmailButton/);
+  assert.match(html,/astral-emblem\\.svg/);
+  assert.match(html,/UPDATE 1/);
 });
 
 test('Android callback is registered before launch URL is inspected', () => {
