@@ -298,22 +298,20 @@ async function emailBucketKey(email) {
 
 async function readEmailAttempts(email) {
   const key = await emailBucketKey(email);
+  const storageKey = 'mazesta_astral_email_attempts_v1_' + key;
   try {
-    const stored = JSON.parse(localStorage.getItem('mazesta_mobile_email_attempts_v1') || '{}');
-    return { key, rows: Array.isArray(stored[key]) ? stored[key] : [] };
+    const stored = await SecureStorage.get({ key: storageKey });
+    const rows = stored?.value ? JSON.parse(stored.value) : [];
+    return { key: storageKey, rows: Array.isArray(rows) ? rows : [] };
   } catch (_) {
-    return { key, rows: emailAttemptMemory.get(key) || [] };
+    return { key: storageKey, rows: emailAttemptMemory.get(storageKey) || [] };
   }
 }
 
 async function saveEmailAttempts(key, rows) {
   emailAttemptMemory.set(key, rows);
   try {
-    const stored = JSON.parse(localStorage.getItem('mazesta_mobile_email_attempts_v1') || '{}');
-    stored[key] = rows;
-    localStorage.setItem('mazesta_mobile_email_attempts_v1', JSON.stringify(
-      Object.fromEntries(Object.entries(stored).slice(-40))
-    ));
+    await SecureStorage.set({ key: key, value: JSON.stringify(rows) });
   } catch (_) {}
 }
 
