@@ -125,7 +125,7 @@ Deno.serve(async (req: Request) => {
   // Admins do not need a paid plan, but an explicit revoke/suspend/cancel must
   // override that privilege so the desktop app can immediately stop AI access.
   const { data: sub, error: subError } = await admin.from("subscriptions")
-    .select("id,plan_code,status,starts_at,expires_at,revoked_at,created_at")
+    .select("id,plan_code,status,starts_at,expires_at,revoked_at,created_at,updated_at")
     .eq("user_id", userId).order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (subError) return json({ error: "Subscription lookup failed" }, 503);
 
