@@ -26,7 +26,7 @@ test('secure storage is used and temporary network failures do not erase session
   assert.match(js,/SecureStorage\.get/);
   assert.match(js,/SecureStorage\.remove/);
   assert.match(js,/attemptedRefreshToken/);
-  assert.match(js,/latest\\.value === attemptedRefreshToken/);
+  assert.match(js,/latest\.value === attemptedRefreshToken/);
   assert.match(js,/restorePromise/);
   assert.match(js,/refreshPromise/);
   assert.doesNotMatch(js,/localStorage\./);
