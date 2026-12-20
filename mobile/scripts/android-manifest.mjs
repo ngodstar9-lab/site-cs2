@@ -8,14 +8,14 @@ const DEEP_LINK_FILTER =
   '</intent-filter>';
 
 function hasExpectedDeepLink(xml) {
-  const filters = xml.matchAll(/<intent-filter\\b[^>]*>([\\s\\S]*?)<\\/intent-filter>/gi);
+  const filters = xml.matchAll(/<intent-filter\b[^>]*>([\s\S]*?)<\/intent-filter>/gi);
   for (const match of filters) {
-    const dataMatch = match[1].match(/<data\\b([^>]*)\\/?>/i);
+    const dataMatch = match[1].match(/<data\b([^>]*)\/?>/i);
     if (!dataMatch) continue;
     const attrs = dataMatch[1];
-    const scheme = attrs.match(/android:scheme\\s*=\\s*["']([^"']+)["']/i)?.[1];
-    const host = attrs.match(/android:host\\s*=\\s*["']([^"']+)["']/i)?.[1];
-    const path = attrs.match(/android:pathPrefix\\s*=\\s*["']([^"']+)["']/i)?.[1];
+    const scheme = attrs.match(/android:scheme\s*=\s*["']([^"']+)["']/i)?.[1];
+    const host = attrs.match(/android:host\s*=\s*["']([^"']+)["']/i)?.[1];
+    const path = attrs.match(/android:pathPrefix\s*=\s*["']([^"']+)["']/i)?.[1];
     if (scheme === PACKAGE_SCHEME && host === 'auth' && path === '/callback') return true;
   }
   return false;
@@ -38,7 +38,7 @@ export function patchAndroidManifest(source) {
   }
 
   const hasInternetPermission =
-    /<uses-permission\\b[^>]*android:name\\s*=\\s*["']android\\.permission\\.INTERNET["']/i.test(xml);
+    /<uses-permission\b[^>]*android:name\s*=\s*["']android\.permission\.INTERNET["']/i.test(xml);
   if (!hasInternetPermission) {
     const manifestStart = xml.indexOf('<manifest');
     const manifestOpenEnd = xml.indexOf('>', manifestStart);
