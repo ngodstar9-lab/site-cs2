@@ -48,7 +48,7 @@ function friendlyAuthError(error) {
   if (/over_email_send_rate_limit|over_request_rate_limit|too many requests/i.test(code + ' ' + message)) {
     return 'درخواست‌های ارسال ایمیل زیاد شده است. کمی صبر کن و دوباره تلاش کن.';
   }
-  if (/captcha_failed|captcha_required/i.test(code + ' ' + message)) {
+  if (/captcha_failed|captcha_required|آزمون امنیتی Cloudflare/i.test(code + ' ' + message)) {
     return 'بررسی امنیتی کامل نشد. آزمون ضدربات را دوباره انجام بده.';
   }
   if (/redirect_url_not_allowed|redirect url/i.test(code + ' ' + message)) {
@@ -143,7 +143,7 @@ async function loadProducts() {
     productCatalog = new Map((data || []).map((product) => [product.code, product]));
     renderProducts(data || []);
   } catch (error) {
-    $('#plansGrid').innerHTML = '<div class="loading-card">دریافت پلن‌ها ممکن نشد. اتصال اینترنت و Supabase را بررسی کن و دوباره صفحه را تازه‌سازی کن.</div>';
+    $('#plansGrid').innerHTML = '<div class="loading-card">دریافت پلن‌ها ممکن نشد. اتصال اینترنت را بررسی کن و دوباره صفحه را تازه‌سازی کن.</div>';
     console.error('Product catalog error:', error);
   }
 }
