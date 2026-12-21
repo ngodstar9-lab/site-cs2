@@ -901,3 +901,12 @@ body.workspace-mode ::selection{background:rgba(147,145,255,.32);color:#fff}
 @media(min-width:641px) and (max-width:1020px){
   .workspace-mode{overflow-x:clip}
 }
+
+
+/* Keep hero orbit art within the reduced two-column tablet grid. */
+@media(min-width:761px) and (max-width:1020px){
+  .workspace-mode .orbit-a{width:320px;height:146px}
+  .workspace-mode .orbit-b{width:286px;height:236px}
+  .workspace-mode .orb-one{width:205px;height:205px}
+  .workspace-mode .orb-two{width:138px;height:138px}
+}
