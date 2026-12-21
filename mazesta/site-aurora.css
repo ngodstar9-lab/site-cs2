@@ -112,3 +112,247 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
   .desktop-page-wrap{width:calc(100% - 24px);margin:24px auto 56px}
 }
 @media(max-width:430px){.admin-stat{padding:12px}.admin-stats{gap:9px}}
+
+
+/* MAZESTA Unified Surfaces — consistent cards, forms, dialogs and control panels */
+:root{
+  --surface-deep:rgba(7,15,32,.94);
+  --surface-mid:rgba(13,27,53,.86);
+  --surface-raised:rgba(19,38,72,.82);
+  --surface-stroke:rgba(133,181,249,.22);
+  --surface-stroke-hot:rgba(111,216,255,.58);
+  --surface-glow:rgba(76,153,255,.16);
+}
+.section-wrap,.account-page-wrap,.desktop-page-wrap,.download-wrap,.verify-wrap,.device-wrap,.access-wrap{isolation:isolate}
+.section-wrap{width:min(var(--content),calc(100% - 36px));margin-inline:auto}
+.footer-main{color:#b6c8e5}
+.footer-main a{color:#b9d9ff;transition:color .2s ease,transform .2s ease}
+.footer-main a:hover{color:#8ceaff}
+.hidden,.account-hidden,.verify-hidden,.device-hidden,.access-hidden{display:none!important}
+
+/* Home page: account, service-status and request surfaces */
+.account-card,.account-data,.user-requests-panel,.account-page-card,.account-section{
+  position:relative;overflow:hidden;border:1px solid var(--surface-stroke)!important;border-radius:22px!important;
+  background:linear-gradient(145deg,rgba(17,36,70,.9),rgba(7,17,36,.96))!important;
+  box-shadow:0 20px 56px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.045)!important;
+}
+.account-card,.account-data,.user-requests-panel{padding:20px}
+.account-details{display:grid;gap:10px;padding:15px;border:1px solid rgba(132,180,245,.16);border-radius:16px;background:rgba(5,15,33,.52)}
+.account-message{padding:12px 14px;border:1px solid rgba(126,180,249,.18);border-radius:13px;background:rgba(13,30,57,.68);color:#c4d7f2;line-height:1.9}
+.account-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.user-requests-list{display:grid;gap:10px;margin-top:14px}
+.user-requests-list>*{padding:13px 15px;border:1px solid rgba(132,180,245,.17);border-radius:15px;background:rgba(8,20,42,.7);transition:border-color .22s,transform .22s,background .22s}
+.status-head{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#dceaff}
+.status-icon,.auth-access-icon,.auth-sent-icon{display:grid;place-items:center;flex:none;width:44px;height:44px;border:1px solid rgba(121,197,255,.28);border-radius:15px;background:linear-gradient(145deg,rgba(68,149,238,.23),rgba(132,86,231,.19));color:#a8edff;box-shadow:0 8px 24px rgba(63,125,218,.16)}
+.live-state{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border:1px solid rgba(100,229,188,.25);border-radius:999px;background:rgba(42,151,124,.12);color:#9aefd3;font-size:10px;font-weight:800}
+.live-state:before{content:"";width:7px;height:7px;border-radius:50%;background:#6ce6b8;box-shadow:0 0 12px #6ce6b8}
+.chip-top,.chip-bottom{border:1px solid rgba(135,185,255,.28);border-radius:999px;background:rgba(9,22,45,.75);color:#c7eaff;box-shadow:0 10px 26px rgba(0,0,0,.2);backdrop-filter:blur(12px)}
+.desktop-link-section{margin-top:30px;padding:clamp(18px,3vw,28px);border:1px solid rgba(131,178,247,.17);border-radius:24px;background:linear-gradient(145deg,rgba(14,30,58,.58),rgba(7,15,32,.4))}
+.payment-section,.plans-section{scroll-margin-top:110px}
+.core-top,.core-footer{color:#b9cae7}
+.core-top{border-bottom:1px solid rgba(138,184,255,.15)}
+.core-footer{border-top:1px solid rgba(138,184,255,.13)}
+.plans-section .plan-card,.plans-section .pricing-card{height:100%}
+
+/* Dialogs and secure authentication */
+dialog.auth-dialog,dialog.request-dialog,dialog.delivery-guide-dialog{
+  color:var(--text);max-width:min(620px,calc(100% - 24px));max-height:min(92vh,900px);
+  border:1px solid rgba(130,190,255,.38)!important;border-radius:26px!important;
+  background:radial-gradient(ellipse at 88% 0%,rgba(91,118,255,.2),transparent 42%),linear-gradient(145deg,#101e3b,#071124 78%)!important;
+  box-shadow:0 36px 120px rgba(0,0,0,.72),0 0 44px rgba(99,153,255,.15)!important;
+  padding:clamp(20px,4vw,30px);
+}
+dialog.auth-dialog::backdrop,dialog.request-dialog::backdrop,dialog.delivery-guide-dialog::backdrop{background:rgba(2,7,19,.78);backdrop-filter:blur(9px)}
+.dialog-close-form{display:flex;justify-content:flex-start;margin:-8px -8px 8px}
+.dialog-close{display:grid;place-items:center;width:36px;height:36px;border:1px solid rgba(137,183,250,.22);border-radius:12px;background:rgba(13,29,55,.82);color:#ddecff;font-size:21px;cursor:pointer;transition:transform .2s,border-color .2s,background .2s}
+.dialog-close:hover{transform:rotate(5deg);border-color:var(--accent);background:rgba(29,58,94,.9)}
+.dialog-brand{display:flex;align-items:center;gap:10px;margin:2px 0 16px;color:#d9edff;font-size:11px;font-weight:900;letter-spacing:.15em}
+.dialog-brand img{width:38px;height:38px;object-fit:contain;filter:drop-shadow(0 0 12px rgba(96,176,255,.35))}
+.auth-dialog h2,.request-dialog h2{margin:0 0 9px;color:#f3f8ff;font-size:clamp(21px,4vw,28px);letter-spacing:-.035em}
+.dialog-intro{margin:0 0 17px;color:#aebfdd;font-size:12px;line-height:2}
+.auth-form{display:grid;gap:10px}
+.auth-form label{color:#c9d9f2;font-size:11px;font-weight:700}
+.auth-form input,.auth-form textarea,.auth-form select{
+  width:100%;min-height:45px;padding:11px 13px;border:1px solid rgba(130,174,239,.23)!important;border-radius:13px!important;
+  background:rgba(4,13,30,.82)!important;color:#f1f7ff!important;font:inherit;font-size:12px;
+  transition:border-color .2s,box-shadow .2s,background .2s;
+}
+.auth-form textarea{min-height:92px;resize:vertical}
+.auth-form input:focus,.auth-form textarea:focus,.auth-form select:focus{outline:none;border-color:#6fdcff!important;background:#091a34!important;box-shadow:0 0 0 4px rgba(80,184,255,.12),0 0 24px rgba(81,155,255,.09)!important}
+.auth-submit{width:100%;min-height:46px;margin-top:4px}
+.auth-feedback,.captcha-status{min-height:22px;margin:10px 0 0;color:#9fdfff;font-size:11px;line-height:1.9;overflow-wrap:anywhere}
+.auth-feedback.error,.captcha-status.error{color:#ffabb8}
+.auth-feedback.success,.captcha-status.success{color:#8fe9c7}
+.auth-sent-panel{display:grid;gap:10px;margin-top:16px;padding:18px;border:1px solid rgba(101,224,190,.24);border-radius:19px;background:linear-gradient(145deg,rgba(27,96,91,.2),rgba(15,37,57,.65))}
+.auth-sent-panel h3{margin:0;color:#dffcf2;font-size:16px}
+.auth-sent-panel p,.auth-sent-panel small{margin:0;color:#b1c9d7;font-size:11px;line-height:1.9}
+.auth-sent-panel strong{direction:ltr;overflow-wrap:anywhere;color:#b9eaff;font-size:12px}
+.auth-sent-icon{border-color:rgba(108,229,190,.27);background:rgba(42,155,124,.14);color:#a2f1d7}
+.auth-access-icon{margin-bottom:12px}
+.captcha-block,.auth-captcha-block{margin-top:10px;padding:12px;border:1px solid rgba(132,178,245,.15);border-radius:15px;background:rgba(5,16,35,.55)}
+.turnstile-slot{min-height:0}
+.privacy-hint,.legal-note,.legal-admin-note{margin:14px 0 0;padding:11px 13px;border:1px solid rgba(127,177,244,.15);border-radius:13px;background:rgba(9,23,45,.58);color:#96abc9;font-size:10px;line-height:1.9}
+.check-list{display:grid;gap:8px;margin:12px 0;padding:0;list-style:none;color:#c4d7ef;font-size:11px}
+.check-list li{position:relative;padding-right:20px}
+.check-list li:before{content:"✓";position:absolute;right:0;color:#80e7c0;font-weight:900}
+
+/* Admin dashboard and operational panels */
+.admin-login{max-width:480px;padding:clamp(20px,4vw,30px)!important;border:1px solid rgba(132,183,255,.27)!important;border-radius:24px!important;background:radial-gradient(ellipse at 85% 0%,rgba(96,120,255,.16),transparent 44%),linear-gradient(145deg,rgba(16,34,66,.96),rgba(7,15,32,.98))!important;box-shadow:0 28px 80px rgba(0,0,0,.4)!important}
+.admin-heading-actions,.admin-actions,.delivery-guide-actions,.delivery-package-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.admin-settings-panel,.subscription-admin-panel{position:relative;overflow:hidden;margin-top:22px;padding:clamp(17px,2.5vw,24px)!important;border:1px solid var(--surface-stroke)!important;border-radius:22px!important;background:linear-gradient(145deg,rgba(14,31,60,.9),rgba(7,16,34,.97))!important;box-shadow:0 20px 54px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.035)!important}
+.admin-settings-panel h2,.subscription-admin-panel h2{color:#eff6ff}
+.admin-settings-form{max-width:620px;margin-top:16px;padding-top:18px;border-top:1px solid rgba(132,178,245,.14)}
+.admin-settings-form small{color:#9fb3d3}
+.admin-notice,.delivery-guide-notice,.delivery-package-status,.account-page-notice,.request-status{
+  padding:10px 13px;border:1px solid rgba(117,185,255,.17);border-radius:13px;background:rgba(7,22,44,.62);color:#a9dfff;line-height:1.9;overflow-wrap:anywhere
+}
+.admin-notice.error,.request-status.error{border-color:rgba(255,142,161,.28);background:rgba(122,36,56,.16);color:#ffb6c2}
+.admin-notice.success,.request-status.success{border-color:rgba(99,226,183,.25);background:rgba(36,126,101,.14);color:#a1f0d4}
+.admin-toolbar,.admin-current-account{border-radius:15px}
+.admin-filter{min-height:42px;padding:10px 12px}
+.admin-current-account{background:rgba(7,20,42,.62)!important}
+.subscription-admin-grid{align-items:stretch;gap:14px}
+.subscription-admin-card{position:relative;overflow:hidden;padding:17px!important;border:1px solid rgba(132,181,248,.2)!important;border-radius:19px!important;background:linear-gradient(145deg,rgba(17,36,70,.86),rgba(7,17,36,.96))!important;box-shadow:0 16px 40px rgba(0,0,0,.23)!important}
+.subscription-admin-card h3{color:#e9f5ff}
+.subscription-list{gap:11px}
+.subscription-row{position:relative;overflow:hidden;padding:15px!important;border:1px solid rgba(131,179,247,.18)!important;border-radius:16px!important;background:rgba(7,19,40,.72)!important;transition:transform .22s,border-color .22s,box-shadow .22s!important}
+.subscription-row h3{color:#eff6ff}
+.subscription-state,.subscription-selected{border-color:rgba(113,199,255,.23)!important;border-radius:999px;background:rgba(63,131,195,.12)!important;color:#bde9ff}
+.subscription-data{gap:9px}
+.subscription-data>div{min-width:0;padding:9px;border:1px solid rgba(131,178,245,.13);border-radius:12px;background:rgba(3,13,29,.46)}
+.subscription-user-result{border-color:rgba(131,178,245,.17)!important;border-radius:14px!important;background:rgba(6,18,39,.67)!important}
+.request-stack{gap:11px}
+.request-stack>.request-card,.request-stack>.request-item{padding:15px!important;background:linear-gradient(145deg,rgba(15,33,64,.82),rgba(7,17,36,.94))!important}
+.request-card-meta{padding:10px 12px;border:1px solid rgba(130,175,241,.14);border-radius:12px;background:rgba(5,15,32,.54);color:#a9bddc;font-size:10px;line-height:1.9}
+.delivery-guide-inner{gap:16px}
+.delivery-guide-head h2,.delivery-package-head h3{color:#eff7ff}
+.delivery-guide-meta>div{border-color:rgba(131,178,245,.18)!important;border-radius:13px!important;background:rgba(5,16,35,.62)!important}
+.delivery-guide-note,.delivery-package-public-note{border-color:rgba(245,206,128,.2)!important;border-radius:13px!important;background:rgba(173,128,44,.09)!important;color:#f0dcae!important}
+.delivery-package-panel{border-color:rgba(132,180,246,.2)!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(13,29,56,.9),rgba(6,16,34,.96))!important}
+.delivery-package-file input{border-color:rgba(135,182,248,.27)!important;border-radius:12px!important;background:rgba(4,14,31,.7)!important;color:#dcecff!important}
+
+/* Account page cards and security blocks */
+.account-content-grid{align-items:stretch}
+.account-panel{position:relative;overflow:hidden;border:1px solid rgba(132,180,246,.2)!important;border-radius:22px!important;background:linear-gradient(145deg,rgba(16,34,66,.9),rgba(7,16,35,.97))!important;box-shadow:0 19px 50px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.035)!important}
+.account-panel h2{color:#f0f7ff}
+.account-hero-copy{min-width:0}
+.account-overview-grid{align-items:stretch}
+.account-overview-tile{position:relative;overflow:hidden;background:linear-gradient(145deg,rgba(17,37,71,.88),rgba(7,17,36,.96))!important}
+.account-page-actions,.account-security-actions{display:flex;gap:9px;flex-wrap:wrap}
+.account-list{gap:11px}
+.account-list-card{background:linear-gradient(145deg,rgba(14,31,60,.88),rgba(7,17,36,.96))!important}
+.account-list-head{gap:12px}
+.account-list-empty{border-color:rgba(132,181,248,.25)!important;border-radius:16px!important;background:rgba(8,21,43,.62)!important;color:#a9bddc!important}
+.account-list-response{border:1px solid rgba(124,159,255,.16);border-radius:12px;background:rgba(87,105,207,.11)!important;color:#dce5ff!important}
+.account-plan-features-title{color:#e1efff}
+.account-plan-features{color:#bfd0eb}
+.account-security-grid{align-items:stretch}
+.account-readonly-email{border-color:rgba(132,181,248,.22)!important;border-radius:12px!important;background:rgba(4,14,31,.84)!important}
+.account-signedout{border-color:rgba(132,181,248,.25)!important;border-radius:24px!important;background:radial-gradient(ellipse at 85% 0%,rgba(92,119,255,.14),transparent 43%),linear-gradient(145deg,rgba(16,34,66,.94),rgba(7,16,35,.98))!important;box-shadow:0 28px 80px rgba(0,0,0,.35)!important}
+.account-feedback{padding:8px 11px;border-radius:11px}
+.account-feedback.error{background:rgba(130,38,57,.14)}
+.account-feedback.success{background:rgba(35,126,101,.13)}
+
+/* Access control and audit records */
+.access-panel{padding:clamp(16px,2.5vw,23px)!important;border:1px solid var(--surface-stroke)!important;border-radius:22px!important;background:linear-gradient(145deg,rgba(15,33,64,.9),rgba(7,16,34,.97))!important;box-shadow:0 20px 55px rgba(0,0,0,.26)!important}
+.access-grid{align-items:stretch}
+.access-card{position:relative;overflow:hidden;border-color:rgba(132,180,246,.2)!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(17,36,69,.77),rgba(7,17,35,.9))!important;box-shadow:0 12px 30px rgba(0,0,0,.18)!important}
+.access-card h3{color:#ecf6ff}
+.access-summary{align-items:stretch}
+.access-stat{border-color:rgba(132,180,246,.2)!important;border-radius:15px!important;background:linear-gradient(145deg,rgba(15,34,67,.86),rgba(7,17,36,.96))!important}
+.access-stat strong{color:#e9f6ff}
+.access-user,.access-device,.access-plugin,.access-feature,.access-audit-row{
+  border-color:rgba(131,179,247,.18)!important;border-radius:14px!important;background:rgba(5,17,37,.72)!important;
+  transition:transform .22s,border-color .22s,background .22s,box-shadow .22s
+}
+.access-user strong,.access-device strong,.access-plugin strong,.access-feature strong,.access-audit-row strong{color:#e8f3ff}
+.access-user small,.access-device small,.access-plugin small,.access-feature small,.access-audit-row small{color:#9fb3d2}
+.access-muted{color:#aabbd8}
+.access-switch{padding:10px 12px;border:1px solid rgba(132,180,246,.15);border-radius:13px;background:rgba(5,17,37,.48)}
+.access-plugin select,.access-feature select{border-color:rgba(132,180,246,.24)!important;border-radius:11px!important;background:#08172e!important;color:#e9f5ff!important}
+
+/* Download, verification and device-login flows */
+.download-card,.verify-panel,.device-panel,.desktop-status-card,.desktop-help,.desktop-diagnostic{
+  border:1px solid rgba(132,181,248,.22)!important;border-radius:22px!important;
+  background:linear-gradient(145deg,rgba(16,34,66,.9),rgba(7,16,34,.97))!important;
+  box-shadow:0 20px 58px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035)!important;
+}
+.download-card{padding:clamp(21px,4vw,36px)}
+.download-status{border-color:rgba(132,181,248,.18)!important;border-radius:15px!important;background:rgba(5,17,37,.66)!important}
+.download-status.success{border-color:rgba(103,226,184,.28)!important;background:rgba(35,126,101,.13)!important}
+.download-status.error{border-color:rgba(255,145,162,.27)!important;background:rgba(132,39,59,.14)!important}
+.download-actions,.verify-actions,.desktop-actions,.device-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.download-note{border-color:rgba(132,181,248,.16)!important;color:#a7bddc!important}
+.verify-panel{padding:clamp(22px,5vw,36px)}
+.verify-form,.device-form{gap:11px}
+.verify-form input,.device-form input{border-color:rgba(132,180,246,.24)!important;border-radius:13px!important;background:rgba(4,14,31,.82)!important;color:#eff7ff!important}
+.verify-feedback,.device-status{padding:8px 10px;border-radius:12px;background:rgba(5,18,39,.5)}
+.device-panel{padding:clamp(22px,5vw,36px)}
+.device-code{border:1px solid rgba(110,211,255,.32)!important;border-radius:17px!important;background:linear-gradient(145deg,rgba(10,36,63,.92),rgba(24,27,67,.88))!important;color:#b8f1ff!important;box-shadow:inset 0 0 28px rgba(74,164,255,.09),0 12px 35px rgba(0,0,0,.2)}
+.device-meta{border-color:rgba(132,181,248,.19)!important;border-radius:15px!important;background:rgba(5,17,37,.63)!important}
+.device-warning{border-color:rgba(245,197,111,.24)!important;border-radius:14px!important;background:rgba(128,91,30,.13)!important;color:#f0d9a9!important}
+
+/* Shared input and surface interaction behavior */
+.admin-form input,.admin-form select,.admin-form textarea,
+.account-form input,.account-form select,.account-form textarea,
+.access-form input,.access-form select,.access-form textarea,
+.delivery-guide-field input,.delivery-guide-field textarea,
+.auth-form input,.auth-form select,.auth-form textarea{
+  color:#eef6ff!important;caret-color:#78e2ff;
+}
+.admin-form input:focus,.admin-form select:focus,.admin-form textarea:focus,
+.account-form input:focus,.account-form select:focus,.account-form textarea:focus,
+.access-form input:focus,.access-form select:focus,.access-form textarea:focus,
+.delivery-guide-field input:focus,.delivery-guide-field textarea:focus,
+.verify-form input:focus,.device-form input:focus{
+  outline:none!important;border-color:#6ddcff!important;box-shadow:0 0 0 4px rgba(83,185,255,.12),0 0 22px rgba(75,146,255,.08)!important;
+}
+.admin-actions .btn,.admin-heading-actions .btn,.account-page-actions .btn,.account-security-actions .btn,
+.download-actions .btn,.verify-actions .btn,.desktop-actions .btn,.device-actions .btn,
+.delivery-guide-actions .btn,.delivery-package-actions .btn,.access-actions .btn,.access-device-actions .btn,
+.subscription-row-actions .btn{min-height:40px}
+@media(hover:hover) and (pointer:fine){
+  .account-card:hover,.account-data:hover,.user-requests-panel:hover,.account-section:hover,
+  .admin-settings-panel:hover,.subscription-admin-panel:hover,.subscription-admin-card:hover,
+  .account-panel:hover,.access-panel:hover,.access-card:hover,.download-card:hover,
+  .verify-panel:hover,.device-panel:hover,.desktop-status-card:hover{
+    border-color:var(--surface-stroke-hot)!important;
+    box-shadow:0 25px 65px rgba(0,0,0,.34),0 0 27px var(--surface-glow),inset 0 1px rgba(255,255,255,.05)!important;
+  }
+  .subscription-row:hover,.subscription-user-result:hover,.access-user:hover,.access-device:hover,
+  .access-plugin:hover,.access-feature:hover,.access-audit-row:hover,.user-requests-list>*:hover{
+    transform:translateY(-3px);border-color:var(--surface-stroke-hot)!important;background:rgba(14,33,62,.88)!important;
+  }
+}
+@media(max-width:760px){
+  .section-wrap{width:calc(100% - 24px)}
+  .account-card,.account-data,.user-requests-panel{padding:16px}
+  dialog.auth-dialog,dialog.request-dialog,dialog.delivery-guide-dialog{border-radius:20px!important;padding:18px}
+  .admin-login{margin:30px auto;padding:19px!important}
+  .subscription-admin-grid{grid-template-columns:1fr}
+  .subscription-data{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-heading-actions,.admin-actions,.account-page-actions,.account-security-actions,
+  .download-actions,.verify-actions,.desktop-actions,.device-actions{width:100%}
+  .admin-heading-actions .btn,.admin-actions .btn,.account-page-actions .btn,.account-security-actions .btn,
+  .download-actions .btn,.verify-actions .btn,.desktop-actions .btn,.device-actions .btn{flex:1}
+  .access-panel{padding:15px!important}
+  .access-card{padding:15px}
+  .access-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .desktop-status-grid{grid-template-columns:1fr}
+}
+@media(max-width:430px){
+  .subscription-data{grid-template-columns:1fr}
+  .access-summary{grid-template-columns:1fr 1fr}
+  .status-head{align-items:flex-start;flex-direction:column}
+  .dialog-brand{font-size:10px}
+}
+
+
+/* Small controls and remaining structural wrappers */
+.btn-small{min-height:34px!important;padding:7px 11px!important;border-radius:11px!important;font-size:10px!important}
+.desktop-status-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.verify-mark,.device-mark{display:block;filter:drop-shadow(0 0 16px rgba(95,180,255,.38))}
+.access-heading,.access-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.access-notice{padding:10px 13px;border:1px solid rgba(117,185,255,.17);border-radius:13px;background:rgba(7,22,44,.62);color:#a9dfff}
+.access-users,.access-devices,.access-plugins,.access-features,.access-audit{display:grid;gap:10px;margin-top:13px}
+.access-audit-row{align-items:flex-start}
