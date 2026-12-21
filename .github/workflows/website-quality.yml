@@ -34,12 +34,16 @@ jobs:
           node --check mazesta/access-control.js
           node --check mazesta/desktop.js
           node --check mazesta/download.js
+          node --check mazesta/site-aurora.js
+          node scripts/site-aurora-check.mjs
           node --check scripts/purchase-chat-check.mjs
           node scripts/purchase-chat-check.mjs
           node --test scripts/tests/*.test.mjs
           test -s mazesta/download.html
           test -s mazesta/admin.html
           test -s mazesta/verify.html
+          test -s mazesta/site-aurora.css
+          test -s mazesta/site-aurora.js
           test -s mazesta/account.html
 
   axe-accessibility:
