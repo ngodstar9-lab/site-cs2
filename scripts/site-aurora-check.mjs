@@ -1,0 +1,37 @@
+import assert from "node:assert/strict";
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+const root = process.cwd();
+const pages = [
+  "mazesta/index.html","mazesta/admin.html","mazesta/account.html",
+  "mazesta/desktop.html","mazesta/download.html","mazesta/verify.html",
+  "mazesta/access-control.html","mazesta/device-login.html","mazesta/404.html"
+];
+const cssPath = path.join(root,"mazesta/site-aurora.css");
+const jsPath = path.join(root,"mazesta/site-aurora.js");
+assert.ok(existsSync(cssPath),"Missing cosmic theme CSS");
+assert.ok(existsSync(jsPath),"Missing cosmic theme JavaScript");
+const css = readFileSync(cssPath,"utf8");
+const js = readFileSync(jsPath,"utf8");
+
+for (const page of pages) {
+  const html = readFileSync(path.join(root,page),"utf8");
+  assert.match(html,/site-aurora\.css\?v=20261222-cosmic-1/,page+" should load cosmic theme CSS");
+  assert.match(html,/site-aurora\.js\?v=20261222-cosmic-1/,page+" should load cosmic theme JavaScript");
+}
+const home = readFileSync(path.join(root,"mazesta/index.html"),"utf8");
+assert.match(home,/class="platform-dock"/,"Home page should include the platform quick-access dock");
+assert.match(home,/class="platform-tile"/,"Home page should render platform cards");
+assert.match(home,/class="mini-logo"><img/,"Hero card should use the MAZESTA emblem");
+const logo = readFileSync(path.join(root,"mazesta/assets/mazesta-mark.svg"),"utf8");
+assert.match(logo,/ellipse cx="64" cy="64"/,"Brand mark should include orbit lines");
+assert.match(css,/prefers-reduced-motion/,"Theme must respect reduced-motion preference");
+assert.match(css,/\.feature-card:hover/,"Theme should enhance feature-card hover states");
+assert.match(css,/\.platform-tile:hover/,"Theme should enhance platform-card hover states");
+assert.match(js,/history\.replaceState/,"Tracking-parameter cleanup should preserve the path/hash");
+assert.match(js,/utm_/,"Tracking-parameter cleanup should cover UTM parameters");
+assert.match(js,/IntersectionObserver/,"Reveal effects should use IntersectionObserver");
+assert.match(js,/prefers-reduced-motion/,"JavaScript should respect reduced-motion preference");
+assert.doesNotMatch(js,/\$\(["']#(?:mainNav|menuToggle|year)["']\)/,"Global script must not assume home-only IDs on every page");
+console.log("MAZESTA Cosmic Aurora visual checks passed for "+pages.length+" pages.");
