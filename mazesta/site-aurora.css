@@ -1312,3 +1312,9 @@ body:after{
     transition:none!important;
   }
 }
+
+
+/* Tablet-safe section frames: keep the decorative border inside the viewport. */
+@media(max-width:1000px) and (min-width:761px){
+  .section-block:before{inset-inline:-14px}
+}
