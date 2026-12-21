@@ -938,3 +938,7 @@ body.workspace-mode ::selection{background:rgba(147,145,255,.32);color:#fff}
   .workspace-mode .feature-grid,
   .workspace-mode .plans-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* The workspace stylesheet is loaded only on MAZESTA; clip document-level RTL rounding spill. */
+html{overflow-x:clip}
