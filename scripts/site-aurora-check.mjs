@@ -17,7 +17,7 @@ const js = readFileSync(jsPath,"utf8");
 
 for (const page of pages) {
   const html = readFileSync(path.join(root,page),"utf8");
-  assert.match(html,/site-aurora\.css\?v=20261222-cosmic-1/,page+" should load cosmic theme CSS");
+  assert.match(html,/site-aurora\.css\?v=20261222-cosmic-2/,page+" should load cosmic theme CSS");
   assert.match(html,/site-aurora\.js\?v=20261222-cosmic-1/,page+" should load cosmic theme JavaScript");
 }
 const home = readFileSync(path.join(root,"mazesta/index.html"),"utf8");
@@ -48,3 +48,11 @@ for (const selector of unifiedSurfaces) {
 assert.equal((css.match(/\{/g)||[]).length,(css.match(/\}/g)||[]).length,
   "Cosmic theme CSS should have balanced rule braces");
 console.log("MAZESTA unified surface coverage checks passed.");
+
+
+assert.match(css,/--aurora-shadow-hover/, "Theme should define premium hover depth");
+assert.match(css,/scrollbar-color/, "Theme should provide consistent scrollbar styling");
+assert.match(css,/input:-webkit-autofill/, "Theme should style browser autofill fields");
+assert.match(css,/@media\(prefers-reduced-motion:reduce\)/, "Theme should disable dialog and card motion when requested");
+assert.match(css,/\.access-card/, "Theme should cover access-control cards");
+assert.match(css,/\.device-panel/, "Theme should cover device authorization panels");

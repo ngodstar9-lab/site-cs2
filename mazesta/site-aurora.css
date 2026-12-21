@@ -356,3 +356,299 @@ dialog.auth-dialog::backdrop,dialog.request-dialog::backdrop,dialog.delivery-gui
 .access-notice{padding:10px 13px;border:1px solid rgba(117,185,255,.17);border-radius:13px;background:rgba(7,22,44,.62);color:#a9dfff}
 .access-users,.access-devices,.access-plugins,.access-features,.access-audit{display:grid;gap:10px;margin-top:13px}
 .access-audit-row{align-items:flex-start}
+
+
+/* MAZESTA ASTRAL — Cosmic Aurora Pro polish layer */
+:root{
+  color-scheme:dark;
+  --aurora-ice:#c5f7ff;
+  --aurora-blue:#72caff;
+  --aurora-indigo:#7888ff;
+  --aurora-lilac:#bf9aff;
+  --aurora-edge:rgba(133,190,255,.27);
+  --aurora-edge-strong:rgba(109,221,255,.62);
+  --aurora-glass:rgba(9,20,42,.78);
+  --aurora-glass-raised:rgba(16,33,66,.9);
+  --aurora-shadow:0 22px 58px rgba(0,0,0,.34),0 5px 18px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.055);
+  --aurora-shadow-hover:0 30px 76px rgba(0,0,0,.43),0 0 34px rgba(80,158,255,.15),inset 0 1px rgba(255,255,255,.09);
+  accent-color:#72dfff;
+}
+html{scrollbar-color:#526aa9 #071126;scrollbar-width:thin}
+body{font-feature-settings:"ss01" on,"cv11" on}
+::selection{background:rgba(104,174,255,.42);color:#fff}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:#071126}
+::-webkit-scrollbar-thumb{border:2px solid #071126;border-radius:999px;background:linear-gradient(180deg,#6b8eff,#55c9e9 55%,#9b78ec)}
+::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#8aa5ff,#8beaff 55%,#c19aff)}
+
+/* Premium depth and cleaner edges across the complete component system */
+:where(
+  .feature-card,.payment-panel,.payment-status-card,.plan-card,.pricing-card,
+  .account-card,.account-data,.account-page-card,.account-section,.account-panel,
+  .account-hero-card,.account-overview-tile,.account-security-card,.account-list-card,
+  .user-requests-panel,.admin-panel,.admin-card,.admin-section,.admin-stat,
+  .subscription-admin-panel,.subscription-admin-card,.subscription-row,
+  .request-stack>.request-card,.request-stack>.request-item,.delivery-package-panel,
+  .download-card,.desktop-hero,.desktop-panel,.desktop-status-card,.desktop-status-tile,
+  .desktop-diagnostic,.verify-panel,.device-panel,.access-panel,.access-card,
+  .access-stat,.access-user,.access-device,.access-plugin,.access-feature,.access-audit-row,
+  .platform-tile,.data-tile
+){
+  -webkit-tap-highlight-color:transparent;
+  backface-visibility:hidden;
+}
+:where(
+  .feature-card,.payment-panel,.payment-status-card,.plan-card,.pricing-card,
+  .account-card,.account-data,.account-page-card,.account-section,.account-panel,
+  .account-hero-card,.account-overview-tile,.account-security-card,.account-list-card,
+  .user-requests-panel,.admin-panel,.admin-card,.admin-section,.admin-stat,
+  .subscription-admin-panel,.subscription-admin-card,.subscription-row,
+  .request-stack>.request-card,.request-stack>.request-item,.delivery-package-panel,
+  .download-card,.desktop-hero,.desktop-panel,.desktop-status-card,.desktop-status-tile,
+  .desktop-diagnostic,.verify-panel,.device-panel,.access-panel,.access-card,
+  .access-stat,.access-user,.access-device,.access-plugin,.access-feature,.access-audit-row,
+  .platform-tile,.data-tile
+){
+  box-shadow:var(--aurora-shadow);
+  transition:
+    transform .28s cubic-bezier(.2,.75,.25,1),
+    border-color .25s ease,
+    box-shadow .28s ease,
+    background-color .25s ease,
+    filter .25s ease;
+}
+:where(
+  .feature-card,.payment-status-card,.plan-card,.pricing-card,.account-card,
+  .account-data,.account-panel,.account-hero-card,.account-overview-tile,
+  .account-security-card,.account-list-card,.admin-panel,.admin-card,.admin-stat,
+  .subscription-admin-panel,.subscription-admin-card,.subscription-row,
+  .request-card,.download-card,.desktop-status-card,.desktop-status-tile,
+  .verify-panel,.device-panel,.access-panel,.access-card,.access-stat,
+  .platform-tile,.data-tile
+):focus-within{
+  border-color:var(--aurora-edge-strong)!important;
+  box-shadow:0 0 0 3px rgba(95,189,255,.075),var(--aurora-shadow-hover)!important;
+}
+@media(hover:hover) and (pointer:fine){
+  :where(
+    .feature-card,.payment-status-card,.plan-card,.pricing-card,.account-card,
+    .account-data,.account-panel,.account-hero-card,.account-overview-tile,
+    .account-security-card,.account-list-card,.admin-panel,.admin-card,.admin-stat,
+    .subscription-admin-panel,.subscription-admin-card,.subscription-row,
+    .request-card,.download-card,.desktop-status-card,.desktop-status-tile,
+    .verify-panel,.device-panel,.access-panel,.access-card,.access-stat,
+    .platform-tile,.data-tile
+  ):hover{
+    border-color:var(--aurora-edge-strong)!important;
+    box-shadow:var(--aurora-shadow-hover)!important;
+    filter:saturate(1.06);
+  }
+  :where(.feature-card,.plan-card,.pricing-card,.platform-tile,.subscription-row,.account-overview-tile,.account-list-card,.desktop-status-tile,.access-stat):hover{
+    transform:translateY(-5px);
+  }
+}
+
+/* Card sheen remains on the original safe pseudo-elements; depth is handled with shadows and borders. */
+
+/* More dimensional pricing, stats and nested rows */
+.plan-card,.pricing-card{min-height:100%;overflow:hidden}
+.plan-card.featured,.plan-card.popular{box-shadow:0 24px 68px rgba(72,92,222,.23),0 0 30px rgba(114,160,255,.13),inset 0 1px rgba(255,255,255,.08)!important}
+.plan-card.featured:after,.plan-card.popular:after{content:"";position:absolute;inset:0 10% auto;height:1px;background:linear-gradient(90deg,transparent,#8defff,#9b91ff,#e2aaff,transparent);box-shadow:0 0 18px rgba(112,211,255,.5);pointer-events:none}
+.admin-stat,.access-stat{position:relative;overflow:hidden}
+.admin-stat:after,.access-stat:after,.account-overview-tile:after{
+  content:"";position:absolute;inset:0 14% auto;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(136,225,255,.62),rgba(165,145,255,.42),transparent);
+  opacity:.7;pointer-events:none;
+}
+:where(.subscription-row,.request-stack>.request-card,.request-stack>.request-item,.account-list-card,.user-requests-list>*,.access-user,.access-device,.access-plugin,.access-feature,.access-audit-row,.subscription-user-result){
+  border-radius:16px!important;
+  background-image:linear-gradient(135deg,rgba(93,151,230,.055),transparent 48%,rgba(146,111,232,.045));
+}
+:where(.subscription-state,.subscription-selected,.status-badge,.status-chip,.account-hero-badge,.live-state){
+  box-shadow:inset 0 1px rgba(255,255,255,.08),0 5px 16px rgba(0,0,0,.14);
+  backdrop-filter:blur(10px);
+}
+
+/* Buttons: brighter surface, crisper focus and clear disabled state */
+.btn{
+  min-height:42px;
+  text-decoration:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.btn:focus-visible,.menu-toggle:focus-visible,.icon-button:focus-visible,.dialog-close:focus-visible{
+  outline:2px solid var(--aurora-ice)!important;
+  outline-offset:4px;
+  box-shadow:0 0 0 6px rgba(90,191,255,.15),0 10px 26px rgba(0,0,0,.25)!important;
+}
+.btn-primary{
+  background:
+    linear-gradient(115deg,rgba(255,255,255,.13),transparent 43%),
+    linear-gradient(115deg,#3e7ce8 0%,#6569ed 48%,#925bdd 100%);
+  box-shadow:0 10px 28px rgba(71,111,231,.28),inset 0 1px rgba(255,255,255,.23),inset 0 -1px rgba(20,28,90,.28);
+}
+.btn-ghost{
+  background:linear-gradient(145deg,rgba(25,49,83,.8),rgba(9,21,43,.86));
+  box-shadow:inset 0 1px rgba(255,255,255,.065),0 7px 18px rgba(0,0,0,.13);
+}
+.btn:disabled,.btn[aria-disabled="true"],button:disabled{
+  cursor:not-allowed!important;
+  opacity:.58!important;
+  filter:saturate(.58);
+  transform:none!important;
+  box-shadow:none!important;
+}
+.btn-small{min-height:35px}
+
+/* Form controls: stronger hierarchy, keyboard focus, autofill and file inputs */
+:where(input,select,textarea){
+  color-scheme:dark;
+  accent-color:#73ddff;
+}
+:where(input,select,textarea,button):focus-visible{
+  outline:2px solid rgba(132,229,255,.9);
+  outline-offset:3px;
+}
+:where(.auth-form,.admin-form,.account-form,.access-form,.verify-form,.device-form,.delivery-guide-field){
+  gap:11px;
+}
+:where(.auth-form,.admin-form,.account-form,.access-form,.verify-form,.device-form) label,
+.delivery-guide-field{
+  color:#d0def4;
+  font-weight:700;
+  letter-spacing:.005em;
+}
+:where(.auth-form,.admin-form,.account-form,.access-form,.verify-form,.device-form) input,
+:where(.auth-form,.admin-form,.account-form,.access-form,.verify-form,.device-form) select,
+:where(.auth-form,.admin-form,.account-form,.access-form,.verify-form,.device-form) textarea,
+.delivery-guide-field input,.delivery-guide-field textarea,.admin-filter{
+  min-height:46px;
+  border:1px solid rgba(132,184,246,.27)!important;
+  border-radius:14px!important;
+  background:linear-gradient(145deg,rgba(5,17,37,.92),rgba(8,22,46,.94))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.035),0 5px 16px rgba(0,0,0,.12);
+  transition:border-color .2s,box-shadow .2s,background .2s,transform .2s;
+}
+:where(.auth-form,.admin-form,.account-form,.access-form,.verify-form,.device-form) input:hover,
+:where(.auth-form,.admin-form,.account-form,.access-form,.verify-form,.device-form) select:hover,
+:where(.auth-form,.admin-form,.account-form,.access-form,.verify-form,.device-form) textarea:hover,
+.delivery-guide-field input:hover,.delivery-guide-field textarea:hover,.admin-filter:hover{
+  border-color:rgba(126,204,255,.47)!important;
+}
+:where(.auth-form,.admin-form,.account-form,.access-form,.verify-form,.device-form) input:focus,
+:where(.auth-form,.admin-form,.account-form,.access-form,.verify-form,.device-form) select:focus,
+:where(.auth-form,.admin-form,.account-form,.access-form,.verify-form,.device-form) textarea:focus,
+.delivery-guide-field input:focus,.delivery-guide-field textarea:focus,.admin-filter:focus{
+  border-color:#79e4ff!important;
+  background:#091a35!important;
+  box-shadow:0 0 0 4px rgba(84,190,255,.13),0 0 24px rgba(84,155,255,.12),inset 0 1px rgba(255,255,255,.055)!important;
+}
+input::placeholder,textarea::placeholder{color:#788eaf;opacity:1}
+input:-webkit-autofill,input:-webkit-autofill:hover,input:-webkit-autofill:focus{
+  -webkit-text-fill-color:#f1f7ff;
+  box-shadow:0 0 0 1000px #0a1932 inset;
+  transition:background-color 9999s ease-out;
+}
+input[type="checkbox"],input[type="radio"]{accent-color:#75dfff}
+input[type="file"]{padding:9px!important;border:1px dashed rgba(128,198,255,.4)!important;border-radius:13px!important;background:rgba(6,19,40,.7)!important}
+
+/* Tables, notifications and security states */
+table{border-collapse:separate;border-spacing:0;width:100%;color:#deebff}
+thead th{background:rgba(27,51,88,.88);color:#cdeeff;font-weight:800}
+th,td{padding:12px 14px;border-bottom:1px solid rgba(135,177,241,.14);text-align:right}
+tbody tr{background:rgba(8,21,43,.45);transition:background .2s}
+tbody tr:nth-child(even){background:rgba(17,34,63,.44)}
+tbody tr:hover{background:rgba(42,81,128,.25)}
+.toast{
+  border:1px solid rgba(132,190,255,.26);
+  border-radius:16px;
+  background:linear-gradient(145deg,rgba(14,32,63,.96),rgba(6,16,34,.97));
+}
+:where(.admin-notice,.account-page-notice,.account-feedback,.auth-feedback,.captcha-status,.verify-feedback,.device-status,.access-notice,.download-status,.delivery-guide-notice,.delivery-package-status,.request-status){
+  overflow-wrap:anywhere;
+  scroll-margin-block:110px;
+}
+:where(.admin-notice,.account-page-notice,.account-feedback,.auth-feedback,.captcha-status,.verify-feedback,.device-status,.access-notice,.download-status,.delivery-guide-notice,.delivery-package-status,.request-status):empty{
+  display:block;
+  min-height:0;
+  padding:0;
+  border-color:transparent;
+  background:transparent;
+}
+
+/* Modal and dialog polish without changing their interaction model */
+dialog[open]{animation:auroraDialogIn .22s cubic-bezier(.2,.8,.2,1) both}
+dialog::backdrop{background:rgba(2,7,20,.76);backdrop-filter:blur(9px)}
+@keyframes auroraDialogIn{
+  from{opacity:0;transform:translateY(10px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+:where(.auth-dialog,.request-dialog,.delivery-guide-dialog) :where(h1,h2,h3){color:#f2f8ff}
+:where(.auth-dialog,.request-dialog,.delivery-guide-dialog) .dialog-close:hover{
+  color:#fff;border-color:#86eaff;background:rgba(29,63,100,.92);box-shadow:0 0 22px rgba(86,188,255,.17)
+}
+
+/* Navigation, headings and subtle dividers */
+.section-heading h2,.section-heading h3,.admin-heading h1,.account-page-heading h1,.desktop-hero h1{
+  text-wrap:balance;
+}
+:where(.section-heading,.admin-heading,.account-page-heading,.access-heading,.desktop-status-top) :where(h1,h2,h3){
+  color:#f1f7ff;
+}
+.divider,.section-divider{opacity:.72}
+a:not(.btn){text-underline-offset:3px;text-decoration-thickness:1px}
+a:focus-visible{border-radius:6px}
+
+/* Keep compact devices clean and prevent decorative effects from squeezing content */
+@media(max-width:760px){
+  :where(.feature-card,.plan-card,.pricing-card,.account-card,.account-data,.account-panel,.account-hero-card,.account-overview-tile,.account-security-card,.account-list-card,.admin-panel,.admin-stat,.subscription-admin-panel,.subscription-admin-card,.subscription-row,.request-card,.download-card,.desktop-hero,.desktop-status-card,.verify-panel,.device-panel,.access-panel,.access-card,.access-stat){
+    box-shadow:0 14px 34px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.045);
+  }
+  :where(.feature-card,.plan-card,.pricing-card,.platform-tile,.subscription-row,.account-overview-tile,.account-list-card,.desktop-status-tile,.access-stat):hover{
+    transform:none;
+  }
+  :where(.auth-form,.admin-form,.account-form,.access-form,.verify-form,.device-form) input,
+  :where(.auth-form,.admin-form,.account-form,.access-form,.verify-form,.device-form) select,
+  :where(.auth-form,.admin-form,.account-form,.access-form,.verify-form,.device-form) textarea{
+    font-size:16px;
+  }
+  .site-header{backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+  .account-hero-card,.admin-current-account{min-width:0;flex-wrap:wrap}
+  .account-hero-copy,.admin-current-account strong{min-width:0;overflow-wrap:anywhere}
+  .subscription-data{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .request-card,.subscription-row,.access-user,.access-device,.access-plugin,.access-feature,.access-audit-row{min-width:0;overflow-wrap:anywhere}
+  pre,code{max-width:100%;overflow-x:auto}
+}
+@media(max-width:430px){
+  .subscription-data{grid-template-columns:1fr}
+  .admin-stats,.access-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .section-wrap,.account-page-wrap,.desktop-page-wrap,.download-wrap,.verify-wrap,.device-wrap,.access-wrap{max-width:calc(100% - 24px)}
+  .auth-dialog,.request-dialog,.delivery-guide-dialog{max-width:calc(100vw - 18px)}
+  .auth-sent-panel strong{max-width:100%;word-break:break-word}
+}
+@media(prefers-reduced-motion:reduce){
+  dialog[open]{animation:none}
+  :where(.feature-card,.plan-card,.pricing-card,.account-card,.account-data,.account-panel,.account-hero-card,.account-overview-tile,.account-security-card,.account-list-card,.admin-panel,.admin-stat,.subscription-admin-panel,.subscription-admin-card,.subscription-row,.request-card,.download-card,.desktop-hero,.desktop-status-card,.verify-panel,.device-panel,.access-panel,.access-card,.access-stat,.platform-tile,.data-tile){
+    transition:none!important;
+  }
+}
+
+
+/* Contain the decorative orbit artwork inside the responsive hero column */
+.hero,.hero-copy,.hero-art{min-width:0}
+.hero-art{
+  width:100%;
+  max-width:100%;
+  overflow:hidden;
+  border-radius:30px;
+  contain:paint;
+}
+@media(max-width:760px){
+  .hero-art{max-width:520px;margin-inline:auto}
+}
+
+
+@media(max-width:760px){
+  /* The complete hero is the final clipping boundary for rotated decorative orbits. */
+  .hero{overflow:hidden;max-width:100%}
+  .hero-art{overflow:hidden;max-width:100%;contain:layout paint}
+}

@@ -65,6 +65,61 @@ try {
         console.error("  " + node.target.join(", ") + " — " + String(node.failureSummary || "").split("\n").join(" ").slice(0, 220));
       }
     }
+    if (route.startsWith("/mazesta/")) {
+      const theme = await page.evaluate(() => {
+        const sheet = [...document.styleSheets].find(item => item.href && item.href.includes("site-aurora.css"));
+        if (!sheet) return null;
+        try {
+          return { rules: sheet.cssRules.length, background: getComputedStyle(document.body).backgroundImage };
+        } catch (error) {
+          return { rules: -1, error: String(error) };
+        }
+      });
+      if (!theme || theme.rules < 1 || !theme.background || theme.background === "none") {
+        failed = true;
+        console.error(route + ": Cosmic theme stylesheet did not load or apply.");
+      }
+
+      for (const viewport of [
+        { name: "mobile", width: 390, height: 844 },
+        { name: "tablet", width: 768, height: 1024 }
+      ]) {
+        await page.setViewportSize({ width: viewport.width, height: viewport.height });
+        await page.waitForTimeout(60);
+        const metrics = await page.evaluate(() => {
+          const width = window.innerWidth;
+          const overflow = [...document.body.querySelectorAll("*")]
+            .map(element => {
+              const rect = element.getBoundingClientRect();
+              const style = getComputedStyle(element);
+              return {
+                tag: element.tagName.toLowerCase(),
+                id: element.id || "",
+                className: typeof element.className === "string" ? element.className.slice(0, 90) : "",
+                left: Math.round(rect.left),
+                right: Math.round(rect.right),
+                width: Math.round(rect.width),
+                position: style.position
+              };
+            })
+            .filter(item => item.width > 0 && item.right > width + 2 && item.position !== "fixed")
+            .slice(0, 8);
+          return {
+            viewport: width,
+            documentWidth: document.documentElement.scrollWidth,
+            bodyWidth: document.body.scrollWidth,
+            overflow
+          };
+        });
+        if (metrics.documentWidth > viewport.width + 1 || metrics.bodyWidth > viewport.width + 1) {
+          failed = true;
+          console.error(route + " " + viewport.name + " horizontal overflow: " + JSON.stringify(metrics));
+        } else {
+          console.log(route + " " + viewport.name + ": no horizontal overflow");
+        }
+      }
+    }
+
     await context.close();
   }
 } finally {
