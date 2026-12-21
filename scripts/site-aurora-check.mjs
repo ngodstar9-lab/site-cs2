@@ -129,26 +129,32 @@ const buttonPageContracts = [
   { page:"mazesta/device-login.html", script:"mazesta/device-login.js" }
 ];
 
+function buttonAuditAttr(tag, name) {
+  const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])(.*?)\\1", "i"));
+  return match?.[2] ?? null;
+}
+
 function hasLiteralEventBinding(source, id, eventName) {
-  const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const selectorPatterns = [
-    new RegExp("\\$\\(\\s*['\"]#" + escaped + "['\"]\\s*\\)\\.addEventListener\\(\\s*['\"]" + eventName + "['\"]"),
-    new RegExp("\\$\\(\\s*['\"]" + escaped + "['\"]\\s*\\)\\.addEventListener\\(\\s*['\"]" + eventName + "['\"]"),
-    new RegExp("document\\.getElementById\\(\\s*['\"]" + escaped + "['\"]\\s*\\)\\.addEventListener\\(\\s*['\"]" + eventName + "['\"]")
+  const candidates = [
+    "$('#" + id + "').addEventListener('" + eventName + "'",
+    '$("#' + id + '").addEventListener("' + eventName + '"',
+    "$('" + id + "').addEventListener('" + eventName + "'",
+    'document.getElementById("' + id + '").addEventListener("' + eventName + '"',
+    "document.getElementById('" + id + "').addEventListener('" + eventName + "'"
   ];
-  return selectorPatterns.some((pattern) => pattern.test(source));
+  return candidates.some((binding) => source.includes(binding));
 }
 
 for (const contract of buttonPageContracts) {
   const html = readFileSync(path.join(root, contract.page), "utf8");
   const script = readFileSync(path.join(root, contract.script), "utf8");
-  const forms = [...html.matchAll(/<form\\b[^>]*>/gi)];
+  const forms = [...html.matchAll(/<form\b[^>]*>/gi)];
 
   for (const match of forms) {
     const tag = match[0];
-    const method = (attr(tag, "method") || "get").toLowerCase();
+    const method = (buttonAuditAttr(tag, "method") || "get").toLowerCase();
     if (method === "dialog") continue;
-    const id = attr(tag, "id");
+    const id = buttonAuditAttr(tag, "id");
     assert.ok(id, contract.page + ": actionable form is missing an id");
     assert.ok(
       hasLiteralEventBinding(script, id, "submit"),
@@ -156,15 +162,15 @@ for (const contract of buttonPageContracts) {
     );
   }
 
-  for (const match of html.matchAll(/<button\\b[^>]*>/gi)) {
+  for (const match of html.matchAll(/<button\b[^>]*>/gi)) {
     const tag = match[0];
-    const id = attr(tag, "id");
-    const explicitType = (attr(tag, "type") || "").toLowerCase();
+    const id = buttonAuditAttr(tag, "id");
+    const explicitType = (buttonAuditAttr(tag, "type") || "").toLowerCase();
     const formStart = html.lastIndexOf("<form", match.index);
     const formEnd = html.lastIndexOf("</form>", match.index);
     const insideForm = formStart > formEnd;
     const formTag = insideForm ? html.slice(formStart, html.indexOf(">", formStart) + 1) : "";
-    const dialogForm = insideForm && (attr(formTag, "method") || "").toLowerCase() === "dialog";
+    const dialogForm = insideForm && (buttonAuditAttr(formTag, "method") || "").toLowerCase() === "dialog";
     if (dialogForm || explicitType === "submit" || (!explicitType && insideForm)) continue;
     assert.ok(id, contract.page + ": non-submit button is missing an id: " + tag);
     assert.ok(
@@ -173,10 +179,10 @@ for (const contract of buttonPageContracts) {
     );
   }
 
-  for (const match of html.matchAll(/<a\\b[^>]*>/gi)) {
+  for (const match of html.matchAll(/<a\b[^>]*>/gi)) {
     const tag = match[0];
-    if ((attr(tag, "href") || "") === "#") {
-      assert.ok(attr(tag, "hidden") !== null, contract.page + ": href=\"#\" placeholder must stay hidden");
+    if ((buttonAuditAttr(tag, "href") || "") === "#") {
+      assert.ok(buttonAuditAttr(tag, "hidden") !== null, contract.page + ': href="#" placeholder must stay hidden');
     }
   }
 }
@@ -187,9 +193,9 @@ const desktopHtml = readFileSync(path.join(root, "mazesta/desktop.html"), "utf8"
 const desktopJs = readFileSync(path.join(root, "mazesta/desktop.js"), "utf8");
 const downloadHtml = readFileSync(path.join(root, "mazesta/download.html"), "utf8");
 const downloadJs = readFileSync(path.join(root, "mazesta/download.js"), "utf8");
-assert.match(desktopHtml, /۱۶\\.۱\\.۰/, "Desktop instructions must name the current bridge version");
-assert.doesNotMatch(desktopHtml, /۱۵\\.۰\\.۶/, "Desktop instructions must not advertise an outdated bridge version");
-assert.match(desktopJs, /REQUIRED_VERSION = ['"]16\\.1\\.0['"]/, "Desktop button must enforce the current bridge version");
-assert.match(desktopHtml, /desktop\\.js\\?v=20261222-button-audit-v1/, "Desktop page must bust stale cached interaction code");
-assert.match(downloadHtml, /download\\.js\\?v=20261222-button-audit-v1/, "Download page must bust stale cached interaction code");
-assert.match(downloadJs, /MAZESTA_ASTRAL_16_1_0_WINDOWS_INSTALL_BUNDLE\\.zip/, "Download action must look up the published 16.1.0 package");
+assert.ok(desktopHtml.includes("۱۶.۱.۰"), "Desktop instructions must name the current bridge version");
+assert.ok(!desktopHtml.includes("۱۵.۰.۶"), "Desktop instructions must not advertise an outdated bridge version");
+assert.ok(desktopJs.includes("REQUIRED_VERSION = '16.1.0'"), "Desktop button must enforce the current bridge version");
+assert.ok(desktopHtml.includes("desktop.js?v=20261222-button-audit-v1"), "Desktop page must bust stale cached interaction code");
+assert.ok(downloadHtml.includes("download.js?v=20261222-button-audit-v1"), "Download page must bust stale cached interaction code");
+assert.ok(downloadJs.includes("MAZESTA_ASTRAL_16_1_0_WINDOWS_INSTALL_BUNDLE.zip"), "Download action must look up the published 16.1.0 package");
