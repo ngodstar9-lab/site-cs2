@@ -3,8 +3,7 @@
   if (window.__MAZESTA_AURORA_UI__) return;
   window.__MAZESTA_AURORA_UI__ = true;
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const $ = (selector, root = document) => root.querySelector(selector);
-  const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+    const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
   try {
     const url = new URL(location.href);
@@ -25,7 +24,7 @@
   const updateScroll = () => {
     const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
     progress.style.transform = 'scaleX(' + Math.min(1, Math.max(0, scrollY / max)) + ')';
-    $('.site-header')?.classList.toggle('is-scrolled', scrollY > 18);
+    document.querySelector('.site-header')?.classList.toggle('is-scrolled', scrollY > 18);
   };
   let scrollPending = false;
   addEventListener('scroll', () => {
@@ -91,8 +90,8 @@
     setTimeout(() => ripple.remove(), 650);
   });
 
-  const nav = $('#mainNav');
-  const menuButton = $('#menuToggle');
+  const nav = document.querySelector('#mainNav');
+  const menuButton = document.querySelector('#menuToggle');
   document.addEventListener('click', event => {
     if (!nav?.classList.contains('open')) return;
     if (nav.contains(event.target) || menuButton?.contains(event.target)) return;
@@ -109,7 +108,7 @@
 
   const sectionLinks = $$('#mainNav a[href^="#"]');
   if (sectionLinks.length && 'IntersectionObserver' in window) {
-    const sections = sectionLinks.map(link => $(link.getAttribute('href'))).filter(Boolean);
+    const sections = sectionLinks.map(link => document.querySelector(link.getAttribute('href'))).filter(Boolean);
     const activeObserver = new IntersectionObserver(entries => {
       const visible = entries.filter(entry => entry.isIntersecting).sort((a,b) => b.intersectionRatio-a.intersectionRatio)[0];
       if (!visible) return;
@@ -117,7 +116,7 @@
     }, {rootMargin:'-24% 0px -62% 0px',threshold:[0,.15,.35,.6]});
     sections.forEach(section => activeObserver.observe(section));
   }
-  const year = $('#year');
+  const year = document.querySelector('#year');
   if (year && !year.textContent.trim()) year.textContent = new Date().getFullYear();
   document.documentElement.classList.add('mazesta-aurora-ready');
 })();
