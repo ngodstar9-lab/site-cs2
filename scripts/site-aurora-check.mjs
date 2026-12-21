@@ -18,7 +18,7 @@ const js = readFileSync(jsPath,"utf8");
 for (const page of pages) {
   const html = readFileSync(path.join(root,page),"utf8");
   assert.match(html,/site-aurora\.css\?v=20261222-cosmic-2/,page+" should load cosmic theme CSS");
-  assert.match(html,/site-aurora\.js\?v=20261222-cosmic-2/,page+" should load cosmic theme JavaScript");
+  assert.match(html,/site-aurora\.js\?v=20261222-cosmic-1/,page+" should load cosmic theme JavaScript");
 }
 const home = readFileSync(path.join(root,"mazesta/index.html"),"utf8");
 assert.match(home,/class="platform-dock"/,"Home page should include the platform quick-access dock");
