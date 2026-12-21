@@ -1035,3 +1035,286 @@ body{
 @media(prefers-reduced-motion:reduce){
   body,.gradient-text{animation:none!important}
 }
+
+
+/* MAZESTA ASTRAL — ELITE HUD VISUAL SYSTEM */
+:root{
+  --elite-cyan:#74f2ff;
+  --elite-blue:#6ca7ff;
+  --elite-violet:#9b80ff;
+  --elite-pink:#e28bff;
+  --elite-glass:rgba(7,17,37,.78);
+  --elite-border:rgba(130,202,255,.28);
+  --elite-edge:rgba(111,231,255,.72);
+  --elite-shadow:0 28px 82px rgba(0,0,0,.46),0 0 38px rgba(65,150,255,.13),inset 0 1px rgba(255,255,255,.10);
+}
+
+/* Spatial grid, fine stars and a quieter cinematic vignette */
+body:before{
+  opacity:.2;
+  background-image:
+    radial-gradient(rgba(191,222,255,.72) .7px,transparent .95px),
+    repeating-linear-gradient(0deg,rgba(111,176,255,.045) 0 1px,transparent 1px 88px),
+    repeating-linear-gradient(90deg,rgba(111,176,255,.045) 0 1px,transparent 1px 88px);
+  background-size:57px 57px,88px 88px,88px 88px;
+  mask-image:radial-gradient(ellipse at 50% 22%,#000 0%,rgba(0,0,0,.8) 48%,transparent 88%);
+}
+body:after{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at 50% 45%,transparent 44%,rgba(1,5,17,.46) 100%),
+    linear-gradient(90deg,rgba(23,122,190,.025),transparent 24%,transparent 76%,rgba(141,77,224,.025));
+}
+.site-header:after{
+  content:"";
+  position:absolute;
+  inset:auto 0 -1px;
+  height:1px;
+  pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(94,230,255,.72) 24%,rgba(145,128,255,.62) 66%,rgba(224,139,255,.55),transparent);
+  background-size:220% 100%;
+  animation:eliteHeaderSweep 12s linear infinite;
+}
+@keyframes eliteHeaderSweep{
+  from{background-position:100% 0}
+  to{background-position:-120% 0}
+}
+
+/* Each content section becomes a subtle futuristic stage, not a flat strip */
+.section-block{
+  position:relative;
+  isolation:isolate;
+  padding-block:clamp(64px,7vw,100px);
+}
+.section-block:before{
+  content:"";
+  position:absolute;
+  inset:18px -22px;
+  z-index:-1;
+  pointer-events:none;
+  border:1px solid rgba(119,180,255,.095);
+  border-radius:32px;
+  background:
+    radial-gradient(ellipse at 8% 8%,rgba(63,207,255,.065),transparent 42%),
+    radial-gradient(ellipse at 96% 92%,rgba(177,98,255,.07),transparent 40%),
+    repeating-linear-gradient(0deg,rgba(140,190,255,.025) 0 1px,transparent 1px 42px),
+    linear-gradient(145deg,rgba(11,24,49,.25),rgba(8,14,34,.12));
+  box-shadow:inset 0 1px rgba(255,255,255,.035),0 24px 80px rgba(0,0,0,.08);
+}
+.section-heading{
+  position:relative;
+  padding-inline-start:16px;
+}
+.section-heading:before{
+  content:"";
+  position:absolute;
+  right:0;
+  top:5px;
+  width:3px;
+  height:clamp(44px,5vw,64px);
+  border-radius:99px;
+  background:linear-gradient(180deg,var(--elite-cyan),var(--elite-violet),var(--elite-pink));
+  box-shadow:0 0 16px rgba(105,219,255,.38);
+}
+.section-heading .eyebrow{
+  letter-spacing:.22em;
+  text-shadow:0 0 18px rgba(107,205,255,.22);
+}
+.section-heading h2{
+  letter-spacing:-.045em;
+  text-shadow:0 12px 40px rgba(90,149,255,.16);
+}
+
+/* Live pointer light for panels that do not already own decorative pseudo-elements */
+:where(
+  .admin-panel,.admin-stat,.subscription-admin-panel,.subscription-admin-card,
+  .subscription-row,.request-card,.account-panel,.account-hero-card,
+  .account-overview-tile,.account-security-card,.account-list-card,
+  .user-requests-panel,.download-card,.desktop-hero,.desktop-panel,
+  .desktop-status-card,.desktop-status-tile,.verify-panel,.device-panel,
+  .access-panel,.access-card,.access-stat,.private-chat-panel,
+  .delivery-package-panel
+){
+  position:relative;
+  isolation:isolate;
+}
+:where(
+  .admin-panel,.admin-stat,.subscription-admin-panel,.subscription-admin-card,
+  .subscription-row,.request-card,.account-panel,.account-hero-card,
+  .account-overview-tile,.account-security-card,.account-list-card,
+  .user-requests-panel,.download-card,.desktop-hero,.desktop-panel,
+  .desktop-status-card,.desktop-status-tile,.verify-panel,.device-panel,
+  .access-panel,.access-card,.access-stat,.private-chat-panel,
+  .delivery-package-panel
+):before{
+  content:"";
+  position:absolute;
+  inset:1px;
+  z-index:0;
+  pointer-events:none;
+  border-radius:inherit;
+  opacity:0;
+  background:
+    radial-gradient(360px circle at var(--mx,92%) var(--my,0%),rgba(96,220,255,.19),transparent 69%),
+    linear-gradient(135deg,rgba(115,218,255,.07),transparent 35%,rgba(186,112,255,.07));
+  transition:opacity .28s ease;
+}
+:where(
+  .admin-panel,.admin-stat,.subscription-admin-panel,.subscription-admin-card,
+  .subscription-row,.request-card,.account-panel,.account-hero-card,
+  .account-overview-tile,.account-security-card,.account-list-card,
+  .user-requests-panel,.download-card,.desktop-hero,.desktop-panel,
+  .desktop-status-card,.desktop-status-tile,.verify-panel,.device-panel,
+  .access-panel,.access-card,.access-stat,.private-chat-panel,
+  .delivery-package-panel
+):hover:before,
+:where(
+  .admin-panel,.admin-stat,.subscription-admin-panel,.subscription-admin-card,
+  .subscription-row,.request-card,.account-panel,.account-hero-card,
+  .account-overview-tile,.account-security-card,.account-list-card,
+  .user-requests-panel,.download-card,.desktop-hero,.desktop-panel,
+  .desktop-status-card,.desktop-status-tile,.verify-panel,.device-panel,
+  .access-panel,.access-card,.access-stat,.private-chat-panel,
+  .delivery-package-panel
+):focus-within:before{
+  opacity:1;
+}
+:where(
+  .admin-panel,.admin-stat,.subscription-admin-panel,.subscription-admin-card,
+  .subscription-row,.request-card,.account-panel,.account-hero-card,
+  .account-overview-tile,.account-security-card,.account-list-card,
+  .user-requests-panel,.download-card,.desktop-hero,.desktop-panel,
+  .desktop-status-card,.desktop-status-tile,.verify-panel,.device-panel,
+  .access-panel,.access-card,.access-stat,.private-chat-panel,
+  .delivery-package-panel
+)>*{
+  position:relative;
+  z-index:1;
+}
+
+/* Animated prism perimeter on the main system panels */
+:where(
+  .admin-panel,.subscription-admin-panel,.subscription-admin-card,
+  .account-panel,.account-hero-card,.account-security-card,.account-list-card,
+  .download-card,.desktop-panel,.desktop-status-card,.verify-panel,
+  .device-panel,.access-panel,.access-card,.private-chat-panel,
+  .delivery-package-panel
+):after{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:2;
+  padding:1px;
+  border-radius:inherit;
+  pointer-events:none;
+  opacity:.48;
+  background:linear-gradient(118deg,rgba(101,237,255,.76),transparent 26%,rgba(128,146,255,.25) 48%,rgba(219,131,255,.66) 76%,transparent);
+  background-size:240% 100%;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  animation:eliteFrameFlow 14s ease-in-out infinite alternate;
+}
+@keyframes eliteFrameFlow{
+  from{background-position:0% 50%;opacity:.28}
+  to{background-position:100% 50%;opacity:.68}
+}
+
+/* More sculpted dashboard statistics and account summary */
+:where(.admin-stat,.access-stat,.account-overview-tile,.desktop-status-tile){
+  background-color:rgba(8,22,46,.78);
+  box-shadow:0 18px 42px rgba(0,0,0,.25),inset 0 1px rgba(255,255,255,.06);
+}
+:where(.admin-stat,.access-stat,.account-overview-tile,.desktop-status-tile) strong{
+  color:#b8f4ff;
+  text-shadow:0 0 24px rgba(95,219,255,.25);
+}
+:where(.admin-stat,.access-stat,.account-overview-tile,.desktop-status-tile) span{
+  color:#b4c8e7;
+}
+.account-hero-avatar{
+  background:
+    radial-gradient(circle at 28% 18%,rgba(190,250,255,.35),transparent 42%),
+    linear-gradient(145deg,#2866a6,#5a54ca 55%,#a55bd4);
+  border:1px solid rgba(148,226,255,.55);
+  box-shadow:0 0 0 6px rgba(87,171,255,.075),0 0 38px rgba(81,180,255,.26),inset 0 1px rgba(255,255,255,.22);
+}
+.account-hero-card{
+  background-image:
+    radial-gradient(ellipse at 0% 0%,rgba(91,223,255,.16),transparent 45%),
+    radial-gradient(ellipse at 100% 100%,rgba(180,102,255,.13),transparent 42%),
+    linear-gradient(135deg,rgba(14,38,73,.94),rgba(8,17,38,.97));
+}
+
+/* A refined command-center feel for the navigation and selected states */
+.main-nav a.is-active{
+  color:#f5fdff;
+  background:linear-gradient(110deg,rgba(62,174,220,.17),rgba(126,103,219,.16));
+  box-shadow:inset 0 0 0 1px rgba(125,205,255,.13),0 0 22px rgba(83,172,255,.08);
+}
+.session-pill{
+  border-color:rgba(111,218,255,.32);
+  box-shadow:0 0 22px rgba(85,191,255,.08),inset 0 1px rgba(255,255,255,.06);
+}
+:where(.status-badge,.status-chip,.account-hero-badge,.live-state,.request-status){
+  letter-spacing:.01em;
+  backdrop-filter:blur(12px);
+}
+
+/* Better visual rhythm and less generic box repetition */
+:where(.feature-card,.platform-tile,.plan-card,.pricing-card,.admin-panel,.account-panel,.download-card,.desktop-status-card,.verify-panel,.device-panel,.access-panel){
+  box-shadow:var(--elite-shadow);
+}
+:where(.feature-card,.platform-tile,.plan-card,.pricing-card,.admin-panel,.account-panel,.download-card,.desktop-status-card,.verify-panel,.device-panel,.access-panel):focus-within{
+  border-color:var(--elite-edge)!important;
+  box-shadow:0 0 0 3px rgba(95,205,255,.075),0 30px 88px rgba(0,0,0,.5),0 0 34px rgba(89,178,255,.16)!important;
+}
+:where(.feature-card,.platform-tile,.plan-card,.pricing-card,.desktop-status-card,.desktop-status-tile,.access-stat,.admin-stat):hover{
+  transform:translateY(-5px);
+}
+.btn-primary,.auth-submit,.request-purchase{
+  position:relative;
+  overflow:hidden;
+  background-image:linear-gradient(110deg,#2db8e9,#5869ee 36%,#925ce8 70%,#dc70d0);
+  background-size:240% 100%;
+  box-shadow:0 13px 32px rgba(63,119,245,.32),0 0 30px rgba(92,205,255,.15),inset 0 1px rgba(255,255,255,.24);
+}
+.btn-primary:hover,.auth-submit:hover,.request-purchase:hover{
+  background-position:100% 50%;
+  box-shadow:0 18px 44px rgba(74,115,250,.4),0 0 38px rgba(89,214,255,.22),0 0 24px rgba(207,103,255,.14);
+}
+@media(hover:hover) and (pointer:fine){
+  :where(.feature-card,.platform-tile,.plan-card,.pricing-card,.desktop-status-card,.desktop-status-tile,.access-stat,.admin-stat):hover{
+    transform:translateY(-6px) perspective(900px) rotateX(.45deg);
+  }
+}
+@media(max-width:760px){
+  .section-block{padding-block:54px}
+  .section-block:before{inset:8px -6px;border-radius:22px}
+  .section-heading{padding-inline-start:12px}
+  :where(.feature-card,.platform-tile,.plan-card,.pricing-card,.desktop-status-tile,.access-stat,.admin-stat):hover{
+    transform:none;
+  }
+  :where(.admin-panel,.subscription-admin-panel,.subscription-admin-card,.account-panel,.account-hero-card,.account-security-card,.account-list-card,.download-card,.desktop-panel,.desktop-status-card,.verify-panel,.device-panel,.access-panel,.access-card,.private-chat-panel,.delivery-package-panel):after{
+    animation:none;
+    opacity:.32;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .site-header:after,.section-block:before,:where(.admin-panel,.subscription-admin-panel,.subscription-admin-card,.account-panel,.account-hero-card,.account-security-card,.account-list-card,.download-card,.desktop-panel,.desktop-status-card,.verify-panel,.device-panel,.access-panel,.access-card,.private-chat-panel,.delivery-package-panel):after{
+    animation:none!important;
+  }
+  :where(.admin-panel,.admin-stat,.subscription-admin-panel,.subscription-admin-card,.subscription-row,.request-card,.account-panel,.account-hero-card,.account-overview-tile,.account-security-card,.account-list-card,.user-requests-panel,.download-card,.desktop-hero,.desktop-panel,.desktop-status-card,.desktop-status-tile,.verify-panel,.device-panel,.access-panel,.access-card,.access-stat,.private-chat-panel,.delivery-package-panel):before{
+    transition:none!important;
+  }
+}
+
+
+/* Tablet-safe section frames: keep the decorative border inside the viewport. */
+@media(max-width:1000px) and (min-width:761px){
+  .section-block:before{inset-inline:-14px}
+}
