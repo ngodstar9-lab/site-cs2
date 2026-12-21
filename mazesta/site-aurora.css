@@ -842,3 +842,196 @@ a:focus-visible{border-radius:6px}
     transition:none!important;
   }
 }
+
+
+/* MAZESTA ASTRAL — NEBULA REACTOR visual direction */
+:root{
+  --reactor-cyan:#61f1ff;
+  --reactor-blue:#5798ff;
+  --reactor-violet:#9271ff;
+  --reactor-magenta:#e17cff;
+  --reactor-mint:#75f3d1;
+  --reactor-edge:rgba(111,224,255,.36);
+  --reactor-glow:0 24px 74px rgba(0,0,0,.48),0 0 38px rgba(79,156,255,.17),inset 0 1px rgba(255,255,255,.10);
+}
+
+/* A deeper nebula atmosphere with subtle moving light fields */
+body{
+  background-image:
+    radial-gradient(ellipse at 50% -8%,rgba(68,111,255,.27),transparent 39%),
+    radial-gradient(ellipse at 0% 38%,rgba(36,221,255,.13),transparent 34%),
+    radial-gradient(ellipse at 100% 72%,rgba(196,73,255,.15),transparent 36%),
+    radial-gradient(ellipse at 46% 110%,rgba(60,108,255,.12),transparent 42%),
+    linear-gradient(180deg,#040817 0%,#071226 48%,#090b20 100%);
+  background-size:135% 125%,125% 120%,130% 130%,135% 125%,100% 100%;
+  background-position:0% 0%,0% 30%,100% 80%,50% 100%,center;
+  animation:reactorNebulaDrift 26s ease-in-out infinite alternate;
+}
+@keyframes reactorNebulaDrift{
+  0%{background-position:0% 0%,0% 30%,100% 80%,50% 100%,center}
+  100%{background-position:100% 8%,30% 0%,70% 100%,20% 80%,center}
+}
+
+/* Animated prism typography and a stronger hero identity */
+.gradient-text{
+  background-image:linear-gradient(100deg,#d8fbff 0%,#5eeaff 24%,#8da4ff 47%,#d18cff 72%,#82efff 100%);
+  background-size:260% 100%;
+  animation:reactorPrismFlow 9s ease-in-out infinite;
+  filter:drop-shadow(0 0 22px rgba(100,163,255,.28));
+}
+@keyframes reactorPrismFlow{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+.eyebrow{
+  color:#a8dcff;
+  text-shadow:0 0 18px rgba(76,194,255,.3);
+}
+.eyebrow-line{
+  height:2px;
+  box-shadow:0 0 10px var(--reactor-cyan),0 0 24px rgba(137,111,255,.55);
+}
+.hero{
+  filter:drop-shadow(0 20px 60px rgba(49,95,220,.08));
+}
+.core-card{
+  border-color:rgba(106,218,255,.55);
+  background-image:
+    radial-gradient(circle at 82% 5%,rgba(96,222,255,.22),transparent 40%),
+    radial-gradient(circle at 8% 100%,rgba(160,91,255,.20),transparent 43%),
+    linear-gradient(145deg,rgba(12,35,72,.96),rgba(8,16,40,.97) 58%,rgba(40,19,72,.94));
+  box-shadow:0 34px 110px rgba(0,0,0,.57),0 0 55px rgba(71,159,255,.22),0 0 110px rgba(136,76,255,.10),inset 0 1px rgba(255,255,255,.19);
+}
+.core-title{
+  text-shadow:0 0 28px rgba(103,216,255,.26);
+}
+.live-state{
+  border-color:rgba(106,245,211,.35);
+  box-shadow:0 0 20px rgba(97,236,203,.10);
+}
+
+/* Give every major surface its own luminous depth instead of flat navy boxes */
+:where(
+  .feature-card,.platform-tile,.plan-card,.pricing-card,.payment-panel,
+  .payment-status-card,.account-card,.account-data,.account-panel,
+  .account-hero-card,.account-overview-tile,.account-security-card,.account-list-card,
+  .user-requests-panel,.admin-panel,.admin-stat,.subscription-admin-panel,
+  .subscription-admin-card,.subscription-row,.request-card,.download-card,
+  .desktop-hero,.desktop-panel,.desktop-status-card,.desktop-status-tile,
+  .verify-panel,.device-panel,.access-panel,.access-card,.access-stat,
+  .private-chat-panel,.delivery-package-panel
+){
+  background-image:
+    radial-gradient(ellipse at 8% 0%,rgba(81,204,255,.13),transparent 43%),
+    radial-gradient(ellipse at 100% 100%,rgba(173,93,255,.11),transparent 42%),
+    linear-gradient(145deg,rgba(13,29,59,.97),rgba(7,16,36,.97) 58%,rgba(20,17,48,.96));
+  border-color:rgba(123,188,255,.30);
+  box-shadow:var(--reactor-glow);
+}
+:where(
+  .feature-card,.platform-tile,.plan-card,.pricing-card,.payment-status-card,
+  .account-card,.account-panel,.account-hero-card,.account-overview-tile,
+  .account-security-card,.account-list-card,.admin-panel,.admin-stat,
+  .subscription-admin-panel,.subscription-admin-card,.subscription-row,
+  .request-card,.download-card,.desktop-status-card,.desktop-status-tile,
+  .verify-panel,.device-panel,.access-panel,.access-card,.access-stat,
+  .private-chat-panel,.delivery-package-panel
+):hover{
+  border-color:rgba(102,235,255,.72);
+  box-shadow:0 30px 86px rgba(0,0,0,.52),0 0 34px rgba(75,191,255,.22),0 0 64px rgba(164,89,255,.12),inset 0 1px rgba(255,255,255,.13);
+}
+:where(.feature-card,.platform-tile,.plan-card,.pricing-card,.account-panel,.admin-panel,.subscription-admin-card,.download-card,.desktop-status-card,.verify-panel,.device-panel,.access-panel){
+  backdrop-filter:blur(18px) saturate(135%);
+  -webkit-backdrop-filter:blur(18px) saturate(135%);
+}
+:where(.feature-card,.platform-tile,.plan-card,.pricing-card,.payment-status-card){
+  border-radius:23px;
+}
+:where(.account-panel,.account-hero-card,.account-security-card,.admin-panel,.subscription-admin-panel,.subscription-admin-card,.download-card,.desktop-status-card,.verify-panel,.device-panel,.access-panel,.access-card){
+  border-radius:22px;
+}
+
+/* Selected/featured pricing should look like the premium tier */
+:where(.plan-card.featured,.plan-card.popular,.pricing-card.featured,.pricing-card.popular){
+  border-color:rgba(100,232,255,.76)!important;
+  background-image:
+    radial-gradient(ellipse at 50% 0%,rgba(87,202,255,.25),transparent 48%),
+    radial-gradient(ellipse at 100% 100%,rgba(199,107,255,.18),transparent 45%),
+    linear-gradient(145deg,rgba(19,45,86,.98),rgba(9,20,47,.98) 56%,rgba(35,18,68,.97));
+  box-shadow:0 28px 95px rgba(55,94,220,.25),0 0 52px rgba(74,199,255,.19),inset 0 1px rgba(255,255,255,.2)!important;
+}
+
+/* Prism CTA buttons, not just a plain single-color gradient */
+.btn-primary,.auth-submit,.request-purchase{
+  background-image:linear-gradient(112deg,#27aee9 0%,#526df2 34%,#8758ed 68%,#d15ddd 100%);
+  background-size:220% 220%;
+  box-shadow:0 12px 30px rgba(66,119,255,.28),0 0 25px rgba(91,204,255,.12),inset 0 1px rgba(255,255,255,.25);
+}
+.btn-primary:hover,.auth-submit:hover,.request-purchase:hover{
+  background-position:100% 45%;
+  box-shadow:0 17px 42px rgba(78,113,255,.38),0 0 38px rgba(87,214,255,.22),0 0 28px rgba(197,99,255,.16);
+}
+.btn-ghost{
+  border-color:rgba(121,195,255,.34);
+  background:linear-gradient(145deg,rgba(24,48,83,.72),rgba(13,24,49,.78));
+}
+.btn-ghost:hover{
+  color:#fff;
+  border-color:rgba(105,231,255,.76);
+  background:linear-gradient(120deg,rgba(32,92,132,.52),rgba(82,54,137,.42));
+  box-shadow:0 0 28px rgba(76,185,255,.15);
+}
+
+/* Glowing app icons, small data tiles and section headings */
+:where(.feature-icon,.platform-icon,.mini-logo,.status-icon,.verify-mark,.device-mark,.auth-access-icon){
+  border-color:rgba(114,219,255,.48);
+  background-image:
+    radial-gradient(circle at 30% 20%,rgba(128,241,255,.34),transparent 60%),
+    linear-gradient(145deg,rgba(34,88,145,.78),rgba(49,37,112,.86));
+  box-shadow:0 12px 30px rgba(47,130,225,.18),0 0 24px rgba(97,206,255,.12),inset 0 1px rgba(255,255,255,.18);
+}
+:where(.section-heading h2,.admin-heading h1,.account-page-heading h1,.desktop-hero h1){
+  text-shadow:0 8px 38px rgba(80,151,255,.18);
+}
+:where(.section-heading h2,.section-heading h3):after{
+  content:"";
+  display:block;
+  width:clamp(54px,8vw,92px);
+  height:3px;
+  margin:12px 0 0 auto;
+  border-radius:99px;
+  background:linear-gradient(90deg,var(--reactor-cyan),var(--reactor-violet),var(--reactor-magenta));
+  box-shadow:0 0 12px rgba(89,211,255,.35);
+}
+.admin-stat strong,.access-stat strong,.account-overview-tile strong{
+  color:#a8f0ff;
+  text-shadow:0 0 20px rgba(78,202,255,.28);
+}
+:where(.status-badge,.account-hero-badge,.live-state,.request-status){
+  border-color:rgba(105,235,211,.38);
+  background:linear-gradient(110deg,rgba(25,111,110,.32),rgba(47,69,130,.36));
+  box-shadow:0 0 20px rgba(88,225,205,.08);
+}
+
+/* High-energy but controlled hover for pointer devices only */
+@media(hover:hover) and (pointer:fine){
+  :where(.feature-card,.platform-tile,.plan-card,.pricing-card,.payment-status-card,.account-overview-tile,.admin-stat,.subscription-admin-card,.download-card,.desktop-status-card,.verify-panel,.device-panel,.access-panel):hover{
+    outline:1px solid rgba(103,218,255,.12);
+    outline-offset:2px;
+  }
+  .brand:hover .brand-mark{
+    filter:drop-shadow(0 0 16px rgba(88,223,255,.75)) drop-shadow(0 0 26px rgba(181,103,255,.35));
+  }
+}
+
+/* Keep the visual effects smooth on small screens and fully disable motion when requested */
+@media(max-width:760px){
+  body{background-attachment:scroll;background-size:160% 130%,140% 125%,150% 130%,150% 135%,100% 100%}
+  :where(.feature-card,.platform-tile,.plan-card,.pricing-card,.payment-panel,.payment-status-card,.account-panel,.account-hero-card,.account-security-card,.account-overview-tile,.account-list-card,.admin-panel,.admin-stat,.subscription-admin-panel,.subscription-admin-card,.download-card,.desktop-status-card,.verify-panel,.device-panel,.access-panel,.access-card){
+    backdrop-filter:blur(12px);
+    -webkit-backdrop-filter:blur(12px);
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  body,.gradient-text{animation:none!important}
+}
