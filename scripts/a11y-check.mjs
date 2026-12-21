@@ -54,7 +54,7 @@ const visualSurfaceByRoute = {
   "/mazesta/access-control.html": ".access-panel"
 };
 try {
-  for (const route of ["/index.html", "/privacy.html", "/download.html", "/admin.html", "/mazesta/index.html", "/mazesta/admin.html", "/mazesta/verify.html", "/mazesta/account.html", "/mazesta/desktop.html", "/mazesta/device-login.html", "/mazesta/access-control.html"]) {
+  for (const route of ["/index.html", "/privacy.html", "/download.html", "/admin.html", "/mazesta/index.html", "/mazesta/admin.html", "/mazesta/verify.html", "/mazesta/account.html", "/mazesta/desktop.html", "/mazesta/device-login.html", "/mazesta/access-control.html", "/mazesta/download.html", "/mazesta/404.html"]) {
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
     const page = await context.newPage();
     await page.goto("http://127.0.0.1:4173" + route, { waitUntil: "domcontentloaded", timeout: 30000 });
