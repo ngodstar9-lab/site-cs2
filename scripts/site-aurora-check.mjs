@@ -182,7 +182,7 @@ for (const contract of buttonPageContracts) {
   for (const match of html.matchAll(/<a\b[^>]*>/gi)) {
     const tag = match[0];
     if ((buttonAuditAttr(tag, "href") || "") === "#") {
-      assert.ok(buttonAuditAttr(tag, "hidden") !== null, contract.page + ': href="#" placeholder must stay hidden');
+      assert.ok(/\bhidden(?:\s|>|=)/i.test(tag), contract.page + ': href="#" placeholder must stay hidden');
     }
   }
 }
