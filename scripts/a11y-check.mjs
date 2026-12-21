@@ -158,18 +158,28 @@ try {
             })
             .filter(item => item.width > 0 && item.right > width + 2 && item.position !== "fixed")
             .slice(0, 8);
+          const scrollingElement = document.scrollingElement || document.documentElement;
+          const oldBehavior = scrollingElement.style.scrollBehavior;
+          scrollingElement.style.scrollBehavior = "auto";
+          window.scrollTo(10000, window.scrollY);
+          const scrollRight = window.scrollX;
+          window.scrollTo(-10000, window.scrollY);
+          const scrollLeft = window.scrollX;
+          window.scrollTo(0, window.scrollY);
+          scrollingElement.style.scrollBehavior = oldBehavior;
           return {
             viewport: width,
             documentWidth: document.documentElement.scrollWidth,
             bodyWidth: document.body.scrollWidth,
+            horizontalScrollReachable: Math.abs(scrollRight) > 0.5 || Math.abs(scrollLeft) > 0.5,
             overflow
           };
         });
-        if (metrics.documentWidth > viewport.width + 1 || metrics.bodyWidth > viewport.width + 1) {
+        if (metrics.horizontalScrollReachable || metrics.overflow.length) {
           failed = true;
-          console.error(route + " " + viewport.name + " horizontal overflow: " + JSON.stringify(metrics));
+          console.error(route + " " + viewport.name + " horizontal scrolling is reachable: " + JSON.stringify(metrics));
         } else {
-          console.log(route + " " + viewport.name + ": no horizontal overflow");
+          console.log(route + " " + viewport.name + ": no visible overflow and no horizontal scroll");
         }
       }
     }
