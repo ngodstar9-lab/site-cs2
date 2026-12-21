@@ -106,10 +106,18 @@ try {
               border: style.borderTopStyle !== "none" && style.borderTopWidth !== "0px",
               shadow: style.boxShadow !== "none",
               display: style.display,
-              background: style.backgroundColor
+              background: style.backgroundColor,
+              spotlight: (() => {
+                const pseudo = getComputedStyle(element, "::before");
+                return pseudo.content !== "none" && pseudo.backgroundImage.includes("radial-gradient");
+              })(),
+              prismFrame: (() => {
+                const pseudo = getComputedStyle(element, "::after");
+                return pseudo.content !== "none" && pseudo.backgroundImage !== "none";
+              })()
             };
           });
-          if (surface.radius < 8 || !surface.border || !surface.shadow) {
+          if (surface.radius < 8 || !surface.border || !surface.shadow || !surface.spotlight || !surface.prismFrame) {
             failed = true;
             console.error(route + ": component visual regression: " + JSON.stringify({selector:visualSelector,...surface}));
           } else {
