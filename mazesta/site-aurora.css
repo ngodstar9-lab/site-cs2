@@ -448,25 +448,7 @@ body{font-feature-settings:"ss01" on,"cv11" on}
   }
 }
 
-/* Animated edge-light is static by default; it only reacts to hover/focus */
-:where(.feature-card,.plan-card,.pricing-card,.platform-tile,.subscription-admin-card,.access-card,.account-panel,.download-card,.verify-panel,.device-panel){
-  background-clip:padding-box;
-  isolation:isolate;
-}
-:where(.feature-card,.plan-card,.pricing-card,.platform-tile,.subscription-admin-card,.access-card,.account-panel,.download-card,.verify-panel,.device-panel)::after{
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:-1;
-  border-radius:inherit;
-  pointer-events:none;
-  opacity:0;
-  background:linear-gradient(125deg,rgba(99,220,255,.12),transparent 34%,rgba(173,131,255,.11) 72%,transparent);
-  transition:opacity .28s ease;
-}
-@media(hover:hover) and (pointer:fine){
-  :where(.feature-card,.plan-card,.pricing-card,.platform-tile,.subscription-admin-card,.access-card,.account-panel,.download-card,.verify-panel,.device-panel):hover::after{opacity:1}
-}
+/* Card sheen remains on the original safe pseudo-elements; depth is handled with shadows and borders. */
 
 /* More dimensional pricing, stats and nested rows */
 .plan-card,.pricing-card{min-height:100%;overflow:hidden}
