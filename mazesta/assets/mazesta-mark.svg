@@ -1,13 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="MAZESTA Cosmic Emblem">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="MAZESTA">
   <defs>
-    <linearGradient id="metal" x1="12%" y1="4%" x2="88%" y2="100%"><stop offset="0" stop-color="#d9fbff"/><stop offset=".28" stop-color="#6fcfff"/><stop offset=".58" stop-color="#7d83ff"/><stop offset="1" stop-color="#dd8aff"/></linearGradient>
-    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fe4ff"/><stop offset="1" stop-color="#a76cff"/></linearGradient>
-    <radialGradient id="bg" cx="34%" cy="24%" r="84%"><stop offset="0" stop-color="#203e73"/><stop offset=".62" stop-color="#111d43"/><stop offset="1" stop-color="#090f26"/></radialGradient>
-    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34396f"/><stop offset=".55" stop-color="#24294f"/><stop offset="1" stop-color="#123e4b"/></linearGradient>
+    <linearGradient id="letter" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d7d5ff"/><stop offset=".55" stop-color="#aaa8ff"/><stop offset="1" stop-color="#83e1d7"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9391ff" stop-opacity=".8"/><stop offset="1" stop-color="#79dbd4" stop-opacity=".65"/></linearGradient>
+    <filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
-  <rect x="3" y="3" width="122" height="122" rx="31" fill="url(#bg)" stroke="url(#edge)" stroke-opacity=".72" stroke-width="1.7"/>
-  <g fill="none" stroke="url(#edge)" stroke-width="1.7" opacity=".8"><ellipse cx="64" cy="64" rx="51" ry="19" transform="rotate(-37 64 64)"/><ellipse cx="64" cy="64" rx="45" ry="15" transform="rotate(42 64 64)" opacity=".54"/><path d="M64 9v14M64 105v14M9 64h14M105 64h14" opacity=".62"/></g>
-  <g filter="url(#glow)"><path d="M64 20 75 43 100 50 80 67 85 96 64 82 43 96 48 67 28 50 53 43Z" fill="url(#metal)" stroke="#d9f8ff" stroke-opacity=".9" stroke-width="1.1"/><path d="M64 28 69 51 88 55 72 68 75 88 64 76 53 88 56 68 40 55 59 51Z" fill="#16264f" stroke="#8ee5ff" stroke-width="1.2"/><path d="M64 39 70 58 64 74 58 58Z" fill="url(#metal)"/><path d="M34 91 50 70 64 82 78 70 94 91" fill="none" stroke="url(#metal)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
-  <path d="m64 11 2.8 7.2L74 21l-7.2 2.8L64 31l-2.8-7.2L54 21l7.2-2.8Z" fill="#edfdff" filter="url(#glow)"/>
-  <circle cx="104" cy="35" r="2" fill="#a4f5ff"/><circle cx="23" cy="88" r="1.7" fill="#bd9bff"/><circle cx="96" cy="102" r="1.3" fill="#7ce6ff"/>
+  <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#tile)" stroke="url(#edge)" stroke-width="2"/>
+  <rect x="10" y="10" width="108" height="108" rx="25" fill="none" stroke="#fff" stroke-opacity=".07"/>
+  <text x="64" y="91" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="78" font-weight="800" letter-spacing="-5" fill="url(#letter)" filter="url(#soft)">M</text>
+  <circle cx="99" cy="27" r="4" fill="#86e4dc"/>
 </svg>
