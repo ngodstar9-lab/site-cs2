@@ -17,8 +17,8 @@ const js = readFileSync(jsPath,"utf8");
 
 for (const page of pages) {
   const html = readFileSync(path.join(root,page),"utf8");
-  assert.match(html,/site-aurora\.css\?v=20261222-reactor-1/,page+" should load cosmic theme CSS");
-  assert.match(html,/site-aurora\.js\?v=20261222-cosmic-1/,page+" should load cosmic theme JavaScript");
+  assert.match(html,/site-aurora\.css\?v=20261222-elite-1/,page+" should load cosmic theme CSS");
+  assert.match(html,/site-aurora\.js\?v=20261222-elite-1/,page+" should load cosmic theme JavaScript");
 }
 const home = readFileSync(path.join(root,"mazesta/index.html"),"utf8");
 assert.match(home,/class="platform-dock"/,"Home page should include the platform quick-access dock");
@@ -77,3 +77,13 @@ assert.match(css,/reactorNebulaDrift/,"Nebula background atmosphere should be an
 assert.match(css,/reactorPrismFlow/,"Hero gradient typography should have prism motion");
 assert.match(css,/\.plan-card\.featured/,"Featured plan should get premium prism treatment");
 assert.match(css,/prefers-reduced-motion:reduce/,"Nebula Reactor motion must respect reduced motion");
+
+
+assert.match(css,/ELITE HUD VISUAL SYSTEM/,"Elite HUD component layer must be present");
+assert.match(css,/eliteHeaderSweep/,"Header should include a controlled spectral light sweep");
+assert.match(css,/\.section-block:before/,"Sections should render the spatial stage treatment");
+assert.match(css,/radial-gradient\(360px circle at var\(--mx,92%\)/,"Panels should include the pointer-tracked spotlight");
+assert.match(css,/eliteFrameFlow/,"Main panels should use the animated prism perimeter");
+assert.match(js,/\.account-hero-card,.account-overview-tile/,"Reveal effects should include account surfaces");
+assert.match(js,/\.private-chat-panel,.delivery-package-panel/,"Pointer lighting should cover conversation and delivery panels");
+assert.match(js,/\.plan-card,.desktop-status-tile/,"Tilt effects should include pricing and status tiles");
