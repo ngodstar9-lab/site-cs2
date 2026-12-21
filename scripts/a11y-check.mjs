@@ -150,13 +150,13 @@ try {
                 tag: element.tagName.toLowerCase(),
                 id: element.id || "",
                 className: typeof element.className === "string" ? element.className.slice(0, 90) : "",
-                left: Math.round(rect.left),
-                right: Math.round(rect.right),
-                width: Math.round(rect.width),
+                left: Math.round(rect.left * 10) / 10,
+                right: Math.round(rect.right * 10) / 10,
+                width: Math.round(rect.width * 10) / 10,
                 position: style.position
               };
             })
-            .filter(item => item.width > 0 && item.right > width + 2 && item.position !== "fixed")
+            .filter(item => item.width > 0 && (item.right > width + .5 || item.left < -.5) && item.position !== "fixed")
             .slice(0, 8);
           const scrollingElement = document.scrollingElement || document.documentElement;
           const oldBehavior = scrollingElement.style.scrollBehavior;
