@@ -87,3 +87,5 @@ assert.match(css,/eliteFrameFlow/,"Main panels should use the animated prism per
 assert.match(js,/\.account-hero-card,.account-overview-tile/,"Reveal effects should include account surfaces");
 assert.match(js,/\.private-chat-panel,.delivery-package-panel/,"Pointer lighting should cover conversation and delivery panels");
 assert.match(js,/\.plan-card,.desktop-status-tile/,"Tilt effects should include pricing and status tiles");
+
+assert.match(css,/@media\(max-width:1000px\) and \(min-width:761px\)/,"Tablet section frames must stay within viewport width");
