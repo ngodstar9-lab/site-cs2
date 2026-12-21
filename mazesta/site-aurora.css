@@ -75,3 +75,40 @@ body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 @media(max-width:760px){.site-header{padding:10px 16px;min-height:66px;gap:12px}.brand-mark{width:40px;height:40px}.main-nav{top:calc(100% + 1px);right:12px;left:12px;padding:12px;border:1px solid rgba(130,177,255,.22);border-radius:18px;background:rgba(6,15,32,.97);box-shadow:0 24px 60px #0009;backdrop-filter:blur(22px)}.main-nav.open{display:grid;gap:4px}.main-nav a{padding:11px 12px}.header-actions .session-pill{display:none}.hero{display:flex;flex-direction:column-reverse;align-items:stretch;gap:16px;padding-top:24px}.hero-art{width:100%;min-height:280px;max-width:520px;align-self:center}.hero h1{font-size:clamp(34px,9vw,53px)}.hero-description{font-size:12px}.hero-actions{display:grid;grid-template-columns:1fr 1fr}.hero-actions .btn{min-height:47px;padding-inline:10px;font-size:10px}.hero-highlights{justify-content:space-between;gap:9px}.hero-highlights span{font-size:8px}.section-block{padding-top:66px}.section-heading{align-items:start;flex-direction:column;gap:8px}.feature-grid{grid-template-columns:1fr 1fr}.feature-card{min-height:206px;padding:16px}.platform-dock{width:calc(100% - 28px);grid-template-columns:1fr;margin-top:22px}.platform-tile:last-child{grid-column:auto}.trust-strip{overflow-x:auto;justify-content:flex-start;white-space:nowrap}.trust-strip span{flex:none}}
 @media(max-width:430px){.header-actions .btn{padding:8px 10px;font-size:9px}.feature-grid{grid-template-columns:1fr}.hero-actions{grid-template-columns:1fr}.hero-art{min-height:240px;transform:scale(.96)}.platform-tile{min-height:94px;padding:14px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.reveal-ready [data-reveal]{opacity:1!important;transform:none!important}}
+
+
+/* Page-specific surface refinements for the real account and admin layouts */
+.admin-wrap{width:min(1220px,calc(100% - 36px));margin:38px auto 72px}
+.admin-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:24px}
+.admin-heading h1,.account-page-heading h1,.desktop-hero h1{letter-spacing:-.04em;text-shadow:0 8px 38px rgba(80,132,255,.12)}
+.admin-stats{gap:14px}
+.admin-stat{position:relative;overflow:hidden;border:1px solid rgba(132,178,246,.2)!important;border-radius:19px!important;background:linear-gradient(145deg,rgba(17,36,71,.86),rgba(8,17,37,.96))!important;box-shadow:0 18px 42px #0003;transition:transform .24s,border-color .24s,box-shadow .24s}
+.admin-stat:hover{transform:translateY(-5px);border-color:#73d5ff77!important;box-shadow:0 24px 52px #0005,0 0 24px #54bfff16}
+.admin-stat strong,.admin-stat b{color:#e8f6ff}
+.admin-toolbar,.admin-toolbar-advanced{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0}
+.admin-filter{border:1px solid rgba(132,178,246,.18);border-radius:12px;background:rgba(6,15,32,.72);color:#eaf4ff}
+.request-stack>.request-card,.request-stack>.request-item{border:1px solid rgba(130,173,241,.17)!important;border-radius:16px!important;background:rgba(11,25,49,.72)!important;transition:transform .2s,border-color .2s}
+.request-stack>.request-card:hover,.request-stack>.request-item:hover{transform:translateY(-3px);border-color:#72cfff66!important}
+.account-hero-card{position:relative;overflow:hidden;border:1px solid rgba(125,176,255,.28)!important;border-radius:26px!important;background:radial-gradient(ellipse at 85% 10%,rgba(96,117,255,.2),transparent 43%),linear-gradient(135deg,rgba(15,35,69,.95),rgba(7,16,35,.98))!important;box-shadow:0 28px 80px #0005,inset 0 1px #fff1}
+.account-hero-avatar{border:1px solid rgba(122,196,255,.4);box-shadow:0 0 0 7px rgba(95,137,255,.10),0 0 34px rgba(95,174,255,.3)}
+.account-hero-badge{border:1px solid rgba(103,231,190,.25);background:rgba(38,138,118,.16);color:#a5f2d7}
+.account-overview-tile,.account-security-card,.account-list-card,.desktop-account-panel{border:1px solid rgba(131,177,247,.2)!important;border-radius:19px!important;background:linear-gradient(145deg,rgba(16,33,64,.88),rgba(8,17,36,.95))!important;box-shadow:0 18px 42px #0003}
+.account-overview-tile,.account-list-card,.account-security-card{transition:transform .23s,border-color .23s,box-shadow .23s}
+.account-overview-tile:hover,.account-list-card:hover,.account-security-card:hover{transform:translateY(-4px);border-color:#75d6ff70!important;box-shadow:0 22px 48px #0005}
+.account-page-heading{margin-bottom:24px}
+.account-panel-intro,.account-security-note,.account-list-meta{color:#a9bddc}
+.account-form input,.account-form select,.account-form textarea{border:1px solid rgba(130,169,236,.23)!important;border-radius:12px!important;background:rgba(5,14,31,.78)!important;color:#f3f7ff!important}
+.account-form input:focus,.account-form select:focus,.account-form textarea:focus{border-color:#6fcfff!important;box-shadow:0 0 0 4px rgba(89,180,255,.12)!important}
+.desktop-hero{position:relative;overflow:hidden;border:1px solid rgba(128,173,255,.24);border-radius:27px;background:radial-gradient(ellipse at 84% 12%,rgba(92,115,255,.18),transparent 43%),linear-gradient(140deg,rgba(16,34,67,.93),rgba(7,15,33,.98));box-shadow:0 26px 75px #0005}
+.desktop-status-card,.desktop-status-tile,.desktop-diagnostic,.desktop-help{border:1px solid rgba(130,174,243,.2)!important;border-radius:18px!important;background:linear-gradient(145deg,rgba(15,33,64,.85),rgba(8,17,36,.96))!important;box-shadow:0 16px 40px #0003}
+.desktop-status-tile{transition:transform .22s,border-color .22s}
+.desktop-status-tile:hover{transform:translateY(-4px);border-color:#6ed9ff7a!important}
+.desktop-status-message,.desktop-security-note,.desktop-launch-note{border-color:rgba(131,179,245,.2)!important;border-radius:14px}
+@media(max-width:760px){
+  .admin-wrap{width:calc(100% - 24px);margin:22px auto 48px}
+  .admin-heading{align-items:flex-start;flex-direction:column}
+  .admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .account-page-wrap{width:calc(100% - 24px);margin:24px auto 56px}
+  .desktop-page-wrap{width:calc(100% - 24px);margin:24px auto 56px}
+}
+@media(max-width:430px){.admin-stat{padding:12px}.admin-stats{gap:9px}}
