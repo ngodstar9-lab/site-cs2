@@ -102,7 +102,7 @@ try {
                 position: style.position
               };
             })
-            .filter(item => item.width > 0 && item.right > width + 2 && item.left < width && item.position !== "fixed")
+            .filter(item => item.width > 0 && item.right > width + 2 && item.position !== "fixed")
             .slice(0, 8);
           return {
             viewport: width,
