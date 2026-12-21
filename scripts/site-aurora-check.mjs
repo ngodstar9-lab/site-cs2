@@ -113,3 +113,90 @@ for (const pattern of workspaceChecks) {
 assert.equal((workspaceCss.match(/\{/g)||[]).length,(workspaceCss.match(/\}/g)||[]).length,
   "MAZESTA 4.5 workspace CSS should have balanced rule braces");
 console.log("MAZESTA 4.5 reference layout checks passed for "+pages.length+" pages.");
+
+
+// Static interaction audit: every visible page button must have a real action.
+// Submit buttons are covered through their owning form's submit handler; dialog
+// close buttons use the browser's native method="dialog" behavior.
+const buttonPageContracts = [
+  { page:"mazesta/index.html", script:"mazesta/app.js" },
+  { page:"mazesta/admin.html", script:"mazesta/admin.js" },
+  { page:"mazesta/account.html", script:"mazesta/account.js" },
+  { page:"mazesta/desktop.html", script:"mazesta/desktop.js" },
+  { page:"mazesta/download.html", script:"mazesta/download.js" },
+  { page:"mazesta/verify.html", script:"mazesta/verify.js" },
+  { page:"mazesta/access-control.html", script:"mazesta/access-control.js" },
+  { page:"mazesta/device-login.html", script:"mazesta/device-login.js" }
+];
+
+function buttonAuditAttr(tag, name) {
+  const match = tag.match(new RegExp("\\b" + name + "\\s*=\\s*(['\"])(.*?)\\1", "i"));
+  return match?.[2] ?? null;
+}
+
+function hasLiteralEventBinding(source, id, eventName) {
+  const candidates = [
+    "$('#" + id + "').addEventListener('" + eventName + "'",
+    '$("#' + id + '").addEventListener("' + eventName + '"',
+    '$("' + id + '").addEventListener("' + eventName + '"',
+    "$('" + id + "').addEventListener('" + eventName + "'",
+    'document.getElementById("' + id + '").addEventListener("' + eventName + '"',
+    "document.getElementById('" + id + "').addEventListener('" + eventName + "'"
+  ];
+  return candidates.some((binding) => source.includes(binding));
+}
+
+for (const contract of buttonPageContracts) {
+  const html = readFileSync(path.join(root, contract.page), "utf8");
+  const script = readFileSync(path.join(root, contract.script), "utf8");
+  const forms = [...html.matchAll(/<form\b[^>]*>/gi)];
+
+  for (const match of forms) {
+    const tag = match[0];
+    const method = (buttonAuditAttr(tag, "method") || "get").toLowerCase();
+    if (method === "dialog") continue;
+    const id = buttonAuditAttr(tag, "id");
+    assert.ok(id, contract.page + ": actionable form is missing an id");
+    assert.ok(
+      hasLiteralEventBinding(script, id, "submit"),
+      contract.page + ": form #" + id + " has no submit handler in " + contract.script
+    );
+  }
+
+  for (const match of html.matchAll(/<button\b[^>]*>/gi)) {
+    const tag = match[0];
+    const id = buttonAuditAttr(tag, "id");
+    const explicitType = (buttonAuditAttr(tag, "type") || "").toLowerCase();
+    const formStart = html.lastIndexOf("<form", match.index);
+    const formEnd = html.lastIndexOf("</form>", match.index);
+    const insideForm = formStart > formEnd;
+    const formTag = insideForm ? html.slice(formStart, html.indexOf(">", formStart) + 1) : "";
+    const dialogForm = insideForm && (buttonAuditAttr(formTag, "method") || "").toLowerCase() === "dialog";
+    if (dialogForm || explicitType === "submit" || (!explicitType && insideForm)) continue;
+    assert.ok(id, contract.page + ": non-submit button is missing an id: " + tag);
+    assert.ok(
+      hasLiteralEventBinding(script, id, "click"),
+      contract.page + ": button #" + id + " has no click handler in " + contract.script
+    );
+  }
+
+  for (const match of html.matchAll(/<a\b[^>]*>/gi)) {
+    const tag = match[0];
+    if ((buttonAuditAttr(tag, "href") || "") === "#") {
+      assert.ok(/\bhidden(?:\s|>|=)/i.test(tag), contract.page + ': href="#" placeholder must stay hidden');
+    }
+  }
+}
+console.log("MAZESTA button and form action audit passed for " + buttonPageContracts.length + " pages.");
+
+// The desktop connection gate, user instructions, and shipped JS must agree.
+const desktopHtml = readFileSync(path.join(root, "mazesta/desktop.html"), "utf8");
+const desktopJs = readFileSync(path.join(root, "mazesta/desktop.js"), "utf8");
+const downloadHtml = readFileSync(path.join(root, "mazesta/download.html"), "utf8");
+const downloadJs = readFileSync(path.join(root, "mazesta/download.js"), "utf8");
+assert.ok(desktopHtml.includes("۱۶.۱.۰"), "Desktop instructions must name the current bridge version");
+assert.ok(!desktopHtml.includes("۱۵.۰.۶"), "Desktop instructions must not advertise an outdated bridge version");
+assert.ok(desktopJs.includes("REQUIRED_VERSION = '16.1.0'"), "Desktop button must enforce the current bridge version");
+assert.ok(desktopHtml.includes("desktop.js?v=20261222-button-audit-v1"), "Desktop page must bust stale cached interaction code");
+assert.ok(downloadHtml.includes("download.js?v=20261222-button-audit-v1"), "Download page must bust stale cached interaction code");
+assert.ok(downloadJs.includes("MAZESTA_ASTRAL_16_1_0_WINDOWS_INSTALL_BUNDLE.zip"), "Download action must look up the published 16.1.0 package");
