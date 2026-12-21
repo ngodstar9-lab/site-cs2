@@ -42,6 +42,17 @@ const server = createServer(async (req, res) => {
 await new Promise(resolve => server.listen(4173, "127.0.0.1", resolve));
 const browser = await chromium.launch({ headless: true });
 let failed = false;
+
+const visualSurfaceByRoute = {
+  "/mazesta/index.html": ".feature-card",
+  "/mazesta/admin.html": ".admin-panel",
+  "/mazesta/verify.html": ".verify-panel",
+  "/mazesta/account.html": ".account-hero-card",
+  "/mazesta/desktop.html": ".desktop-status-card",
+  "/mazesta/download.html": ".download-card",
+  "/mazesta/device-login.html": ".device-panel",
+  "/mazesta/access-control.html": ".access-panel"
+};
 try {
   for (const route of ["/index.html", "/privacy.html", "/download.html", "/admin.html", "/mazesta/index.html", "/mazesta/admin.html", "/mazesta/verify.html", "/mazesta/account.html", "/mazesta/desktop.html", "/mazesta/device-login.html", "/mazesta/access-control.html"]) {
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
@@ -78,6 +89,33 @@ try {
       if (!theme || theme.rules < 1 || !theme.background || theme.background === "none") {
         failed = true;
         console.error(route + ": Cosmic theme stylesheet did not load or apply.");
+      }
+
+      const visualSelector = visualSurfaceByRoute[route];
+      if (visualSelector) {
+        const surfaceCount = await page.locator(visualSelector).count();
+        if (!surfaceCount) {
+          failed = true;
+          console.error(route + ": expected visual surface missing: " + visualSelector);
+        } else {
+          const surface = await page.locator(visualSelector).first().evaluate(element => {
+            const style = getComputedStyle(element);
+            const rect = element.getBoundingClientRect();
+            return {
+              radius: parseFloat(style.borderTopLeftRadius) || 0,
+              border: style.borderTopStyle !== "none" && style.borderTopWidth !== "0px",
+              shadow: style.boxShadow !== "none",
+              display: style.display,
+              background: style.backgroundColor
+            };
+          });
+          if (surface.radius < 8 || !surface.border || !surface.shadow) {
+            failed = true;
+            console.error(route + ": component visual regression: " + JSON.stringify({selector:visualSelector,...surface}));
+          } else {
+            console.log(route + ": premium surface styles applied (" + visualSelector + ")");
+          }
+        }
       }
 
       for (const viewport of [
