@@ -53,7 +53,7 @@
     });
   }
 
-  const glowTargets = $('.feature-card,.platform-tile,.payment-status-card,.data-tile,.admin-panel,.admin-stat,.subscription-admin-panel,.subscription-admin-card,.subscription-row,.request-card,.account-panel,.account-hero-card,.account-overview-tile,.account-security-card,.account-list-card,.user-requests-panel,.download-card,.desktop-hero,.desktop-panel,.desktop-status-card,.desktop-status-tile,.verify-panel,.device-panel,.access-panel,.access-card,.access-stat,.private-chat-panel,.delivery-package-panel');
+  const glowTargets = $$('.feature-card,.platform-tile,.payment-status-card,.data-tile,.admin-panel,.admin-stat,.subscription-admin-panel,.subscription-admin-card,.subscription-row,.request-card,.account-panel,.account-hero-card,.account-overview-tile,.account-security-card,.account-list-card,.user-requests-panel,.download-card,.desktop-hero,.desktop-panel,.desktop-status-card,.desktop-status-tile,.verify-panel,.device-panel,.access-panel,.access-card,.access-stat,.private-chat-panel,.delivery-package-panel');
   glowTargets.forEach(card => {
     card.addEventListener('pointermove', event => {
       const rect = card.getBoundingClientRect();
@@ -63,7 +63,7 @@
   });
 
   if (!reduceMotion && matchMedia('(hover:hover) and (pointer:fine)').matches) {
-    $('.feature-card,.platform-tile,.payment-status-card,.plan-card,.desktop-status-tile,.account-overview-tile,.access-stat').forEach(card => {
+    $$('.feature-card,.platform-tile,.payment-status-card,.plan-card,.desktop-status-tile,.account-overview-tile,.access-stat').forEach(card => {
       card.dataset.tilt = '';
       card.addEventListener('pointermove', event => {
         const rect = card.getBoundingClientRect();
