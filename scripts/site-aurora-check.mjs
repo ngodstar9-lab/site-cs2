@@ -35,3 +35,16 @@ assert.match(js,/IntersectionObserver/,"Reveal effects should use IntersectionOb
 assert.match(js,/prefers-reduced-motion/,"JavaScript should respect reduced-motion preference");
 assert.doesNotMatch(js,/\$\(["']#(?:mainNav|menuToggle|year)["']\)/,"Global script must not assume home-only IDs on every page");
 console.log("MAZESTA Cosmic Aurora visual checks passed for "+pages.length+" pages.");
+
+
+const unifiedSurfaces = [
+  ".request-dialog",".auth-sent-panel",".admin-settings-panel",
+  ".subscription-row",".account-panel",".access-card",
+  ".download-card",".verify-panel",".device-panel",".desktop-status-card"
+];
+for (const selector of unifiedSurfaces) {
+  assert.ok(css.includes(selector), "Unified surface styling should include "+selector);
+}
+assert.equal((css.match(/\{/g)||[]).length,(css.match(/\}/g)||[]).length,
+  "Cosmic theme CSS should have balanced rule braces");
+console.log("MAZESTA unified surface coverage checks passed.");
