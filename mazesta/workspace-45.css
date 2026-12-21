@@ -873,3 +873,25 @@ body.workspace-mode ::selection{background:rgba(147,145,255,.32);color:#fff}
   background:#7bded5;
   box-shadow:0 0 8px rgba(123,222,213,.34);
 }
+
+
+.workspace-mode .main-nav a:before{
+  width:29px;height:29px;flex:0 0 29px;
+  display:grid;place-items:center;
+  border:1px solid rgba(142,153,227,.18);
+  border-radius:9px;
+  color:#a9adff;
+  background:rgba(93,102,174,.13);
+  font-size:13px;
+}
+.workspace-mode .main-nav a:nth-child(1):before{content:"▦"}
+.workspace-mode .main-nav a:nth-child(2):before{content:"◇"}
+.workspace-mode .main-nav a:nth-child(3):before{content:"◈"}
+.workspace-mode .main-nav a:nth-child(4):before{content:"▣"}
+.workspace-mode .main-nav a:nth-child(5):before{content:"⇩"}
+.workspace-mode .main-nav a:nth-child(6):before{content:"◎"}
+.workspace-mode .main-nav a.is-active:before{
+  color:#a9eee7;
+  border-color:rgba(118,218,213,.24);
+  background:rgba(91,179,177,.13);
+}
