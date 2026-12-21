@@ -99,17 +99,17 @@ assert.match(css,/@media\(max-width:1000px\) and \(min-width:761px\)/,"Tablet se
 
 
 const workspaceChecks = [
-  /body\\.workspace-mode/,
-  /\\.workspace-mode \\.site-header/,
-  /\\.workspace-side-nav/,
+  /body\.workspace-mode/,
+  /\.workspace-mode \.site-header/,
+  /\.workspace-side-nav/,
   /--w45-bg:/,
-  /linear-gradient\\(105deg,#aaa7ff 0%,#9297f3 48%,#83d8d0 100%\\)/,
-  /@media\\(max-width:1020px\\)/,
+  /linear-gradient\(105deg,#aaa7ff 0%,#9297f3 48%,#83d8d0 100%\)/,
+  /@media\(max-width:1020px\)/,
   /prefers-reduced-motion:reduce/
 ];
 for (const pattern of workspaceChecks) {
   assert.match(workspaceCss,pattern,"MAZESTA 4.5 workspace reference theme is missing "+pattern);
 }
-assert.equal((workspaceCss.match(/\\{/g)||[]).length,(workspaceCss.match(/\\}/g)||[]).length,
+assert.equal((workspaceCss.match(/\{/g)||[]).length,(workspaceCss.match(/\}/g)||[]).length,
   "MAZESTA 4.5 workspace CSS should have balanced rule braces");
 console.log("MAZESTA 4.5 reference layout checks passed for "+pages.length+" pages.");
