@@ -17,7 +17,7 @@ const js = readFileSync(jsPath,"utf8");
 
 for (const page of pages) {
   const html = readFileSync(path.join(root,page),"utf8");
-  assert.match(html,/site-aurora\.css\?v=20261222-cosmic-2/,page+" should load cosmic theme CSS");
+  assert.match(html,/site-aurora\.css\?v=20261222-cosmic-3/,page+" should load cosmic theme CSS");
   assert.match(html,/site-aurora\.js\?v=20261222-cosmic-1/,page+" should load cosmic theme JavaScript");
 }
 const home = readFileSync(path.join(root,"mazesta/index.html"),"utf8");
@@ -56,3 +56,17 @@ assert.match(css,/input:-webkit-autofill/, "Theme should style browser autofill 
 assert.match(css,/@media\(prefers-reduced-motion:reduce\)/, "Theme should disable dialog and card motion when requested");
 assert.match(css,/\.access-card/, "Theme should cover access-control cards");
 assert.match(css,/\.device-panel/, "Theme should cover device authorization panels");
+
+
+const polishChecks = [
+  ".admin-panel", ".account-panel", ".verify-panel", ".device-panel",
+  ".access-panel", ".desktop-status-card", ".download-card",
+  ".private-chat-panel", ".admin-form", ".account-form"
+];
+for (const selector of polishChecks) {
+  assert.ok(css.includes(selector), "Aurora Plus should polish "+selector);
+}
+assert.match(css,/--aurora-line-active/, "Interactive surfaces need a shared active edge token");
+assert.match(css,/:disabled/, "Disabled controls need a visible state");
+assert.match(css,/private-chat-message\.from-admin/, "Private admin messages need a distinct surface");
+assert.match(css,/prefers-reduced-motion:reduce/, "Added transitions must respect reduced motion");
