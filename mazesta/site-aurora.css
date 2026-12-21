@@ -631,3 +631,17 @@ a:focus-visible{border-radius:6px}
     transition:none!important;
   }
 }
+
+
+/* Contain the decorative orbit artwork inside the responsive hero column */
+.hero,.hero-copy,.hero-art{min-width:0}
+.hero-art{
+  width:100%;
+  max-width:100%;
+  overflow:hidden;
+  border-radius:30px;
+  contain:paint;
+}
+@media(max-width:760px){
+  .hero-art{max-width:520px;margin-inline:auto}
+}
