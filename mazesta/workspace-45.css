@@ -910,3 +910,12 @@ body.workspace-mode ::selection{background:rgba(147,145,255,.32);color:#fff}
   .workspace-mode .orb-one{width:205px;height:205px}
   .workspace-mode .orb-two{width:138px;height:138px}
 }
+
+
+/* At tablet width keep the central workspace tile and remove peripheral orbit spill. */
+@media(min-width:761px) and (max-width:1020px){
+  .workspace-mode .orb,
+  .workspace-mode .orbit{display:none!important}
+  .workspace-mode .hero-art{min-width:0;overflow:hidden}
+  .workspace-mode .core-card{width:min(100%,440px)}
+}
