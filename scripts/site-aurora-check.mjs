@@ -70,3 +70,10 @@ assert.match(css,/--aurora-line-active/, "Interactive surfaces need a shared act
 assert.match(css,/:disabled/, "Disabled controls need a visible state");
 assert.match(css,/private-chat-message\.from-admin/, "Private admin messages need a distinct surface");
 assert.match(css,/prefers-reduced-motion:reduce/, "Added transitions must respect reduced motion");
+
+
+assert.match(css,/NEBULA REACTOR visual direction/,"Nebula Reactor visual layer should be present");
+assert.match(css,/reactorNebulaDrift/,"Nebula background atmosphere should be animated");
+assert.match(css,/reactorPrismFlow/,"Hero gradient typography should have prism motion");
+assert.match(css,/\.plan-card\.featured/,"Featured plan should get premium prism treatment");
+assert.match(css,/prefers-reduced-motion:reduce/,"Nebula Reactor motion must respect reduced motion");
