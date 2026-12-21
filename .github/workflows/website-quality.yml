@@ -44,6 +44,7 @@ jobs:
           test -s mazesta/verify.html
           test -s mazesta/site-aurora.css
           test -s mazesta/site-aurora.js
+          test -s mazesta/workspace-45.css
           test -s mazesta/account.html
 
   axe-accessibility:
