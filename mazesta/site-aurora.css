@@ -645,3 +645,10 @@ a:focus-visible{border-radius:6px}
 @media(max-width:760px){
   .hero-art{max-width:520px;margin-inline:auto}
 }
+
+
+@media(max-width:760px){
+  /* The complete hero is the final clipping boundary for rotated decorative orbits. */
+  .hero{overflow:hidden;max-width:100%}
+  .hero-art{overflow:hidden;max-width:100%;contain:layout paint}
+}
