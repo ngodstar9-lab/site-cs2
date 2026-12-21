@@ -9,16 +9,23 @@ const pages = [
   "mazesta/access-control.html","mazesta/device-login.html","mazesta/404.html"
 ];
 const cssPath = path.join(root,"mazesta/site-aurora.css");
+const workspaceCssPath = path.join(root,"mazesta/workspace-45.css");
 const jsPath = path.join(root,"mazesta/site-aurora.js");
 assert.ok(existsSync(cssPath),"Missing cosmic theme CSS");
+assert.ok(existsSync(workspaceCssPath),"Missing MAZESTA 4.5 workspace CSS");
 assert.ok(existsSync(jsPath),"Missing cosmic theme JavaScript");
 const css = readFileSync(cssPath,"utf8");
 const js = readFileSync(jsPath,"utf8");
+const workspaceCss = readFileSync(workspaceCssPath,"utf8");
 
 for (const page of pages) {
   const html = readFileSync(path.join(root,page),"utf8");
   assert.match(html,/site-aurora\.css\?v=20261222-elite-1/,page+" should load cosmic theme CSS");
-  assert.match(html,/site-aurora\.js\?v=20261222-elite-1/,page+" should load cosmic theme JavaScript");
+  assert.match(html,/site-aurora\.js\?v=20261222-elite-1/,page+" should load shared interaction JavaScript");
+  assert.match(html,/workspace-45\.css\?v=20261222-reference-45/,page+" should load the 4.5 reference theme");
+  assert.match(html,/class="workspace-mode"/,page+" should opt into the workspace layout");
+  if (page === "mazesta/index.html") assert.match(html,/id="mainNav"/,"Home page should expose workspace navigation");
+  else assert.match(html,/class="workspace-side-nav"/,page+" should expose workspace navigation");
 }
 const home = readFileSync(path.join(root,"mazesta/index.html"),"utf8");
 assert.match(home,/class="platform-dock"/,"Home page should include the platform quick-access dock");
@@ -89,3 +96,20 @@ assert.match(js,/\.private-chat-panel,.delivery-package-panel/,"Pointer lighting
 assert.match(js,/\.plan-card,.desktop-status-tile/,"Tilt effects should include pricing and status tiles");
 
 assert.match(css,/@media\(max-width:1000px\) and \(min-width:761px\)/,"Tablet section frames must stay within viewport width");
+
+
+const workspaceChecks = [
+  /body\.workspace-mode/,
+  /\.workspace-mode \.site-header/,
+  /\.workspace-side-nav/,
+  /--w45-bg:/,
+  /linear-gradient\(105deg,#aaa7ff 0%,#9297f3 48%,#83d8d0 100%\)/,
+  /@media\(max-width:1020px\)/,
+  /prefers-reduced-motion:reduce/
+];
+for (const pattern of workspaceChecks) {
+  assert.match(workspaceCss,pattern,"MAZESTA 4.5 workspace reference theme is missing "+pattern);
+}
+assert.equal((workspaceCss.match(/\{/g)||[]).length,(workspaceCss.match(/\}/g)||[]).length,
+  "MAZESTA 4.5 workspace CSS should have balanced rule braces");
+console.log("MAZESTA 4.5 reference layout checks passed for "+pages.length+" pages.");
