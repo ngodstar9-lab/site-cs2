@@ -25,7 +25,7 @@ assert.match(home,/class="platform-dock"/,"Home page should include the platform
 assert.match(home,/class="platform-tile"/,"Home page should render platform cards");
 assert.match(home,/class="mini-logo"><img/,"Hero card should use the MAZESTA emblem");
 const logo = readFileSync(path.join(root,"mazesta/assets/mazesta-mark.svg"),"utf8");
-assert.match(logo,/ellipse cx="64" cy="64"/,"Brand mark should include orbit lines");
+assert.match(logo,/<text x="64" y="91"/,"Brand mark should use the MAZESTA 4.5 letterform");
 assert.match(css,/prefers-reduced-motion/,"Theme must respect reduced-motion preference");
 assert.match(css,/\.feature-card:hover/,"Theme should enhance feature-card hover states");
 assert.match(css,/\.platform-tile:hover/,"Theme should enhance platform-card hover states");
