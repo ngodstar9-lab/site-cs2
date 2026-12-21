@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#111329">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#080c18">
 <meta name="description" content="کنترل دسترسی حساب‌ها، پلن‌ها، قابلیت‌ها، افزونه‌ها و دستگاه‌های MAZESTA ASTRAL">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://hikjvtvtexzdpkrstugx.supabase.co; form-action 'self'; frame-ancestors 'none'">
 <title>کنترل دسترسی کاربران | MAZESTA ASTRAL</title>
@@ -44,9 +44,17 @@
 .access-audit-row strong{display:block;font-size:11px}
 @media(max-width:720px){.access-panel{padding:15px}.access-user,.access-device,.access-plugin,.access-feature{align-items:flex-start;flex-direction:column}.access-plugin select,.access-feature select{width:100%}.access-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>  <link rel="stylesheet" href="site-aurora.css?v=20261222-elite-1">
+  <link rel="stylesheet" href="workspace-45.css?v=20261222-reference-45">
 </head>
-<body>
-<header class="site-header"><a class="brand" href="index.html"><img src="assets/mazesta-mark.svg" alt="" class="brand-mark"><span class="brand-copy"><strong>MAZESTA</strong><small>ASTRAL</small></span></a><div class="admin-actions"><a class="btn btn-ghost btn-small" href="admin.html">پنل مدیریت</a><a class="btn btn-ghost btn-small" href="index.html">سایت</a></div></header>
+<body class="workspace-mode">
+<header class="site-header"><a class="brand" href="index.html"><img src="assets/mazesta-mark.svg" alt="" class="brand-mark"><span class="brand-copy"><strong>MAZESTA</strong><small>ASTRAL</small></span></a>
+    <nav class="workspace-side-nav" aria-label="ناوبری فضای کاری MAZESTA">
+      <a href="index.html"><span class="rail-icon" aria-hidden="true">⌂</span><span>خانه</span></a>
+      <a href="desktop.html"><span class="rail-icon" aria-hidden="true">▣</span><span>دسکتاپ</span></a>
+      <a href="download.html"><span class="rail-icon" aria-hidden="true">⇩</span><span>دانلودها</span></a>
+      <a href="account.html"><span class="rail-icon" aria-hidden="true">◎</span><span>حساب من</span></a>
+      <a href="access-control.html" class="is-active" aria-current="page"><span class="rail-icon" aria-hidden="true">▤</span><span>مدیریت دسترسی</span></a>
+    </nav><div class="admin-actions"><a class="btn btn-ghost btn-small" href="admin.html">پنل مدیریت</a><a class="btn btn-ghost btn-small" href="index.html">سایت</a></div></header>
 <main class="access-wrap">
 <div class="access-heading"><div><div class="eyebrow">ASTRAL ACCESS CONTROL · AUDIT & DIAGNOSTICS</div><h1>مرکز کنترل دسترسی و پلن‌ها</h1><p class="access-muted">پلن، استثناهای قابلیت‌ها، افزونه‌ها، دستگاه‌ها و رویدادهای حساب را جداگانه بررسی و مدیریت کن.</p></div></div>
 <section class="access-panel" id="adminCheckPanel"><div id="adminCheckMessage" class="access-notice" role="status" aria-live="polite">در حال بررسی ورود مدیر…</div></section>
