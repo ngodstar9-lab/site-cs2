@@ -54,7 +54,7 @@ const visualSurfaceByRoute = {
   "/mazesta/access-control.html": ".access-panel"
 };
 try {
-  for (const route of ["/index.html", "/privacy.html", "/download.html", "/admin.html", "/mazesta/index.html", "/mazesta/admin.html", "/mazesta/verify.html", "/mazesta/account.html", "/mazesta/desktop.html", "/mazesta/device-login.html", "/mazesta/access-control.html"]) {
+  for (const route of ["/index.html", "/privacy.html", "/download.html", "/admin.html", "/mazesta/index.html", "/mazesta/admin.html", "/mazesta/verify.html", "/mazesta/account.html", "/mazesta/desktop.html", "/mazesta/device-login.html", "/mazesta/access-control.html", "/mazesta/download.html", "/mazesta/404.html"]) {
     const context = await browser.newContext({ viewport: { width: 1365, height: 900 } });
     const page = await context.newPage();
     await page.goto("http://127.0.0.1:4173" + route, { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -78,17 +78,33 @@ try {
     }
     if (route.startsWith("/mazesta/")) {
       const theme = await page.evaluate(() => {
-        const sheet = [...document.styleSheets].find(item => item.href && item.href.includes("site-aurora.css"));
+        const sheet = [...document.styleSheets].find(item => item.href && item.href.includes("workspace-45.css"));
         if (!sheet) return null;
         try {
-          return { rules: sheet.cssRules.length, background: getComputedStyle(document.body).backgroundImage };
+          const header = document.querySelector(".site-header");
+          const bodyStyle = getComputedStyle(document.body);
+          const headerStyle = header ? getComputedStyle(header) : null;
+          const rail = document.querySelector(".workspace-side-nav,.main-nav");
+          return {
+            rules: sheet.cssRules.length,
+            background: bodyStyle.backgroundImage,
+            workspaceMode: document.body.classList.contains("workspace-mode"),
+            bodyPaddingRight: parseFloat(bodyStyle.paddingRight) || 0,
+            headerPosition: headerStyle?.position || "",
+            headerWidth: header?.getBoundingClientRect().width || 0,
+            railLinks: rail?.querySelectorAll("a").length || 0
+          };
         } catch (error) {
           return { rules: -1, error: String(error) };
         }
       });
-      if (!theme || theme.rules < 1 || !theme.background || theme.background === "none") {
+      if (!theme || theme.rules < 1 || !theme.background || theme.background === "none" ||
+          !theme.workspaceMode || theme.headerPosition !== "fixed" || theme.headerWidth < 210 ||
+          theme.bodyPaddingRight < 250 || theme.railLinks < 5) {
         failed = true;
-        console.error(route + ": Cosmic theme stylesheet did not load or apply.");
+        console.error(route + ": MAZESTA 4.5 workspace rail/theme did not load or apply: " + JSON.stringify(theme));
+      } else {
+        console.log(route + ": MAZESTA 4.5 workspace rail applied.");
       }
 
       const visualSelector = visualSurfaceByRoute[route];
@@ -106,18 +122,10 @@ try {
               border: style.borderTopStyle !== "none" && style.borderTopWidth !== "0px",
               shadow: style.boxShadow !== "none",
               display: style.display,
-              background: style.backgroundColor,
-              spotlight: (() => {
-                const pseudo = getComputedStyle(element, "::before");
-                return pseudo.content !== "none" && pseudo.backgroundImage.includes("radial-gradient");
-              })(),
-              prismFrame: (() => {
-                const pseudo = getComputedStyle(element, "::after");
-                return pseudo.content !== "none" && pseudo.backgroundImage !== "none";
-              })()
+              background: style.backgroundImage + " " + style.backgroundColor
             };
           });
-          if (surface.radius < 8 || !surface.border || !surface.shadow || !surface.spotlight || !surface.prismFrame) {
+          if (surface.radius < 8 || !surface.border || !surface.shadow) {
             failed = true;
             console.error(route + ": component visual regression: " + JSON.stringify({selector:visualSelector,...surface}));
           } else {
