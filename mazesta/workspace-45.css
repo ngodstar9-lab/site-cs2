@@ -919,3 +919,22 @@ body.workspace-mode ::selection{background:rgba(147,145,255,.32);color:#fff}
   .workspace-mode .hero-art{min-width:0;overflow:hidden}
   .workspace-mode .core-card{width:min(100%,440px)}
 }
+
+
+/* Compact workspace hero below desktop: keep the reference tile, remove floating decor. */
+@media(max-width:1020px){
+  .workspace-mode .orb,
+  .workspace-mode .orbit,
+  .workspace-mode .float-chip{display:none!important}
+  .workspace-mode .hero{
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    min-width:0;
+  }
+  .workspace-mode .hero-copy,
+  .workspace-mode .hero-art,
+  .workspace-mode .platform-tile,
+  .workspace-mode .feature-card{min-width:0;max-width:100%}
+  .workspace-mode .platform-dock,
+  .workspace-mode .feature-grid,
+  .workspace-mode .plans-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
