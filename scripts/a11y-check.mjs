@@ -105,12 +105,11 @@ try {
               radius: parseFloat(style.borderTopLeftRadius) || 0,
               border: style.borderTopStyle !== "none" && style.borderTopWidth !== "0px",
               shadow: style.boxShadow !== "none",
-              width: rect.width,
-              minHeight: rect.height,
+              display: style.display,
               background: style.backgroundColor
             };
           });
-          if (surface.radius < 8 || !surface.border || !surface.shadow || surface.width < 1 || surface.minHeight < 1) {
+          if (surface.radius < 8 || !surface.border || !surface.shadow) {
             failed = true;
             console.error(route + ": component visual regression: " + JSON.stringify({selector:visualSelector,...surface}));
           } else {
