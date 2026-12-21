@@ -138,6 +138,7 @@ function hasLiteralEventBinding(source, id, eventName) {
   const candidates = [
     "$('#" + id + "').addEventListener('" + eventName + "'",
     '$("#' + id + '").addEventListener("' + eventName + '"',
+    '$("' + id + '").addEventListener("' + eventName + '"',
     "$('" + id + "').addEventListener('" + eventName + "'",
     'document.getElementById("' + id + '").addEventListener("' + eventName + '"',
     "document.getElementById('" + id + "').addEventListener('" + eventName + "'"
