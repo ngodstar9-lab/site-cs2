@@ -895,3 +895,9 @@ body.workspace-mode ::selection{background:rgba(147,145,255,.32);color:#fff}
   border-color:rgba(118,218,213,.24);
   background:rgba(91,179,177,.13);
 }
+
+
+/* Avoid a 3px horizontal canvas spill at mid-size tablet widths. */
+@media(min-width:641px) and (max-width:1020px){
+  .workspace-mode{overflow-x:clip}
+}
