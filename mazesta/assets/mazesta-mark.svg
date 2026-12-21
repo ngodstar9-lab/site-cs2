@@ -1,11 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="MAZESTA">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="MAZESTA Cosmic Emblem">
   <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#a5b4fc"/>
-      <stop offset="1" stop-color="#6366f1"/>
-    </linearGradient>
+    <linearGradient id="metal" x1="12%" y1="4%" x2="88%" y2="100%"><stop offset="0" stop-color="#d9fbff"/><stop offset=".28" stop-color="#6fcfff"/><stop offset=".58" stop-color="#7d83ff"/><stop offset="1" stop-color="#dd8aff"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fe4ff"/><stop offset="1" stop-color="#a76cff"/></linearGradient>
+    <radialGradient id="bg" cx="34%" cy="24%" r="84%"><stop offset="0" stop-color="#203e73"/><stop offset=".62" stop-color="#111d43"/><stop offset="1" stop-color="#090f26"/></radialGradient>
+    <filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="3.2" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
-  <rect x="4" y="4" width="120" height="120" rx="30" fill="#171b3b" stroke="#818cf8" stroke-opacity=".5" stroke-width="2"/>
-  <path d="M27 91V38h15l22 28 22-28h15v53H84V61L64 86 44 61v30z" fill="url(#g)"/>
-  <circle cx="102" cy="27" r="5" fill="#63dfb3"/>
+  <rect x="3" y="3" width="122" height="122" rx="31" fill="url(#bg)" stroke="url(#edge)" stroke-opacity=".72" stroke-width="1.7"/>
+  <g fill="none" stroke="url(#edge)" stroke-width="1.7" opacity=".8"><ellipse cx="64" cy="64" rx="51" ry="19" transform="rotate(-37 64 64)"/><ellipse cx="64" cy="64" rx="45" ry="15" transform="rotate(42 64 64)" opacity=".54"/><path d="M64 9v14M64 105v14M9 64h14M105 64h14" opacity=".62"/></g>
+  <g filter="url(#glow)"><path d="M64 20 75 43 100 50 80 67 85 96 64 82 43 96 48 67 28 50 53 43Z" fill="url(#metal)" stroke="#d9f8ff" stroke-opacity=".9" stroke-width="1.1"/><path d="M64 28 69 51 88 55 72 68 75 88 64 76 53 88 56 68 40 55 59 51Z" fill="#16264f" stroke="#8ee5ff" stroke-width="1.2"/><path d="M64 39 70 58 64 74 58 58Z" fill="url(#metal)"/><path d="M34 91 50 70 64 82 78 70 94 91" fill="none" stroke="url(#metal)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <path d="m64 11 2.8 7.2L74 21l-7.2 2.8L64 31l-2.8-7.2L54 21l7.2-2.8Z" fill="#edfdff" filter="url(#glow)"/>
+  <circle cx="104" cy="35" r="2" fill="#a4f5ff"/><circle cx="23" cy="88" r="1.7" fill="#bd9bff"/><circle cx="96" cy="102" r="1.3" fill="#7ce6ff"/>
 </svg>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111329">
+  <meta name="theme-color" content="#050916">
   <meta name="description" content="MAZESTA ASTRAL — فضای کاری هوش مصنوعی برای ساختن، فکرکردن و خلق‌کردن.">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://hikjvtvtexzdpkrstugx.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; form-action 'self'; frame-ancestors 'none'">
   <title>MAZESTA ASTRAL | خانه</title>
@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="styles.css?v=20261220-passwordless-v2">
   <link rel="icon" href="assets/mazesta-mark.svg" type="image/svg+xml">
   <script src="config.js?v=20261213-turnstile"></script>
+  <link rel="stylesheet" href="site-aurora.css?v=20261222-cosmic-1">
 </head>
 <body>
   <header class="site-header">
@@ -57,7 +58,7 @@
         <div class="orb orb-one"></div><div class="orb orb-two"></div><div class="orb orb-three"></div>
         <div class="orbit orbit-a"></div><div class="orbit orbit-b"></div>
         <div class="core-card">
-          <div class="core-top"><span class="mini-logo">M</span><span class="live-state"><i></i> ASTRAL CORE</span></div>
+          <div class="core-top"><span class="mini-logo"><img src="assets/mazesta-mark.svg" alt="نشان MAZESTA"></span><span class="live-state"><i></i> ASTRAL CORE</span></div>
           <div class="core-title">Think beyond.</div>
           <div class="core-sub">Create without limits.</div>
           <div class="core-bars"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
@@ -68,6 +69,23 @@
       </div>
     </section>
 
+    <section class="platform-dock" aria-label="دسترسی سریع به محصولات MAZESTA">
+      <a class="platform-tile" href="desktop.html">
+        <span class="platform-icon" aria-hidden="true">▣</span>
+        <span><b>MAZESTA ASTRAL ویندوز</b><small>اتصال دسکتاپ، راهنمای نصب و مدیریت نشست</small></span>
+        <span class="platform-arrow" aria-hidden="true">←</span>
+      </a>
+      <a class="platform-tile" href="download.html#android">
+        <span class="platform-icon" aria-hidden="true">◈</span>
+        <span><b>نسخهٔ Android</b><small>دانلود برنامه و مشاهدهٔ اطلاعات انتشار</small></span>
+        <span class="platform-arrow" aria-hidden="true">←</span>
+      </a>
+      <a class="platform-tile" href="account.html">
+        <span class="platform-icon" aria-hidden="true">◎</span>
+        <span><b>داشبورد حساب من</b><small>اشتراک، درخواست‌ها و اطلاعات حساب</small></span>
+        <span class="platform-arrow" aria-hidden="true">←</span>
+      </a>
+    </section>
     <section class="trust-strip">
       <span>✦ طراحی با تم Cosmic Indigo</span><span>◈ ورود امن حساب MAZESTA</span><span>⌘ نشست ماندگار</span><span>◎ ثبت درخواست، بدون پرداخت آنلاین</span>
     </section>
@@ -226,5 +244,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <script type="module" src="app.js?v=20261220-passwordless-v2"></script>
+  <script defer src="site-aurora.js?v=20261222-cosmic-1"></script>
 </body>
 </html>
