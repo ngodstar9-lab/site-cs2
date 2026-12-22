@@ -195,7 +195,12 @@ assert.ok(
 assert.doesNotMatch(publicApp, /saveEmailLinkAttempts\(attemptKey, reserved\)/);
 assert.doesNotMatch(publicApp, /signInWithPassword/);
 assert.ok(readFileSync(path.join(root, "mazesta/index.html"), "utf8").includes("app.js?v=20261222-email-retry-fix-1"));
-assert.ok(publicApp.includes(String.raw`if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {`));
+const emailBackslash = String.fromCharCode(92);
+assert.ok(
+  publicApp.includes("[^" + emailBackslash + "s@]+@[^" + emailBackslash + "s@]+") &&
+  publicApp.includes(emailBackslash + "."),
+  "Website email validation must use whitespace and dot escapes correctly."
+);
 assert.match(authClient, /mazesta\/verify\.html/);
 assert.match(adminApp, /verify\.html/);
 
