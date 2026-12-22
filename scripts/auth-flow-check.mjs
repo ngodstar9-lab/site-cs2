@@ -153,6 +153,7 @@ const signupResponses = [
   }
 ];
 let signupIndex = 0;
+let failNextOtp = false;
 let verifyCount = 0;
 let verifyRequests = [];
 
@@ -272,7 +273,13 @@ try {
       price_minor: null, currency: "EUR", is_active: true,
       checkout_enabled: false, sort_order: 1
     }]);
-    if (url.pathname.endsWith("/auth/v1/otp")) return json({});
+    if (url.pathname.endsWith("/auth/v1/otp")) {
+      if (failNextOtp) {
+        failNextOtp = false;
+        return json({ code: "unexpected_failure", message: "Simulated email provider failure", msg: "Simulated email provider failure" }, 500);
+      }
+      return json({});
+    }
     if (url.pathname.endsWith("/auth/v1/signup")) {
       return json(signupResponses[Math.min(signupIndex++, signupResponses.length - 1)]);
     }
@@ -414,14 +421,47 @@ try {
   await page.locator("#authTurnstile [data-testid='turnstile-pass']").click();
   await page.locator("#authEmail").fill("new@example.test");
   await page.locator("#authDisplayName").fill("New User");
-  await page.locator("#authSubmit").click();
+  // Deliver two submit events in the same turn to prove the busy lock is
+  // acquired before asynchronous email hashing or localStorage access.
+  await page.locator("#authForm").evaluate(form => {
+    const submit = () => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+    submit();
+    submit();
+  });
   await page.locator("#authSentPanel").waitFor({ state: "visible" });
   const otpCalls = apiCalls.filter(call => call.path.endsWith("/auth/v1/otp"));
-  assert.equal(otpCalls.length, 2);
+  assert.equal(otpCalls.length, 2, "double-submit must produce only one OTP request");
   assert.equal(otpCalls[1]?.body?.email, "new@example.test");
   assert.equal(otpCalls[1]?.body?.create_user, true);
   assert.equal(otpCalls[1]?.body?.data?.display_name, "New User");
-  console.log("✓ new accounts use the same email-link flow without password fields");
+  console.log("✓ rapid duplicate submits are locked and new accounts use the email-link flow");
+
+  // Failed email requests must not consume the local retry allowance.
+  await page.locator("#authChangeEmail").click();
+  await page.locator("#authTurnstile [data-testid='turnstile-pass']").click();
+  await page.locator("#authEmail").fill("retry@example.test");
+  failNextOtp = true;
+  await page.locator("#authSubmit").click();
+  await page.locator("#authFeedback").filter({ hasText: "ارسال لینک انجام نشد" }).waitFor();
+  const retryEmailKey = await page.evaluate(async () => {
+    const bytes = new TextEncoder().encode("retry@example.test");
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest), value => value.toString(16).padStart(2, "0")).join("");
+  });
+  const attemptsAfterFailure = await page.evaluate(key => {
+    const buckets = JSON.parse(localStorage.getItem("mazesta_email_link_attempts_v1") || "{}");
+    return buckets[key] || [];
+  }, retryEmailKey);
+  assert.equal(attemptsAfterFailure.length, 0, "failed provider response must not consume a retry");
+  await page.locator("#authTurnstile [data-testid='turnstile-pass']").click();
+  await page.locator("#authSubmit").click();
+  await page.locator("#authSentPanel").waitFor({ state: "visible" });
+  const attemptsAfterSuccess = await page.evaluate(key => {
+    const buckets = JSON.parse(localStorage.getItem("mazesta_email_link_attempts_v1") || "{}");
+    return buckets[key] || [];
+  }, retryEmailKey);
+  assert.equal(attemptsAfterSuccess.length, 1, "accepted email request should consume exactly one retry");
+  console.log("✓ failed email requests do not consume retries; accepted requests are counted once");
 
   // The PKCE callback exchange must produce a visible success state.
   await page.goto("http://127.0.0.1:4174/mazesta/verify.html?code=mock-email-pkce-code&type=email", { waitUntil: "domcontentloaded" });
