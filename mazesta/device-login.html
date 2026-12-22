@@ -32,13 +32,22 @@
 <div class="device-meta"><strong>دستگاه درخواستی:</strong><div id="deviceLabel">در حال بررسی پیوند…</div><strong>اعتبار درخواست:</strong><div id="expiresAt">حداکثر ۱۰ دقیقه</div></div>
 <div class="device-warning">این تأیید فقط برای ورود همین دستگاه است. رمز عبور یا نشست مرورگر به برنامه منتقل نمی‌شود. کد را برای هیچ‌کس نفرست.</div>
 <section id="loginPanel" class="device-hidden">
-<p id="loginIntro">برای تأیید، وارد حساب MAZESTA شو.</p>
+<p id="loginIntro">برای تأیید دستگاه، با حساب MAZESTA وارد شو. می‌توانی با گذرواژه یا لینک امن یک‌بارمصرف ایمیل وارد شوی.</p>
 <form class="device-form" id="loginForm">
-<label for="loginEmail">ایمیل حساب</label><input id="loginEmail" type="email" autocomplete="username" required maxlength="254">
+<label for="loginEmail">ایمیل حساب</label><input id="loginEmail" type="email" inputmode="email" autocomplete="email" required maxlength="254" placeholder="name@example.com">
 <label for="loginPassword">گذرواژه</label><input id="loginPassword" type="password" autocomplete="current-password" required maxlength="256">
-<div id="loginTurnstile" class="turnstile-slot" hidden></div><p id="loginCaptchaStatus" class="captcha-status" role="status" aria-live="polite"></p>
-<button class="btn btn-primary" id="loginButton" type="submit">ورود به حساب</button>
+<button class="btn btn-primary" id="loginButton" type="submit">ورود با گذرواژه</button>
 </form>
+<div class="device-actions">
+<button class="btn btn-ghost" id="magicLinkButton" type="button">ورود با لینک امن ایمیل</button>
+</div>
+<p class="device-meta">بدون واردکردن گذرواژه؛ یک لینک یک‌بارمصرف به ایمیل حساب قبلی MAZESTA فرستاده می‌شود.</p>
+<div id="loginTurnstile" class="turnstile-slot" hidden></div><p id="loginCaptchaStatus" class="captcha-status" role="status" aria-live="polite"></p>
+<section id="magicLinkSentPanel" class="device-meta device-hidden" aria-live="polite">
+<strong>لینک امن ورود ارسال شد</strong>
+<p>ایمیل <b id="magicLinkSentEmail" dir="ltr"></b> را باز کن و لینک را در همین مرورگری که درخواست اتصال دستگاه را شروع کرده بودی انتخاب کن.</p>
+<p>پس از ورود، به همین صفحه برمی‌گردی. اتصال دستگاه تا وقتی کدها را مقایسه و دکمهٔ تأیید را نزنی انجام نمی‌شود.</p>
+</section>
 </section>
 <section id="accountPanel" class="device-hidden">
 <div class="device-meta">حساب واردشده: <strong id="accountEmail"></strong></div>
@@ -48,5 +57,5 @@
 <p class="device-status" id="deviceStatus" role="status" aria-live="polite"></p>
 <div class="device-actions"><a class="btn btn-ghost" href="index.html">صفحهٔ اصلی سایت</a><a class="btn btn-ghost" href="account.html">حساب کاربری</a></div>
 </section></main>
-<script src="config.js?v=20261213-turnstile"></script><script type="module" src="device-login.js?v=20261217-v2"></script>  <script defer src="site-aurora.js?v=20261222-elite-1"></script>
+<script src="config.js?v=20261213-turnstile"></script><script type="module" src="device-login.js?v=20261222-secure-magiclink-1"></script>  <script defer src="site-aurora.js?v=20261222-elite-1"></script>
 </body></html>
