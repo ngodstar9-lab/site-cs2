@@ -4,7 +4,7 @@ const DEEP_LINK_FILTER =
   '<action android:name="android.intent.action.VIEW"/>' +
   '<category android:name="android.intent.category.DEFAULT"/>' +
   '<category android:name="android.intent.category.BROWSABLE"/>' +
-  '<data android:scheme="' + PACKAGE_SCHEME + '" android:host="auth" android:pathPrefix="/callback"/>' +
+  '<data android:scheme="' + PACKAGE_SCHEME + '" android:host="auth" android:path="/callback"/>' +
   '</intent-filter>';
 
 function hasExpectedDeepLink(xml) {
@@ -15,7 +15,7 @@ function hasExpectedDeepLink(xml) {
     const attrs = dataMatch[1];
     const scheme = attrs.match(/android:scheme\s*=\s*["']([^"']+)["']/i)?.[1];
     const host = attrs.match(/android:host\s*=\s*["']([^"']+)["']/i)?.[1];
-    const path = attrs.match(/android:pathPrefix\s*=\s*["']([^"']+)["']/i)?.[1];
+    const path = attrs.match(/android:path\s*=\s*["']([^"']+)["']/i)?.[1];
     if (scheme === PACKAGE_SCHEME && host === 'auth' && path === '/callback') return true;
   }
   return false;
