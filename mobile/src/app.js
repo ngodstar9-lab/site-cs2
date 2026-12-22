@@ -417,7 +417,7 @@ async function sendEmailLink(email, isRetry = false) {
     busy = false;
     $('sendLink').disabled = false;
     $('sendLink').innerHTML = '<span>ارسال لینک امن ورود</span><b dir="ltr">CONTINUE →</b>';
-    if (attemptKey) await updateRetryEmailState();
+    await updateRetryEmailState().catch(() => {});
   }
 }
 $('emailForm').addEventListener('submit', event => {
