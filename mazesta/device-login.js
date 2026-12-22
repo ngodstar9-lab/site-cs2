@@ -122,7 +122,7 @@ $("loginForm").addEventListener("submit",async(event)=>{
 async function sendMagicLinkLogin(){
  if(busy||!requestValid)return;
  const email=$("loginEmail").value.trim().toLowerCase();
- if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){
   status("برای ورود با لینک امن، ابتدا ایمیل معتبر حساب MAZESTA را وارد کن.",true);$("loginEmail").focus();return;
  }
  if(Date.now()<magicLinkResendUntil){updateMagicLinkButton();return;}
