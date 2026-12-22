@@ -1,9 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 const required = [
   'www/index.html','www/styles.css','www/config.js','www/assets/astral-emblem.svg','src/app.js','src/auth-utils.js','src/email-limit.js',
-  'scripts/build-web.mjs','scripts/configure-android.mjs','scripts/android-manifest.mjs',
+  'scripts/build-web.mjs','scripts/configure-android.mjs','scripts/android-manifest.mjs','scripts/android-version.mjs',
   'email-templates/magic-link.html','email-templates/confirm-signup.html',
-  'tests/auth-utils.test.mjs','tests/android-manifest.test.mjs','tests/email-limit.test.mjs'
+  'tests/auth-utils.test.mjs','tests/android-manifest.test.mjs','tests/android-version.test.mjs','tests/email-limit.test.mjs','tests/mobile-flow.test.mjs'
 ];
 for (const file of required) if (!existsSync(file)) throw new Error('Missing: ' + file);
 const html = readFileSync('www/index.html','utf8');
@@ -17,4 +17,14 @@ for (const feature of ['/auth/v1/otp','appUrlOpen','appStateChange','SecureStora
   if (!app.includes(feature)) throw new Error('Missing mobile flow: ' + feature);
 }
 if (!manifestScript.includes('patchAndroidManifest')) throw new Error('Android manifest patch helper is not used.');
+const sendStart = app.indexOf('async function sendEmailLink(');
+const sendEnd = app.indexOf("$('emailForm').addEventListener", sendStart);
+const sendFlow = app.slice(sendStart, sendEnd);
+if (!(sendFlow.indexOf('busy = true;') < sendFlow.indexOf('await readEmailAttempts('))) {
+  throw new Error('Email send lock must be acquired before asynchronous storage reads.');
+}
+if (!(sendFlow.indexOf('await request(') < sendFlow.indexOf('recordEmailLinkAttempt('))) {
+  throw new Error('Email attempts must only be counted after successful API response.');
+}
+
 console.log('MAZESTA mobile source checks passed.');

@@ -7,7 +7,7 @@ const js = readFileSync('src/app.js','utf8');
 
 test('branded email-link login only', () => {
   assert.match(html,/ارسال لینک امن ورود/);
-  assert.match(html,/UPDATE 1/);
+  assert.match(html,/UPDATE 2/);
   assert.match(html,/astral-emblem\.svg/);
   assert.doesNotMatch(html,/type="password"/i);
   assert.doesNotMatch(html,/Supabase/i);
@@ -16,7 +16,7 @@ test('branded email-link login only', () => {
   assert.match(js,/getEmailLinkLimitState/);
   assert.match(js,/retryEmailButton/);
   assert.match(html,/astral-emblem\.svg/);
-  assert.match(html,/UPDATE 1/);
+  assert.match(html,/UPDATE 2/);
 });
 
 test('Android callback is registered before launch URL is inspected', () => {
@@ -36,4 +36,28 @@ test('secure storage is used and temporary network failures do not erase session
   assert.match(js,/restorePromise/);
   assert.match(js,/refreshPromise/);
   assert.doesNotMatch(js,/localStorage\./);
+});
+
+test('email sending locks before async work and failed requests do not consume retries', () => {
+  const start = js.indexOf('async function sendEmailLink(');
+  const end = js.indexOf("$('emailForm').addEventListener", start);
+  assert.ok(start >= 0 && end > start);
+  const flow = js.slice(start, end);
+  const lock = flow.indexOf('busy = true;');
+  const readAttempts = flow.indexOf('await readEmailAttempts(');
+  const sendRequest = flow.indexOf('await request(');
+  const recordAttempt = flow.indexOf('recordEmailLinkAttempt(');
+  assert.ok(lock >= 0 && lock < readAttempts, 'busy lock must be set before the first await');
+  assert.ok(sendRequest >= 0 && recordAttempt > sendRequest, 'attempts are counted only after the API accepts the request');
+});
+
+test('callback duplicate protection allows retry after transient failure', () => {
+  const start = js.indexOf('async function handleLink(');
+  const end = js.indexOf('function isInvalidRefreshToken', start);
+  const handler = js.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(js, /let processingCallback = ''/);
+  assert.ok(handler.includes('processingCallback = rawUrl'));
+  assert.ok(handler.includes('lastHandledCallback = rawUrl;'));
+  assert.ok(handler.includes('finally'));
 });

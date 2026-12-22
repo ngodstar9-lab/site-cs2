@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { patchAndroidManifest } from './android-manifest.mjs';
+import { resolveAndroidVersion } from './android-version.mjs';
 
 const manifest = resolve('android/app/src/main/AndroidManifest.xml');
 const xml = patchAndroidManifest(readFileSync(manifest, 'utf8'));
@@ -53,8 +54,9 @@ let gradle = readFileSync(gradleFile, 'utf8');
 if (!/versionCode\s+\d+/.test(gradle) || !/versionName\s+["'][^"']+["']/.test(gradle)) {
   throw new Error('Android versionCode/versionName entries were not found.');
 }
-gradle = gradle.replace(/versionCode\s+\d+/, 'versionCode 1');
-gradle = gradle.replace(/versionName\s+["'][^"']+["']/, 'versionName "1.0.0"');
+const { versionCode, versionName } = resolveAndroidVersion();
+gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${versionCode}`);
+gradle = gradle.replace(/versionName\s+["'][^"']+["']/, `versionName "${versionName}"`);
 writeFileSync(gradleFile, gradle);
 
-console.log('MAZESTA ASTRAL Update 1 identity, launcher emblem, deep link and Android version configured.');
+console.log(`MAZESTA ASTRAL ${versionName} identity, launcher emblem, deep link and Android version configured.`);

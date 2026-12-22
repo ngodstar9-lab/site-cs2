@@ -16,6 +16,7 @@ let busy = false;
 let refreshPromise = null;
 let restorePromise = null;
 let lastHandledCallback = '';
+let processingCallback = '';
 let lastEmail = '';
 let resendTimer = null;
 const emailAttemptMemory = new Map();
@@ -111,9 +112,9 @@ async function loadSubscription() {
     const end = row && row.expires_at ? new Date(row.expires_at) : null;
     const active = isSubscriptionActive(row, Date.now());
     const names = { plus: 'Plus', pro: 'Pro', max: 'Max' };
-    $('planName').textContent = names[planCode] || 'بدون اشتراک';
+    $('planName').textContent = names[planCode] || (planCode ? planCode.toUpperCase() : 'بدون اشتراک');
     $('planStatus').textContent = active ? 'فعال' : (row ? 'غیرفعال' : 'بدون اشتراک');
-    $('expiry').textContent = end ? end.toLocaleDateString('fa-IR') : '—';
+    $('expiry').textContent = end && Number.isFinite(end.getTime()) ? end.toLocaleDateString('fa-IR') : '—';
     box.textContent = active ? 'اشتراک این حساب فعال است.' : 'برای این حساب اشتراک فعالی ثبت نشده است.';
     if (active) box.classList.add('ok');
   } catch (_) {
@@ -152,7 +153,7 @@ async function parseAuthLink(rawUrl) {
   return true;
 }
 async function handleLink(rawUrl) {
-  if (!rawUrl || rawUrl === lastHandledCallback) return;
+  if (!rawUrl || rawUrl === lastHandledCallback || rawUrl === processingCallback) return;
   let callback;
   try { callback = parseAuthCallback(rawUrl); }
   catch (error) {
@@ -163,12 +164,25 @@ async function handleLink(rawUrl) {
     return;
   }
   if (callback.kind === 'ignore') return;
-  lastHandledCallback = rawUrl;
+  if (callback.kind === 'error') {
+    lastHandledCallback = rawUrl;
+    showAuthView();
+    setStatus(safeError(new Error(callback.message || 'auth_failed')), 'error');
+    return;
+  }
+
+  // Prevent duplicate launch/appUrlOpen delivery while a callback is being
+  // exchanged. Mark it handled only after success so a transient network
+  // failure does not permanently block retrying the same email link.
+  processingCallback = rawUrl;
   try {
     await parseAuthLink(rawUrl);
+    lastHandledCallback = rawUrl;
   } catch (error) {
     showAuthView();
     setStatus(safeError(error), 'error');
+  } finally {
+    if (processingCallback === rawUrl) processingCallback = '';
   }
 }
 function isInvalidRefreshToken(error) {
@@ -354,6 +368,12 @@ async function sendEmailLink(email, isRetry = false) {
   }
 
   let attemptKey = '';
+  // Lock synchronously before the first await so rapid taps cannot send
+  // concurrent requests using the same local rate-limit snapshot.
+  busy = true;
+  $('sendLink').disabled = true;
+  $('retryEmailButton').disabled = true;
+
   try {
     const bucket = await readEmailAttempts(normalizedEmail);
     attemptKey = bucket.key;
@@ -365,14 +385,9 @@ async function sendEmailLink(email, isRetry = false) {
           : 'برای ارسال لینک بعدی ' + formatEmailLinkWait(state.retryAt - Date.now()) + ' صبر کن.',
         'error'
       );
-      await updateRetryEmailState();
       return;
     }
 
-    await saveEmailAttempts(attemptKey, recordEmailLinkAttempt(state.attempts));
-    busy = true;
-    $('sendLink').disabled = true;
-    $('retryEmailButton').disabled = true;
     $('sendLink').textContent = 'در حال ارسال لینک امن…';
     if (isRetry) $('retryEmailButton').textContent = 'در حال ارسال…';
     clearStatus();
@@ -386,6 +401,10 @@ async function sendEmailLink(email, isRetry = false) {
       }
     });
 
+    // Count only server-accepted email requests. Network/configuration failures
+    // must not consume the user's local retry allowance.
+    await saveEmailAttempts(attemptKey, recordEmailLinkAttempt(state.attempts));
+
     lastEmail = normalizedEmail;
     $('authView').classList.add('hidden');
     $('sentView').classList.remove('hidden');
@@ -394,15 +413,13 @@ async function sendEmailLink(email, isRetry = false) {
     startRetryEmailTimer();
   } catch (error) {
     setStatus(safeError(error), 'error');
-    if (isRetry) await updateRetryEmailState();
   } finally {
     busy = false;
     $('sendLink').disabled = false;
     $('sendLink').innerHTML = '<span>ارسال لینک امن ورود</span><b dir="ltr">CONTINUE →</b>';
-    if (attemptKey && isRetry) await updateRetryEmailState();
+    await updateRetryEmailState().catch(() => {});
   }
 }
-
 $('emailForm').addEventListener('submit', event => {
   event.preventDefault();
   void sendEmailLink($('email').value);

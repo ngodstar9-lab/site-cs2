@@ -1,7 +1,12 @@
-name: Build MAZESTA ASTRAL Android · Update 1 APK
+name: Build MAZESTA ASTRAL Android · Update 2 APK
 
 on:
   push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - ".github/workflows/build-mazesta-android.yml"
+  pull_request:
     branches: [main]
     paths:
       - "mobile/**"
@@ -56,32 +61,41 @@ jobs:
         run: npx cap add android
       - name: Configure app identity and email deep link
         working-directory: mobile
+        env:
+          MAZESTA_ANDROID_VERSION_CODE: ${{ github.run_number }}
+          MAZESTA_ANDROID_VERSION_NAME: 1.1.0
         run: node scripts/configure-android.mjs
       - name: Sync native project
         working-directory: mobile
         run: npx cap sync android
       - name: Build installable debug APK
         working-directory: mobile/android
+        shell: bash
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleDebug
+          for attempt in 1 2 3; do
+            echo "Android Gradle build attempt ${attempt}/3"
+            if ./gradlew --no-daemon --max-workers=2 assembleDebug; then exit 0; fi
+            if [ "${attempt}" -lt 3 ]; then sleep $((attempt * 30)); fi
+          done
+          exit 1
       - name: Stage APK
         run: |
           mkdir -p dist
-          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist/MAZESTA_ASTRAL_UPDATE_1_ANDROID.apk
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist/MAZESTA_ASTRAL_UPDATE_2_ANDROID.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MAZESTA-ASTRAL-UPDATE-1-ANDROID
-          path: dist/MAZESTA_ASTRAL_UPDATE_1_ANDROID.apk
+          name: MAZESTA-ASTRAL-UPDATE-2-ANDROID
+          path: dist/MAZESTA_ASTRAL_UPDATE_2_ANDROID.apk
           if-no-files-found: error
           retention-days: 90
       - name: Publish APK release
-        if: github.ref == 'refs/heads/main'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: mazesta-astral-update-1-${{ github.run_number }}
-          name: MAZESTA ASTRAL · Update 1
+          tag_name: mazesta-astral-update-2-${{ github.run_number }}
+          name: MAZESTA ASTRAL · Update 2 (1.1.0)
           make_latest: true
-          files: dist/MAZESTA_ASTRAL_UPDATE_1_ANDROID.apk
+          files: dist/MAZESTA_ASTRAL_UPDATE_2_ANDROID.apk
           generate_release_notes: true

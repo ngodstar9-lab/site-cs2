@@ -33,6 +33,7 @@ test('ignores URLs that do not exactly match the MAZESTA callback', () => {
   assert.deepEqual(parseAuthCallback('https://example.com/callback#access_token=x'), { kind: 'ignore' });
   assert.deepEqual(parseAuthCallback('com.mazesta.astral://auth/callback.evil#access_token=x'), { kind: 'ignore' });
   assert.deepEqual(parseAuthCallback('com.mazesta.astral://other/callback#access_token=x'), { kind: 'ignore' });
+  assert.deepEqual(parseAuthCallback('com.mazesta.astral://auth/callback.evil#access_token=x'), { kind: 'ignore' });
 });
 
 test('rejects incomplete or empty callbacks', () => {
