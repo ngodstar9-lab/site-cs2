@@ -70,9 +70,15 @@ jobs:
         run: npx cap sync android
       - name: Build installable debug APK
         working-directory: mobile/android
+        shell: bash
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleDebug
+          for attempt in 1 2 3; do
+            echo "Android Gradle build attempt ${attempt}/3"
+            if ./gradlew --no-daemon --max-workers=2 assembleDebug; then exit 0; fi
+            if [ "${attempt}" -lt 3 ]; then sleep $((attempt * 30)); fi
+          done
+          exit 1
       - name: Stage APK
         run: |
           mkdir -p dist
