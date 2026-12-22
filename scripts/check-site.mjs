@@ -180,6 +180,19 @@ assert.match(publicApp, /signInWithOtp/);
 assert.match(publicApp, /shouldCreateUser:\s*true/);
 assert.match(publicApp, /emailRedirectTo:\s*pageRedirectUrl\(\)/);
 assert.match(publicApp, /recordEmailLinkAttempt/);
+const websiteEmailFlowStart = publicApp.indexOf("async function sendEmailAccessLink(");
+const websiteEmailFlowEnd = publicApp.indexOf("async function handleAuthSubmit(event)", websiteEmailFlowStart);
+assert.ok(websiteEmailFlowStart >= 0 && websiteEmailFlowEnd > websiteEmailFlowStart, "Website email sign-in handler must exist.");
+const websiteEmailFlow = publicApp.slice(websiteEmailFlowStart, websiteEmailFlowEnd);
+assert.ok(
+  websiteEmailFlow.indexOf("authBusy = true;") < websiteEmailFlow.indexOf("await readEmailLinkAttempts("),
+  "Website email sign-in must lock before its first asynchronous operation."
+);
+assert.ok(
+  websiteEmailFlow.indexOf("await supabase.auth.signInWithOtp(") < websiteEmailFlow.indexOf("await saveEmailLinkAttempts(attemptKey, recordEmailLinkAttempt(state.attempts))"),
+  "Website email retries must only be recorded after Supabase accepts the request."
+);
+assert.doesNotMatch(publicApp, /saveEmailLinkAttempts\(attemptKey, reserved\)/);
 assert.doesNotMatch(publicApp, /signInWithPassword/);
 assert.match(authClient, /mazesta\/verify\.html/);
 assert.match(adminApp, /verify\.html/);
