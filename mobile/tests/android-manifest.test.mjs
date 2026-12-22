@@ -19,7 +19,7 @@ test('adds the exact MAZESTA email callback to the main activity', () => {
   const result = patchAndroidManifest(capacitorManifest);
   assert.match(result, /android:scheme="com\.mazesta\.astral"/);
   assert.match(result, /android:host="auth"/);
-  assert.match(result, /android:pathPrefix="\/callback"/);
+  assert.match(result, new RegExp('android:path="/callback"'));
   assert.match(result, /android:name="android\.intent\.action\.VIEW"/);
 });
 
