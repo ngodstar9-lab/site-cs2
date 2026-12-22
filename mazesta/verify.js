@@ -4,8 +4,25 @@ const $ = (selector) => document.querySelector(selector);
 const params = new URLSearchParams(window.location.search);
 const tokenHash = params.get('token_hash') || '';
 const verificationType = params.get('type') || '';
+const authFlow = params.get('flow') || '';
 const supportedType = ['email', 'recovery', 'email_change'].includes(verificationType);
 const hasPkceCode = params.has('code');
+const PENDING_DEVICE_AUTH_KEY = 'mazesta.desktop-device-login.pending.v1';
+let deviceLoginRedirectStarted = false;
+
+function hasPendingDeviceLogin() {
+  try {
+    const value = JSON.parse(localStorage.getItem(PENDING_DEVICE_AUTH_KEY) || 'null');
+    if (!value || typeof value !== 'object') return false;
+    const expiresAt = Date.parse(value.expires_at || '');
+    return /^[0-9a-f-]{36}$/i.test(String(value.request_id || '')) &&
+      /^[A-Za-z0-9_-]{40,100}$/.test(String(value.request_key || '')) &&
+      /^[A-HJ-NP-Z2-9]{8}$/.test(String(value.code || '').toUpperCase()) &&
+      Number.isFinite(expiresAt) && expiresAt > Date.now();
+  } catch {
+    return false;
+  }
+}
 
 function setFeedback(message, isError = false) {
   const element = $('#verifyFeedback');
@@ -40,6 +57,29 @@ async function syncProfileEmail(session) {
 }
 
 function showPkceSuccess() {
+  if (authFlow === 'device-login') {
+    if (hasPendingDeviceLogin()) {
+      if (!deviceLoginRedirectStarted) {
+        deviceLoginRedirectStarted = true;
+        window.history.replaceState({}, document.title, window.location.pathname);
+        $('#verifyTitle').textContent = 'ورود امن تکمیل شد';
+        $('#verifyIntro').textContent = 'در حال بازگشت به درخواست اتصال دستگاه…';
+        setFeedback('نشست امن تأیید شد. صفحهٔ اتصال دستگاه باز می‌شود.');
+        window.location.replace('device-login.html?resume=1');
+      }
+      return;
+    }
+
+    window.history.replaceState({}, document.title, window.location.pathname);
+    $('#verifyLinkPanel').classList.add('verify-hidden');
+    $('#verifyPasswordForm').classList.add('verify-hidden');
+    $('#verifyTitle').textContent = 'ورود امن انجام شد';
+    $('#verifyIntro').textContent = 'نشست حساب ساخته شد، اما درخواست اتصال دستگاه در این مرورگر پیدا نشد. لینک ایمیل را در همان مرورگری باز کن که اتصال دستگاه را از آن شروع کرده بودی.';
+    $('#verifyDonePanel').classList.remove('verify-hidden');
+    setFeedback('برای تکمیل اتصال، از همان مرورگر یک درخواست تازه از داخل برنامه باز کن.');
+    return;
+  }
+
   window.history.replaceState({}, document.title, window.location.pathname);
   $('#verifyLinkPanel').classList.add('verify-hidden');
   $('#verifyPasswordForm').classList.add('verify-hidden');
