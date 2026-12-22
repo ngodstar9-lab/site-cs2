@@ -253,6 +253,19 @@ try {
       body: JSON.stringify(payload)
     });
 
+    if (url.pathname.endsWith("/functions/v1/desktop-device-auth")) {
+      if (body.action === "details") {
+        return json({
+          ok: true,
+          status: "pending",
+          device_label: "MAZESTA Desktop E2E",
+          user_code: "ABCDEFGH",
+          expires_at: new Date(Date.now() + 10 * 60 * 1000).toISOString()
+        });
+      }
+      if (body.action === "approve") return json({ ok: true, state: "approved" });
+      return json({ error: "Unsupported device-auth test action" }, 400);
+    }
     if (url.pathname.endsWith("/rest/v1/store_products")) return json([{
       code: "pro", name_fa: "پلن حرفه‌ای", tagline_fa: "پلن آزمایشی",
       description_fa: "Test", features: [], billing_interval: "month",
@@ -417,8 +430,71 @@ try {
   assert.match(await page.locator("#verifyIntro").textContent(), /نشست ورود ذخیره شده است/);
   console.log("✓ magic-link PKCE callback completes sign-in and shows the branded success page");
 
+  // End-to-end desktop authorization: request validation, passwordless email
+  // send, PKCE callback, same-browser resume, and explicit device approval.
+  await page.evaluate(() => {
+    localStorage.removeItem("sb-hikjvtvtexzdpkrstugx-auth-token");
+    localStorage.removeItem("mazesta.desktop-device-login.pending.v1");
+    localStorage.removeItem("mazesta.desktop-device-login.flow.v1");
+  });
+  const deviceRequestId = "11111111-1111-4111-8111-111111111111";
+  const deviceRequestKey = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdef";
+  const deviceCode = "ABCDEFGH";
+  await page.goto(
+    "http://127.0.0.1:4174/mazesta/device-login.html" +
+    "?request_id=" + deviceRequestId +
+    "&request_key=" + deviceRequestKey +
+    "&code=" + deviceCode,
+    { waitUntil: "domcontentloaded" }
+  );
+  await page.locator("#loginTurnstile [data-testid='turnstile-pass']").waitFor();
+  await page.locator("#loginTurnstile [data-testid='turnstile-pass']").click();
+  await page.locator("#loginEmail").fill("existing@example.test");
+  await page.locator("#magicLinkButton").click();
+  await page.locator("#magicLinkSentPanel").waitFor({ state: "visible" });
+  const deviceOtp = apiCalls.filter(call => call.path.endsWith("/auth/v1/otp")).at(-1);
+  assert.equal(deviceOtp?.body?.email, "existing@example.test");
+  assert.equal(deviceOtp?.body?.create_user, false, "desktop magic-link login must not create a second account");
+  assert.equal(deviceOtp?.body?.gotrue_meta_security?.captcha_token, "cloudflare-e2e-token");
+  const deviceRedirect = new URL(deviceOtp?.url || "https://invalid.test");
+  assert.equal(deviceRedirect.searchParams.get("redirect_to"), "https://ngodstar9-lab.github.io/site-cs2/mazesta/verify.html");
+  assert.equal(deviceRedirect.searchParams.has("request_key"), false);
+  assert.equal(deviceRedirect.searchParams.has("code"), false);
+  assert.equal(await page.evaluate(() => location.search), "?resume=1");
+  const pendingDevice = await page.evaluate(() => JSON.parse(localStorage.getItem("mazesta.desktop-device-login.pending.v1")));
+  const pendingFlow = await page.evaluate(() => JSON.parse(localStorage.getItem("mazesta.desktop-device-login.flow.v1")));
+  assert.equal(pendingDevice.request_id, deviceRequestId);
+  assert.equal(pendingDevice.request_key, deviceRequestKey);
+  assert.equal(pendingDevice.code, deviceCode);
+  assert.equal(pendingFlow.request_id, deviceRequestId);
+  console.log("✓ desktop page sends a CAPTCHA-protected magic link without leaking the device key into its redirect URL");
+
+  await page.goto("http://127.0.0.1:4174/mazesta/verify.html?code=mock-device-pkce-code&type=email", { waitUntil: "domcontentloaded" });
+  await page.waitForURL("**/mazesta/device-login.html?resume=1", { timeout: 15000 });
+  await page.locator("#accountPanel").waitFor({ state: "visible", timeout: 15000 });
+  assert.equal(await page.locator("#accountEmail").textContent(), "existing@example.test");
+  assert.equal(await page.locator("#deviceCode").textContent(), deviceCode);
+  assert.equal(await page.locator("#loginPanel").isVisible(), false);
+  assert.equal(await page.evaluate(() => localStorage.getItem("mazesta.desktop-device-login.flow.v1")), null);
+  console.log("✓ email PKCE callback resumes the same pending desktop request and restores its signed-in account");
+
+  page.once("dialog", dialog => dialog.accept());
+  await page.locator("#approveButton").click();
+  await page.locator("#donePanel").waitFor({ state: "visible" });
+  const deviceApproval = apiCalls.filter(call => call.path.endsWith("/functions/v1/desktop-device-auth") && call.body.action === "approve").at(-1);
+  assert.equal(deviceApproval?.body?.request_id, deviceRequestId);
+  assert.equal(deviceApproval?.body?.request_key, deviceRequestKey);
+  assert.equal(deviceApproval?.body?.code, deviceCode);
+  assert.equal(await page.evaluate(() => localStorage.getItem("mazesta.desktop-device-login.pending.v1")), null);
+  assert.match(await page.locator("#deviceStatus").textContent(), /اتصال دستگاه تأیید شد/);
+  console.log("✓ device authorization remains a separate explicit approval and clears its temporary browser state");
+
   // Keep the admin-login scenario isolated from the user session created above.
-  await page.evaluate(() => localStorage.removeItem("sb-hikjvtvtexzdpkrstugx-auth-token"));
+  await page.evaluate(() => {
+    localStorage.removeItem("sb-hikjvtvtexzdpkrstugx-auth-token");
+    localStorage.removeItem("mazesta.desktop-device-login.pending.v1");
+    localStorage.removeItem("mazesta.desktop-device-login.flow.v1");
+  });
 
 // Admin login is also protected and retains the password after rejection.
   await page.goto("http://127.0.0.1:4174/mazesta/admin.html", { waitUntil: "domcontentloaded" });
