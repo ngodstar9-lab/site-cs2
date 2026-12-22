@@ -14,7 +14,7 @@ test('uses the CI run number as an Android version code', () => {
 });
 
 test('rejects invalid Android version values', () => {
-  assert.throws(() => resolveAndroidVersion({ MAZESTA_ANDROID_VERSION_CODE: '0' }), /versionCode/);
-  assert.throws(() => resolveAndroidVersion({ MAZESTA_ANDROID_VERSION_CODE: '1.5' }), /versionCode/);
+  assert.throws(() => resolveAndroidVersion({ MAZESTA_ANDROID_VERSION_CODE: '0' }), /MAZESTA_ANDROID_VERSION_CODE/);
+  assert.throws(() => resolveAndroidVersion({ MAZESTA_ANDROID_VERSION_CODE: '1.5' }), /MAZESTA_ANDROID_VERSION_CODE/);
   assert.throws(() => resolveAndroidVersion({ MAZESTA_ANDROID_VERSION_NAME: 'unsafe"; delete' }), /versionName/);
 });
