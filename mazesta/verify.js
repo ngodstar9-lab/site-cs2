@@ -8,6 +8,7 @@ const authFlow = params.get('flow') || '';
 const supportedType = ['email', 'recovery', 'email_change'].includes(verificationType);
 const hasPkceCode = params.has('code');
 const PENDING_DEVICE_AUTH_KEY = 'mazesta.desktop-device-login.pending.v1';
+const PENDING_DEVICE_AUTH_FLOW_KEY = 'mazesta.desktop-device-login.flow.v1';
 let deviceLoginRedirectStarted = false;
 
 function hasPendingDeviceLogin() {
@@ -19,6 +20,21 @@ function hasPendingDeviceLogin() {
       /^[A-Za-z0-9_-]{40,100}$/.test(String(value.request_key || '')) &&
       /^[A-HJ-NP-Z2-9]{8}$/.test(String(value.code || '').toUpperCase()) &&
       Number.isFinite(expiresAt) && expiresAt > Date.now();
+  } catch {
+    return false;
+  }
+}
+
+function isPendingDeviceLoginFlow() {
+  try {
+    const pending = JSON.parse(localStorage.getItem(PENDING_DEVICE_AUTH_KEY) || 'null');
+    const flow = JSON.parse(localStorage.getItem(PENDING_DEVICE_AUTH_FLOW_KEY) || 'null');
+    if (!pending || !flow || typeof pending !== 'object' || typeof flow !== 'object') return false;
+    const pendingExpiry = Date.parse(pending.expires_at || '');
+    const flowExpiry = Date.parse(flow.expires_at || '');
+    return String(flow.request_id || '') === String(pending.request_id || '') &&
+      Number.isFinite(pendingExpiry) && pendingExpiry > Date.now() &&
+      Number.isFinite(flowExpiry) && flowExpiry > Date.now();
   } catch {
     return false;
   }
@@ -57,7 +73,7 @@ async function syncProfileEmail(session) {
 }
 
 function showPkceSuccess() {
-  if (authFlow === 'device-login') {
+  if (authFlow === 'device-login' || isPendingDeviceLoginFlow()) {
     if (hasPendingDeviceLogin()) {
       if (!deviceLoginRedirectStarted) {
         deviceLoginRedirectStarted = true;
