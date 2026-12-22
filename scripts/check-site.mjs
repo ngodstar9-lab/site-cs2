@@ -194,6 +194,10 @@ assert.ok(
 );
 assert.doesNotMatch(publicApp, /saveEmailLinkAttempts\(attemptKey, reserved\)/);
 assert.doesNotMatch(publicApp, /signInWithPassword/);
+const adminSubscriptionsEdge = readFileSync(path.join(root, "supabase/functions/admin-subscriptions/index.ts"), "utf8");
+assert.match(adminSubscriptionsEdge, /feature_matrix_warning: Boolean\(grantedFeaturesError\)/);
+assert.doesNotMatch(adminSubscriptionsEdge, /if \(grantedFeaturesError\) return json\(\{ error: "Subscription was granted/);
+assert.match(adminApp, /data\.feature_matrix_warning/);
 assert.ok(readFileSync(path.join(root, "mazesta/index.html"), "utf8").includes("app.js?v=20261222-email-retry-fix-1"));
 const emailBackslash = String.fromCharCode(92);
 assert.ok(
