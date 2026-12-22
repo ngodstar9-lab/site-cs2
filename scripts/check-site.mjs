@@ -194,8 +194,8 @@ assert.ok(
 );
 assert.doesNotMatch(publicApp, /saveEmailLinkAttempts\(attemptKey, reserved\)/);
 assert.doesNotMatch(publicApp, /signInWithPassword/);
-assert.match(readFileSync(path.join(root, "mazesta/index.html"), "utf8"), /app\\.js\\?v=20261222-email-retry-fix-1/);
-assert.match(publicApp, /!\\/\\^\\[\\^\\\\s@\\]\\+@/);
+assert.ok(readFileSync(path.join(root, "mazesta/index.html"), "utf8").includes("app.js?v=20261222-email-retry-fix-1"));
+assert.ok(publicApp.includes(String.raw`if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {`));
 assert.match(authClient, /mazesta\/verify\.html/);
 assert.match(adminApp, /verify\.html/);
 
