@@ -184,4 +184,26 @@ assert.doesNotMatch(publicApp, /signInWithPassword/);
 assert.match(authClient, /mazesta\/verify\.html/);
 assert.match(adminApp, /verify\.html/);
 
+// Desktop device authorization must offer both password and passwordless login.
+// The email callback resumes the same short-lived request without putting its
+// request key or one-time device code into the email redirect URL.
+const deviceLoginHtml = readFileSync(path.join(root, "mazesta/device-login.html"), "utf8");
+const deviceLoginApp = readFileSync(path.join(root, "mazesta/device-login.js"), "utf8");
+const verificationApp = readFileSync(path.join(root, "mazesta/verify.js"), "utf8");
+assert.match(deviceLoginHtml, /id="loginForm"/);
+assert.match(deviceLoginHtml, /id="magicLinkButton"/);
+assert.match(deviceLoginHtml, /id="magicLinkSentPanel"/);
+assert.match(deviceLoginApp, /signInWithPassword/);
+assert.match(deviceLoginApp, /signInWithOtp/);
+assert.match(deviceLoginApp, /shouldCreateUser:\s*false/);
+assert.match(deviceLoginApp, /emailRedirectTo:MAZESTA_VERIFY_URL/);
+assert.match(deviceLoginApp, /mazesta\.desktop-device-login\.pending\.v1/);
+assert.match(deviceLoginApp, /mazesta\.desktop-device-login\.flow\.v1/);
+assert.match(deviceLoginApp, /details\.status!=="pending"/);
+assert.match(deviceLoginApp, /invoke\("approve"\)/);
+assert.match(verificationApp, /authFlow === 'device-login'/);
+assert.match(verificationApp, /device-login\.html\?resume=1/);
+assert.match(verificationApp, /hasPendingDeviceLogin\(\)/);
+assert.match(verificationApp, /isPendingDeviceLoginFlow\(\)/);
+
 console.log("All Noor Quran and MAZESTA static-site checks passed.");
