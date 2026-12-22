@@ -3,6 +3,7 @@ import { TurnstileGate } from "./turnstile.js";
 
 const $ = (id) => document.getElementById(id);
 const PENDING_DEVICE_AUTH_KEY = "mazesta.desktop-device-login.pending.v1";
+const PENDING_DEVICE_AUTH_FLOW_KEY = "mazesta.desktop-device-login.flow.v1";
 const params = new URLSearchParams(location.search);
 const resumeRequested = params.get("resume") === "1";
 
@@ -43,8 +44,22 @@ function savePendingDeviceAuth(expiresAt) {
   localStorage.setItem(PENDING_DEVICE_AUTH_KEY, JSON.stringify(payload));
 }
 
+function savePendingDeviceAuthFlow() {
+  localStorage.setItem(PENDING_DEVICE_AUTH_FLOW_KEY, JSON.stringify({
+    request_id: requestId,
+    expires_at: requestExpiresAt
+  }));
+}
+
+function clearPendingDeviceAuthFlow() {
+  try { localStorage.removeItem(PENDING_DEVICE_AUTH_FLOW_KEY); } catch { /* storage may be unavailable */ }
+}
+
 function clearPendingDeviceAuth() {
-  try { localStorage.removeItem(PENDING_DEVICE_AUTH_KEY); } catch { /* storage may be unavailable */ }
+  try {
+    localStorage.removeItem(PENDING_DEVICE_AUTH_KEY);
+    localStorage.removeItem(PENDING_DEVICE_AUTH_FLOW_KEY);
+  } catch { /* storage may be unavailable */ }
 }
 
 function updateMagicLinkButton() {
@@ -103,7 +118,8 @@ async function init(){
   savePendingDeviceAuth(requestExpiresAt);
   const cleanUrl=new URL(location.href);cleanUrl.search="?resume=1";cleanUrl.hash="";
   history.replaceState({},document.title,cleanUrl.pathname+cleanUrl.search);
-  await refreshSession();
+  const signedIn = await refreshSession();
+  if (signedIn) clearPendingDeviceAuthFlow();
   status("پیوند معتبر است. کد را با برنامه مقایسه کن و سپس اتصال را تأیید کن.");
  }catch(error){status(error.message||"پیوند ورود معتبر نیست یا منقضی شده است.",true);}
 }
@@ -114,7 +130,7 @@ $("loginForm").addEventListener("submit",async(event)=>{
   const options=captchaToken?{captchaToken}:{};
   const result=await supabase.auth.signInWithPassword({email:$("loginEmail").value.trim().toLowerCase(),password:$("loginPassword").value,options});
   if(result.error)throw result.error;
-  $("loginPassword").value="";await refreshSession();status("ورود سایت انجام شد. حالا کد برنامه را مقایسه و اتصال را تأیید کن.");
+  $("loginPassword").value="";await refreshSession();clearPendingDeviceAuthFlow();status("ورود سایت انجام شد. حالا کد برنامه را مقایسه و اتصال را تأیید کن.");
  }catch(error){status(error.message||"ورود به حساب انجام نشد.",true);}
  finally{loginCaptcha.reset();loginCaptcha.mount().catch(()=>{});busy=false;$("loginButton").disabled=false;updateMagicLinkButton();}
 });
@@ -129,12 +145,13 @@ async function sendMagicLinkLogin(){
  busy=true;$("magicLinkButton").disabled=true;$("loginButton").disabled=true;
  try{
   const captchaToken=loginCaptcha.getToken();
-  const redirect=new URL(MAZESTA_VERIFY_URL);
-  redirect.searchParams.set("flow","device-login");
+  // Use the exact already-approved callback URL. The pending device flow
+  // is tracked in same-origin storage rather than adding an unapproved query URL.
+  savePendingDeviceAuthFlow();
   const {error}=await supabase.auth.signInWithOtp({
    email,
    options:{
-    emailRedirectTo:redirect.toString(),
+    emailRedirectTo:MAZESTA_VERIFY_URL,
     shouldCreateUser:false,
     ...(captchaToken?{captchaToken}:{})
    }
@@ -146,6 +163,7 @@ async function sendMagicLinkLogin(){
   status("لینک امن ورود ارسال شد. صندوق ورودی و Spam را بررسی کن؛ لینک را در همین مرورگر باز کن.");
   startMagicLinkCooldown();
  }catch(error){
+  clearPendingDeviceAuthFlow();
   status(error.message||"ارسال لینک امن ورود ناموفق بود. ایمیل و اتصال را بررسی کن.",true);
  }finally{
   loginCaptcha.reset();loginCaptcha.mount().catch(()=>{});
