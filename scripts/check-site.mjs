@@ -196,12 +196,14 @@ assert.match(deviceLoginHtml, /id="magicLinkSentPanel"/);
 assert.match(deviceLoginApp, /signInWithPassword/);
 assert.match(deviceLoginApp, /signInWithOtp/);
 assert.match(deviceLoginApp, /shouldCreateUser:\s*false/);
-assert.match(deviceLoginApp, /emailRedirectTo:redirect\.toString\(\)/);
+assert.match(deviceLoginApp, /emailRedirectTo:MAZESTA_VERIFY_URL/);
 assert.match(deviceLoginApp, /mazesta\.desktop-device-login\.pending\.v1/);
+assert.match(deviceLoginApp, /mazesta\.desktop-device-login\.flow\.v1/);
 assert.match(deviceLoginApp, /details\.status!=="pending"/);
 assert.match(deviceLoginApp, /invoke\("approve"\)/);
 assert.match(verificationApp, /authFlow === 'device-login'/);
 assert.match(verificationApp, /device-login\.html\?resume=1/);
 assert.match(verificationApp, /hasPendingDeviceLogin\(\)/);
+assert.match(verificationApp, /isPendingDeviceLoginFlow\(\)/);
 
 console.log("All Noor Quran and MAZESTA static-site checks passed.");
