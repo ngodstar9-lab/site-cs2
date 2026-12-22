@@ -81,7 +81,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MAZESTA-ASTRAL-UPDATE-2-ANDROID
-          path: dist/MAZESTA_ASTRAL_UPDATE_1_ANDROID.apk
+          path: dist/MAZESTA_ASTRAL_UPDATE_2_ANDROID.apk
           if-no-files-found: error
           retention-days: 90
       - name: Publish APK release
@@ -91,5 +91,5 @@ jobs:
           tag_name: mazesta-astral-update-2-${{ github.run_number }}
           name: MAZESTA ASTRAL · Update 2 (1.1.0)
           make_latest: true
-          files: dist/MAZESTA_ASTRAL_UPDATE_1_ANDROID.apk
+          files: dist/MAZESTA_ASTRAL_UPDATE_2_ANDROID.apk
           generate_release_notes: true
