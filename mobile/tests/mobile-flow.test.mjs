@@ -40,7 +40,7 @@ test('secure storage is used and temporary network failures do not erase session
 
 test('email sending locks before async work and failed requests do not consume retries', () => {
   const start = js.indexOf('async function sendEmailLink(');
-  const end = js.indexOf("\\n$('emailForm').addEventListener", start);
+  const end = js.indexOf("$('emailForm').addEventListener", start);
   assert.ok(start >= 0 && end > start);
   const flow = js.slice(start, end);
   const lock = flow.indexOf('busy = true;');
@@ -52,7 +52,12 @@ test('email sending locks before async work and failed requests do not consume r
 });
 
 test('callback duplicate protection allows retry after transient failure', () => {
+  const start = js.indexOf('async function handleLink(');
+  const end = js.indexOf('function isInvalidRefreshToken', start);
+  const handler = js.slice(start, end);
+  assert.ok(start >= 0 && end > start);
   assert.match(js, /let processingCallback = ''/);
-  assert.match(js, /processingCallback = rawUrl/);
-  assert.match(js, /lastHandledCallback = rawUrl;[\\s\\S]*finally/);
+  assert.ok(handler.includes('processingCallback = rawUrl'));
+  assert.ok(handler.includes('lastHandledCallback = rawUrl;'));
+  assert.ok(handler.includes('finally'));
 });
