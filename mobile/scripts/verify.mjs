@@ -3,7 +3,7 @@ const required = [
   'www/index.html','www/styles.css','www/config.js','www/assets/astral-emblem.svg','src/app.js','src/auth-utils.js','src/email-limit.js',
   'scripts/build-web.mjs','scripts/configure-android.mjs','scripts/android-manifest.mjs','scripts/android-version.mjs',
   'email-templates/magic-link.html','email-templates/confirm-signup.html',
-  'tests/auth-utils.test.mjs','tests/android-manifest.test.mjs','tests/android-version.test.mjs','tests/email-limit.test.mjs'
+  'tests/auth-utils.test.mjs','tests/android-manifest.test.mjs','tests/android-version.test.mjs','tests/email-limit.test.mjs','tests/mobile-flow.test.mjs'
 ];
 for (const file of required) if (!existsSync(file)) throw new Error('Missing: ' + file);
 const html = readFileSync('www/index.html','utf8');
