@@ -28,6 +28,7 @@ jobs:
           node --check mazesta/admin.js
           node --check mazesta/turnstile.js
           node --check mazesta/verify.js
+          node --check mazesta/device-login.js
           node --check mazesta/email-link-limit.js
           node --check mazesta/auth-client.js
           node --check mazesta/account.js
