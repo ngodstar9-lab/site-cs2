@@ -470,7 +470,7 @@ async function sendEmailAccessLink(email, isResend = false) {
   if (authBusy) return;
   const normalizedEmail = email.trim().toLowerCase();
   const displayName = $("#authDisplayName").value.trim();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
     setAuthFeedback("ایمیل را به شکل درست وارد کن.", true);
     return;
   }
