@@ -18,7 +18,7 @@ for (const feature of ['/auth/v1/otp','appUrlOpen','appStateChange','SecureStora
 }
 if (!manifestScript.includes('patchAndroidManifest')) throw new Error('Android manifest patch helper is not used.');
 const sendStart = app.indexOf('async function sendEmailLink(');
-const sendEnd = app.indexOf("\\n$('emailForm').addEventListener", sendStart);
+const sendEnd = app.indexOf("$('emailForm').addEventListener", sendStart);
 const sendFlow = app.slice(sendStart, sendEnd);
 if (!(sendFlow.indexOf('busy = true;') < sendFlow.indexOf('await readEmailAttempts('))) {
   throw new Error('Email send lock must be acquired before asynchronous storage reads.');
