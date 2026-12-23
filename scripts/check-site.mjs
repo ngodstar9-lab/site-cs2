@@ -131,14 +131,14 @@ assert.match(indexHtml, /quran_user_backups/);
 
 const sitemap = readFileSync(path.join(root, "sitemap.xml"), "utf8");
 const robotsTxt = readFileSync(path.join(root, "robots.txt"), "utf8");
-assert.match(robotsTxt, /Sitemap:\s+https:\/\/ngodstar9-lab\.github\.io\/site-cs2\/sitemap\.xml/);
+assert.ok(robotsTxt.includes("Sitemap: https://ngodstar9-lab.github.io/site-cs2/sitemap.xml"));
 for (const publicPage of ["mazesta/index.html", "mazesta/download.html", "mazesta/desktop.html"]) {
   assert.ok(sitemap.includes("https://ngodstar9-lab.github.io/site-cs2/" + publicPage), "Missing public MAZESTA page from sitemap: " + publicPage);
 }
 for (const privatePage of ["mazesta/account.html", "mazesta/admin.html", "mazesta/verify.html", "mazesta/device-login.html", "mazesta/access-control.html"]) {
-  assert.doesNotMatch(sitemap, new RegExp(privatePage.replace(/[.*+?^${}()|[\]\\]/g, "\\assert.match(indexHtml, /quran_user_backups/);")), "Private MAZESTA page must not be listed in sitemap: " + privatePage);
+  assert.equal(sitemap.includes("https://ngodstar9-lab.github.io/site-cs2/" + privatePage), false, "Private MAZESTA page must not be listed in sitemap: " + privatePage);
   const privateHtml = readFileSync(path.join(root, privatePage), "utf8");
-  assert.match(privateHtml, /<meta\\s+name=["']robots["']\\s+content=["']noindex, nofollow, noarchive["']/i, "Private MAZESTA page must stay out of search indexes: " + privatePage);
+  assert.ok(privateHtml.includes('<meta name="robots" content="noindex, nofollow, noarchive">'), "Private MAZESTA page must stay out of search indexes: " + privatePage);
 }
 assert.ok(indexHtml.includes("quran-offline.fa.json"));
 assert.doesNotMatch(sw, /manifest\.webmanifest/);
