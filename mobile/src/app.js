@@ -21,6 +21,9 @@ let lastEmail = '';
 let resendTimer = null;
 let activeRequestId = '';
 let products = [];
+let purchaseRequests = [];
+let messagesLoading = false;
+const activeChatStorageKey = 'mazesta_astral_active_purchase_chat_v1';
 let planFeatures = [];
 let userRole = 'customer';
 const emailAttemptMemory = new Map();
@@ -35,7 +38,7 @@ function clearStatus() { $('status').classList.add('hidden'); }
 function safeError(error) {
   const message = String(error && error.message || '');
   const code = String(error && error.code || '');
-  if (/rate limit|too many requests|over_email_send_rate_limit/i.test(message + ' ' + code)) return 'درخواست‌های زیادی ارسال شده؛ کمی بعد دوباره تلاش کن.';
+  if (Number(error && error.status) === 429 || /rate limit|too many requests|over_email_send_rate_limit/i.test(message + ' ' + code)) return 'سرویس ایمیل فعلاً درخواست‌های جدید را محدود کرده است. پشت‌سرهم تلاش نکن؛ کمی بعد دوباره امتحان کن. اگر ادامه داشت، محدودیت ارسال ایمیل باید در تنظیمات سرویس بررسی شود.';
   if (/redirect|url not allowed|not whitelisted/i.test(message)) return 'پیوند بازگشت برنامه هنوز در تنظیمات ورود فعال نشده است.';
   if (/network|fetch|timeout|aborterror/i.test(message)) return 'اتصال اینترنت برقرار نیست؛ اتصال را بررسی کن.';
   if (/expired|invalid|token|otp_expired|refresh_token_not_found/i.test(message + ' ' + code)) return 'لینک ورود نامعتبر یا منقضی شده است؛ لینک تازه بگیر.';
@@ -167,14 +170,97 @@ async function loadProducts() {
 const requestLabels={new:'در انتظار بررسی',reviewing:'در حال بررسی',offer_sent:'پیشنهاد ارسال شد',accepted_by_customer:'پذیرفته‌شده',rejected:'رد شده',completed:'تکمیل شده',cancelled:'لغو شده'};
 async function loadRequests() {
   const rows=await request('/rest/v1/purchase_requests?select=id,product_code,purchase_type,billing_interval,customer_note,status,admin_response,quoted_amount_toman,created_at&user_id=eq.'+encodeURIComponent(user.id)+'&order=created_at.desc&limit=30',{token:session.access_token});
+  purchaseRequests=Array.isArray(rows)?rows:[];
   const list=$('requestList');list.replaceChildren();
   if(!rows.length){const p=document.createElement('div');p.className='panel muted';p.textContent='هنوز درخواستی ثبت نکرده‌ای.';list.append(p);return;}
-  rows.forEach(row=>{const card=document.createElement('article');card.className='panel request-card';const head=document.createElement('div');head.className='section-title';const name=document.createElement('strong');name.textContent=products.find(p=>p.code===row.product_code)?.name_fa||row.product_code.toUpperCase();const status=document.createElement('span');status.className='request-status';status.textContent=requestLabels[row.status]||row.status;head.append(name,status);const note=document.createElement('p');note.className='muted';note.textContent=(row.purchase_type==='one_time'?'خرید یک‌باره':'اشتراک '+(row.billing_interval==='year'?'سالانه':'ماهانه'))+' · '+new Date(row.created_at).toLocaleDateString('fa-IR');card.append(head,note);if(row.admin_response){const response=document.createElement('p');response.className='request-response';response.textContent='پاسخ مدیریت: '+row.admin_response;card.append(response);}if(row.quoted_amount_toman){const price=document.createElement('p');price.className='muted';price.textContent='مبلغ پیشنهادی: '+Number(row.quoted_amount_toman).toLocaleString('fa-IR')+' تومان';card.append(price);}const chat=document.createElement('button');chat.className='secondary';chat.type='button';chat.textContent='گفت‌وگوی خصوصی';chat.addEventListener('click',()=>openRequestChat(row));card.append(chat);if(row.status==='offer_sent'){const accept=document.createElement('button');accept.className='secondary';accept.type='button';accept.textContent='پذیرفتن پیشنهاد';accept.addEventListener('click',()=>acceptOffer(row.id,accept));card.append(accept);}list.append(card);});
+  purchaseRequests.forEach(row=>{const card=document.createElement('article');card.className='panel request-card';const head=document.createElement('div');head.className='section-title';const name=document.createElement('strong');name.textContent=products.find(p=>p.code===row.product_code)?.name_fa||row.product_code.toUpperCase();const status=document.createElement('span');status.className='request-status';status.textContent=requestLabels[row.status]||row.status;head.append(name,status);const note=document.createElement('p');note.className='muted';note.textContent=(row.purchase_type==='one_time'?'خرید یک‌باره':'اشتراک '+(row.billing_interval==='year'?'سالانه':'ماهانه'))+' · '+new Date(row.created_at).toLocaleDateString('fa-IR');card.append(head,note);if(row.admin_response){const response=document.createElement('p');response.className='request-response';response.textContent='پاسخ مدیریت: '+row.admin_response;card.append(response);}if(row.quoted_amount_toman){const price=document.createElement('p');price.className='muted';price.textContent='مبلغ پیشنهادی: '+Number(row.quoted_amount_toman).toLocaleString('fa-IR')+' تومان';card.append(price);}const chat=document.createElement('button');chat.className='secondary';chat.type='button';chat.textContent='گفت‌وگوی خصوصی';chat.addEventListener('click',()=>openRequestChat(row));chat.addEventListener('click',()=>openRequestChat(row).catch(e=>setStatus(safeError(e),'error')));card.append(chat);if(row.status==='offer_sent'){const accept=document.createElement('button');accept.className='secondary';accept.type='button';accept.textContent='پذیرفتن پیشنهاد';accept.addEventListener('click',()=>acceptOffer(row.id,accept));card.append(accept);}list.append(card);});
+  return purchaseRequests;
 }
 async function acceptOffer(id,button){button.disabled=true;try{await request('/rest/v1/purchase_requests?id=eq.'+encodeURIComponent(id),{method:'PATCH',token:session.access_token,body:{status:'accepted_by_customer'}});await loadRequests();}catch(e){setStatus(safeError(e),'error');}finally{button.disabled=false;}}
-async function openRequestChat(row){activeRequestId=row.id;$('messageHeading').textContent='گفت‌وگوی خصوصی · '+(products.find(p=>p.code===row.product_code)?.name_fa||row.product_code);$('messagePanel').classList.remove('hidden');await loadMessages();$('messagePanel').scrollIntoView({behavior:'smooth',block:'start'});}
-async function loadMessages(){const rows=await request('/rest/v1/purchase_request_messages?select=id,sender_id,sender_role,message_type,body,quoted_amount_toman,card_holder,card_number,created_at&request_id=eq.'+encodeURIComponent(activeRequestId)+'&order=created_at.asc',{token:session.access_token});const list=$('messageList');list.replaceChildren();rows.forEach(row=>{const bubble=document.createElement('article');bubble.className='message-bubble '+(row.sender_id===user.id?'mine':'theirs');const who=document.createElement('small');who.textContent=row.sender_role==='admin'?'مدیریت':'شما';const body=document.createElement('p');body.textContent=row.body;if(row.message_type==='payment_details'){const details=document.createElement('p');details.textContent='مبلغ: '+Number(row.quoted_amount_toman||0).toLocaleString('fa-IR')+' تومان · صاحب کارت: '+(row.card_holder||'')+' · شماره کارت: '+(row.card_number||'');bubble.append(who,body,details);}else bubble.append(who,body);list.append(bubble);});list.scrollTop=list.scrollHeight;}
-async function loadWorkspace(){ $('accountEmail').textContent=user?.email||'—';$('accountEmailCopy').textContent=user?.email||'—';await loadSubscription();try{await Promise.all([loadFeatures(),loadProducts(),loadRequests()]);}catch(e){setStatus('بخشی از اطلاعات فضای کاری بارگذاری نشد؛ اتصال را بررسی و تازه‌سازی کن.','error');}}
+async function openRequestChat(row, options = {}) {
+  if (!row || !row.id) throw new Error('درخواست انتخاب‌شده معتبر نیست.');
+  activeRequestId = row.id;
+  $('messageHeading').textContent = 'گفت‌وگوی خصوصی · ' + (products.find(p => p.code === row.product_code)?.name_fa || row.product_code);
+  $('messagePanel').classList.remove('hidden');
+  if (options.persist !== false && Capacitor.isNativePlatform()) {
+    try { await SecureStorage.set({ key: activeChatStorageKey, value: activeRequestId }); } catch (_) {}
+  }
+  await loadMessages();
+  $('messagePanel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+async function loadMessages(options = {}) {
+  if (!activeRequestId || !session || messagesLoading) return [];
+  const requestedId = activeRequestId;
+  messagesLoading = true;
+  const refreshButton = $('refreshMessages');
+  refreshButton.disabled = true;
+  $('messageStatus').textContent = 'در حال دریافت پیام‌ها…';
+  try {
+    const rows = await request('/rest/v1/purchase_request_messages?select=id,sender_id,sender_role,message_type,body,quoted_amount_toman,card_holder,card_number,created_at&request_id=eq.' + encodeURIComponent(requestedId) + '&order=created_at.asc&limit=100', { token: session.access_token });
+    if (requestedId !== activeRequestId) return [];
+    const list = $('messageList');
+    list.replaceChildren();
+    if (!Array.isArray(rows) || rows.length === 0) {
+      const empty = document.createElement('p');
+      empty.className = 'muted';
+      empty.textContent = 'هنوز پیامی در این گفت‌وگو ثبت نشده است.';
+      list.append(empty);
+    } else {
+      rows.forEach(row => {
+        const bubble = document.createElement('article');
+        bubble.className = 'message-bubble ' + (row.sender_id === user.id ? 'mine' : 'theirs');
+        const who = document.createElement('small');
+        who.textContent = row.sender_role === 'admin' ? 'مدیریت' : 'شما';
+        const body = document.createElement('p');
+        body.textContent = row.body;
+        if (row.message_type === 'payment_details') {
+          const details = document.createElement('p');
+          details.textContent = 'مبلغ: ' + Number(row.quoted_amount_toman || 0).toLocaleString('fa-IR') + ' تومان · صاحب کارت: ' + (row.card_holder || '') + ' · شماره کارت: ' + (row.card_number || '');
+          bubble.append(who, body, details);
+        } else {
+          bubble.append(who, body);
+        }
+        list.append(bubble);
+      });
+    }
+    $('messageStatus').textContent = 'آخرین تازه‌سازی: ' + new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+    if (options.scrollToBottom !== false) list.scrollTop = list.scrollHeight;
+    return rows;
+  } catch (error) {
+    $('messageStatus').textContent = 'دریافت پیام‌ها ناموفق بود؛ دوباره تازه‌سازی کن.';
+    throw error;
+  } finally {
+    messagesLoading = false;
+    refreshButton.disabled = false;
+  }
+}
+async function restoreActiveChat() {
+  if (activeRequestId && purchaseRequests.some(row => row.id === activeRequestId)) {
+    await loadMessages({ scrollToBottom: false });
+    return;
+  }
+  if (activeRequestId && !purchaseRequests.some(row => row.id === activeRequestId)) activeRequestId = '';
+  if (!Capacitor.isNativePlatform()) return;
+  let saved = null;
+  try { saved = await SecureStorage.get({ key: activeChatStorageKey }); } catch (_) {}
+  if (!saved || !saved.value) return;
+  const row = purchaseRequests.find(item => item.id === saved.value);
+  if (row) await openRequestChat(row, { persist: false });
+  else {
+    try { await SecureStorage.remove({ key: activeChatStorageKey }); } catch (_) {}
+  }
+}
+async function loadWorkspace() {
+  $('accountEmail').textContent = user?.email || '—';
+  $('accountEmailCopy').textContent = user?.email || '—';
+  await loadSubscription();
+  try {
+    await Promise.all([loadFeatures(), loadProducts(), loadRequests()]);
+    await restoreActiveChat();
+  } catch (error) {
+    setStatus('بخشی از اطلاعات فضای کاری بارگذاری نشد؛ اتصال را بررسی و تازه‌سازی کن.', 'error');
+  }
+}
 async function submitPurchase(event){event.preventDefault();const code=$('productSelect').value;if(!code)return;const button=$('submitPurchase');button.disabled=true;try{await request('/rest/v1/purchase_requests',{method:'POST',token:session.access_token,body:{product_code:code,purchase_type:$('purchaseType').value,billing_interval:$('purchaseType').value==='one_time'?'month':$('billingInterval').value,customer_note:$('purchaseNote').value.trim()}});$('purchaseNote').value='';setStatus('درخواست خرید با موفقیت ثبت شد.','ok');await loadRequests();}catch(e){setStatus(safeError(e),'error');}finally{button.disabled=false;}}
 async function sendMessage(event){event.preventDefault();if(!activeRequestId)return;const body=$('messageBody').value.trim();if(!body)return;const button=$('sendMessage');button.disabled=true;try{await request('/rest/v1/purchase_request_messages',{method:'POST',token:session.access_token,body:{request_id:activeRequestId,sender_id:user.id,sender_role:'customer',message_type:'text',body}});$('messageBody').value='';await loadMessages();}catch(e){setStatus(safeError(e),'error');}finally{button.disabled=false;}}
 async function acceptTokens(tokens) {
@@ -388,15 +474,12 @@ async function updateRetryEmailState() {
   const { rows } = await readEmailAttempts(lastEmail);
   const state = getEmailLinkLimitState(rows);
   button.disabled = busy || !state.canSend;
-  if (state.reason === 'hourly_limit') {
-    button.textContent = 'سهمیهٔ ارسال این ایمیل کامل شده';
-    hint.textContent = 'برای این ایمیل سه درخواست در یک ساعت ثبت شده است. بعداً دوباره تلاش کن.';
-  } else if (state.reason === 'cooldown') {
+  if (state.reason === 'cooldown') {
     button.textContent = 'ارسال دوباره پس از ' + formatEmailLinkWait(state.retryAt - Date.now());
-    hint.textContent = state.remaining + ' فرصت ارسال دیگر باقی مانده است.';
+    hint.textContent = 'برای جلوگیری از ارسال پشت‌سرهم، باید ۶۰ ثانیه از درخواست قبلی بگذرد.';
   } else {
     button.textContent = 'ارسال دوباره لینک';
-    hint.textContent = 'برای این ایمیل ' + state.remaining + ' فرصت ارسال در این ساعت باقی مانده است.';
+    hint.textContent = 'فاصلهٔ امن بین ارسال‌ها ۶۰ ثانیه است؛ محدودیت‌های سمت سرویس هم همچنان فعال هستند.';
   }
 }
 
@@ -431,12 +514,7 @@ async function sendEmailLink(email, isRetry = false) {
     attemptKey = bucket.key;
     const state = getEmailLinkLimitState(bucket.rows);
     if (!state.canSend) {
-      setStatus(
-        state.reason === 'hourly_limit'
-          ? 'برای این ایمیل در یک ساعت اخیر سه درخواست ثبت شده است.'
-          : 'برای ارسال لینک بعدی ' + formatEmailLinkWait(state.retryAt - Date.now()) + ' صبر کن.',
-        'error'
-      );
+      setStatus('برای جلوگیری از ارسال پشت‌سرهم، ' + formatEmailLinkWait(state.retryAt - Date.now()) + ' صبر کن.', 'error');
       return;
     }
 
@@ -490,20 +568,26 @@ $('editEmail').addEventListener('click', () => {
 document.querySelectorAll('.mobile-tabs [data-tab]').forEach(button=>button.addEventListener('click',()=>setTab(button.dataset.tab)));
 $('purchaseForm').addEventListener('submit',submitPurchase);
 $('loadRequests').addEventListener('click',()=>loadRequests().catch(e=>setStatus(safeError(e),'error')));
-$('closeMessages').addEventListener('click',()=>{$('messagePanel').classList.add('hidden');activeRequestId='';});
-$('messageForm').addEventListener('submit',sendMessage);
-$('refreshAccount').addEventListener('click',()=>loadWorkspace().catch(e=>setStatus(safeError(e),'error')));
-$('refresh').addEventListener('click', async () => {
-  try {
-    await refreshSession();
-    user = await loadUser(session.access_token);
-    await loadWorkspace();
-  } catch (error) { setStatus(safeError(error), 'error'); }
+$('refreshMessages').addEventListener('click', () => loadMessages({ scrollToBottom: false }).catch(error => setStatus(safeError(error), 'error')));
+$('closeMessages').addEventListener('click', async () => {
+  $('messagePanel').classList.add('hidden');
+  activeRequestId = '';
+  if (Capacitor.isNativePlatform()) { try { await SecureStorage.remove({ key: activeChatStorageKey }); } catch (_) {} }
 });
+$('messageForm').addEventListener('submit',sendMessage);
+$('refreshAccount').addEventListener('click', () => refreshWorkspaceData().catch(error => setStatus(safeError(error), 'error')));
+async function refreshWorkspaceData() {
+  await refreshSession();
+  user = await loadUser(session.access_token);
+  await loadWorkspace();
+}
+$('refresh').addEventListener('click', () => refreshWorkspaceData().catch(error => setStatus(safeError(error), 'error')));
 $('logout').addEventListener('click', async () => {
   const token = session && session.access_token;
   session = null;
   user = null;
+  activeRequestId = '';
+  if (Capacitor.isNativePlatform()) { try { await SecureStorage.remove({ key: activeChatStorageKey }); } catch (_) {} }
   await removeRefreshToken();
   if (token) {
     try { await request('/auth/v1/logout', { method: 'POST', token: token, body: {} }); } catch (_) {}
