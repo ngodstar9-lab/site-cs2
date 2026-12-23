@@ -83,8 +83,22 @@ for (const file of pages) {
     assert.deepEqual(missingSelectors, [], file + ": script references missing DOM id(s) in " + path.relative(root, scriptPath));
   }
 
-  const inlineScripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+  const scriptTags = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
+  const jsonLdScripts = scriptTags
+    .filter((m) => /\btype\s*=\s*(['"])application\/ld\+json\1/i.test(m[1]))
+    .map((m) => m[2]);
+  jsonLdScripts.forEach((source, index) => {
+    try {
+      const data = JSON.parse(source);
+      assert.ok(data && typeof data === "object", file + ": JSON-LD must contain an object or array");
+    } catch (error) {
+      throw new Error(file + "#json-ld-" + (index + 1) + ": invalid structured data: " + error.message);
+    }
+  });
+
+  const inlineScripts = scriptTags
     .filter((m) => !/\bsrc\s*=/i.test(m[1]))
+    .filter((m) => !/\btype\s*=\s*(['"])application\/ld\+json\1/i.test(m[1]))
     .map((m) => m[2]);
   inlineScripts.forEach((source, index) => {
     new vm.Script(source, { filename: file + "#inline-script-" + (index + 1) });
