@@ -1,4 +1,4 @@
-name: Build MAZESTA ASTRAL Android · Update 2 APK
+name: Build MAZESTA ASTRAL Android · Mobile Workspace APK
 
 on:
   push:
@@ -63,7 +63,7 @@ jobs:
         working-directory: mobile
         env:
           MAZESTA_ANDROID_VERSION_CODE: ${{ github.run_number }}
-          MAZESTA_ANDROID_VERSION_NAME: 1.1.0
+          MAZESTA_ANDROID_VERSION_NAME: 1.2.0
         run: node scripts/configure-android.mjs
       - name: Sync native project
         working-directory: mobile
@@ -82,20 +82,20 @@ jobs:
       - name: Stage APK
         run: |
           mkdir -p dist
-          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist/MAZESTA_ASTRAL_UPDATE_2_ANDROID.apk
+          cp mobile/android/app/build/outputs/apk/debug/app-debug.apk dist/MAZESTA_ASTRAL_MOBILE_WORKSPACE_ANDROID.apk
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: MAZESTA-ASTRAL-UPDATE-2-ANDROID
-          path: dist/MAZESTA_ASTRAL_UPDATE_2_ANDROID.apk
+          name: MAZESTA-ASTRAL-MOBILE-WORKSPACE-ANDROID
+          path: dist/MAZESTA_ASTRAL_MOBILE_WORKSPACE_ANDROID.apk
           if-no-files-found: error
           retention-days: 90
       - name: Publish APK release
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: mazesta-astral-update-2-${{ github.run_number }}
-          name: MAZESTA ASTRAL · Update 2 (1.1.0)
+          tag_name: mazesta-astral-mobile-workspace-${{ github.run_number }}
+          name: MAZESTA ASTRAL · Mobile Workspace (1.2.0)
           make_latest: true
-          files: dist/MAZESTA_ASTRAL_UPDATE_2_ANDROID.apk
+          files: dist/MAZESTA_ASTRAL_MOBILE_WORKSPACE_ANDROID.apk
           generate_release_notes: true

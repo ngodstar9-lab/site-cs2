@@ -10,10 +10,10 @@ const html = readFileSync('www/index.html','utf8');
 const app = readFileSync('src/app.js','utf8');
 const manifestScript = readFileSync('scripts/configure-android.mjs','utf8');
 if (/Supabase/i.test(html)) throw new Error('Backend name must not appear in UI.');
-for (const id of ['emailForm','email','sentView','accountView','planName','logout','retryEmailButton']) {
+for (const id of ['emailForm','email','sentView','accountView','planName','logout','retryEmailButton','tab-home','tab-tools','tab-requests','tab-account','featureGrid','requestList','messagePanel','purchaseForm','messageForm']) {
   if (!html.includes('id="' + id + '"')) throw new Error('Missing UI id: ' + id);
 }
-for (const feature of ['/auth/v1/otp','appUrlOpen','appStateChange','SecureStorage','/rest/v1/subscriptions','parseAuthCallback']) {
+for (const feature of ['/auth/v1/otp','appUrlOpen','appStateChange','SecureStorage','/rest/v1/subscriptions','/rest/v1/subscription_plan_features','/rest/v1/purchase_requests','/rest/v1/purchase_request_messages','parseAuthCallback']) {
   if (!app.includes(feature)) throw new Error('Missing mobile flow: ' + feature);
 }
 if (!manifestScript.includes('patchAndroidManifest')) throw new Error('Android manifest patch helper is not used.');

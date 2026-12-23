@@ -19,6 +19,10 @@ let lastHandledCallback = '';
 let processingCallback = '';
 let lastEmail = '';
 let resendTimer = null;
+let activeRequestId = '';
+let products = [];
+let planFeatures = [];
+let userRole = 'customer';
 const emailAttemptMemory = new Map();
 
 function setStatus(message, kind) {
@@ -96,7 +100,7 @@ async function showAccount() {
   $('accountView').classList.remove('hidden');
   $('accountEmail').textContent = user && user.email ? user.email : '—';
   clearStatus();
-  await loadSubscription();
+  await loadWorkspace();
 }
 async function loadSubscription() {
   const box = $('subscriptionInfo');
@@ -108,23 +112,71 @@ async function loadSubscription() {
     const rows = await request(path, { token: session.access_token });
     const row = Array.isArray(rows) ? rows[0] : null;
     const planCode = String(row && row.plan_code || '').toLowerCase();
-    const statusCode = String(row && row.status || '').toLowerCase();
     const end = row && row.expires_at ? new Date(row.expires_at) : null;
     const active = isSubscriptionActive(row, Date.now());
     const names = { plus: 'Plus', pro: 'Pro', max: 'Max' };
     $('planName').textContent = names[planCode] || (planCode ? planCode.toUpperCase() : 'بدون اشتراک');
     $('planStatus').textContent = active ? 'فعال' : (row ? 'غیرفعال' : 'بدون اشتراک');
     $('expiry').textContent = end && Number.isFinite(end.getTime()) ? end.toLocaleDateString('fa-IR') : '—';
+    $('accountPlanCopy').textContent = $('planName').textContent;
+    $('accountStatusCopy').textContent = $('planStatus').textContent;
     box.textContent = active ? 'اشتراک این حساب فعال است.' : 'برای این حساب اشتراک فعالی ثبت نشده است.';
     if (active) box.classList.add('ok');
+    return { planCode, active };
   } catch (_) {
-    $('planName').textContent = '—';
-    $('planStatus').textContent = 'نامشخص';
-    $('expiry').textContent = '—';
-    box.textContent = 'وضعیت اشتراک فعلاً دریافت نشد؛ اتصال اینترنت را بررسی کن.';
-    box.classList.add('error');
+    $('planName').textContent = '—'; $('planStatus').textContent = 'نامشخص'; $('expiry').textContent = '—';
+    box.textContent = 'وضعیت اشتراک فعلاً دریافت نشد؛ اتصال اینترنت را بررسی کن.'; box.classList.add('error');
+    return { planCode: '', active: false };
   }
 }
+function setTab(name) {
+  document.querySelectorAll('.mobile-tabs [data-tab]').forEach(button => button.classList.toggle('active', button.dataset.tab === name));
+  document.querySelectorAll('.workspace-page').forEach(page => page.classList.toggle('hidden', page.id !== 'tab-' + name));
+}
+function featureLabel(key) {
+  return ({astral_ai:'هوش مصنوعی ASTRAL',learning_center:'مرکز یادگیری',translation_tools:'جعبه‌ابزار حرفه‌ای',smart_tutor:'معلم هوشمند',math_solver:'حل‌یار ریاضی',exam_prep:'آمادگی امتحان',homework_inbox:'صندوق تکالیف',smart_planning:'برنامه‌ریزی هوشمند'})[key] || key;
+}
+async function loadFeatures() {
+  const [matrix, overrides, profile] = await Promise.all([
+    request('/rest/v1/subscription_plan_features?select=plan_code,feature_key,label_fa,description_fa,included,sort_order&order=sort_order.asc',{token:session.access_token}),
+    request('/rest/v1/subscription_feature_overrides?select=feature_key,enabled&user_id=eq.'+encodeURIComponent(user.id),{token:session.access_token}),
+    request('/rest/v1/profiles?select=role&id=eq.'+encodeURIComponent(user.id)+'&limit=1',{token:session.access_token}).catch(()=>[])
+  ]);
+  userRole = profile?.[0]?.role === 'admin' ? 'admin' : 'customer';
+  const sub = await request('/rest/v1/subscriptions?select=plan_code,status,starts_at,expires_at,revoked_at&user_id=eq.'+encodeURIComponent(user.id)+'&order=created_at.desc&limit=1',{token:session.access_token}).catch(()=>[]);
+  const row = sub?.[0];
+  const plan = String(row?.plan_code||'').toLowerCase();
+  const active = isSubscriptionActive(row,Date.now());
+  const overrideMap = new Map((overrides||[]).map(x=>[x.feature_key,x.enabled]));
+  planFeatures = (matrix||[]).filter(x=>x.plan_code===plan && x.included && active && overrideMap.get(x.feature_key)!==false);
+  (overrides||[]).forEach(x=>{if(x.enabled && !planFeatures.some(f=>f.feature_key===x.feature_key)) planFeatures.push({feature_key:x.feature_key,label_fa:featureLabel(x.feature_key),description_fa:'دسترسی اختصاصی حساب',included:true});});
+  const chips=$('homeFeatures'); chips.replaceChildren();
+  $('featureCount').textContent=planFeatures.length+' قابلیت';
+  if(!planFeatures.length){chips.textContent='در حال حاضر قابلیت اشتراکی فعالی ثبت نشده است.';}
+  planFeatures.forEach(f=>{const el=document.createElement('span');el.className='feature-chip';el.textContent=f.label_fa||featureLabel(f.feature_key);chips.append(el);});
+  const grid=$('featureGrid');grid.replaceChildren();
+  if(!planFeatures.length){const p=document.createElement('p');p.className='muted';p.textContent='با فعال شدن پلن، قابلیت‌های مجاز در این قسمت نمایش داده می‌شوند.';grid.append(p);}
+  planFeatures.forEach(f=>{const card=document.createElement('article');card.className='panel feature-card';const h=document.createElement('h3');h.textContent=f.label_fa||featureLabel(f.feature_key);const d=document.createElement('p');d.className='muted';d.textContent=f.description_fa||'این قابلیت در ماتریس اشتراک حساب فعال است.';const state=document.createElement('span');state.className='active-pill';state.textContent='دسترسی فعال';card.append(h,d,state);grid.append(card);});
+}
+async function loadProducts() {
+  const rows=await request('/rest/v1/store_products?select=code,name_fa,tagline_fa,description_fa,billing_interval,is_active,checkout_enabled&is_active=eq.true&order=sort_order.asc',{token:session.access_token});
+  products=Array.isArray(rows)?rows:[];
+  const select=$('productSelect');select.replaceChildren();
+  products.forEach(p=>{const o=document.createElement('option');o.value=p.code;o.textContent=p.name_fa||p.code;select.append(o);});
+}
+const requestLabels={new:'در انتظار بررسی',reviewing:'در حال بررسی',offer_sent:'پیشنهاد ارسال شد',accepted_by_customer:'پذیرفته‌شده',rejected:'رد شده',completed:'تکمیل شده',cancelled:'لغو شده'};
+async function loadRequests() {
+  const rows=await request('/rest/v1/purchase_requests?select=id,product_code,purchase_type,billing_interval,customer_note,status,admin_response,quoted_amount_toman,created_at&user_id=eq.'+encodeURIComponent(user.id)+'&order=created_at.desc&limit=30',{token:session.access_token});
+  const list=$('requestList');list.replaceChildren();
+  if(!rows.length){const p=document.createElement('div');p.className='panel muted';p.textContent='هنوز درخواستی ثبت نکرده‌ای.';list.append(p);return;}
+  rows.forEach(row=>{const card=document.createElement('article');card.className='panel request-card';const head=document.createElement('div');head.className='section-title';const name=document.createElement('strong');name.textContent=products.find(p=>p.code===row.product_code)?.name_fa||row.product_code.toUpperCase();const status=document.createElement('span');status.className='request-status';status.textContent=requestLabels[row.status]||row.status;head.append(name,status);const note=document.createElement('p');note.className='muted';note.textContent=(row.purchase_type==='one_time'?'خرید یک‌باره':'اشتراک '+(row.billing_interval==='year'?'سالانه':'ماهانه'))+' · '+new Date(row.created_at).toLocaleDateString('fa-IR');card.append(head,note);if(row.admin_response){const response=document.createElement('p');response.className='request-response';response.textContent='پاسخ مدیریت: '+row.admin_response;card.append(response);}if(row.quoted_amount_toman){const price=document.createElement('p');price.className='muted';price.textContent='مبلغ پیشنهادی: '+Number(row.quoted_amount_toman).toLocaleString('fa-IR')+' تومان';card.append(price);}const chat=document.createElement('button');chat.className='secondary';chat.type='button';chat.textContent='گفت‌وگوی خصوصی';chat.addEventListener('click',()=>openRequestChat(row));card.append(chat);if(row.status==='offer_sent'){const accept=document.createElement('button');accept.className='secondary';accept.type='button';accept.textContent='پذیرفتن پیشنهاد';accept.addEventListener('click',()=>acceptOffer(row.id,accept));card.append(accept);}list.append(card);});
+}
+async function acceptOffer(id,button){button.disabled=true;try{await request('/rest/v1/purchase_requests?id=eq.'+encodeURIComponent(id),{method:'PATCH',token:session.access_token,body:{status:'accepted_by_customer'}});await loadRequests();}catch(e){setStatus(safeError(e),'error');}finally{button.disabled=false;}}
+async function openRequestChat(row){activeRequestId=row.id;$('messageHeading').textContent='گفت‌وگوی خصوصی · '+(products.find(p=>p.code===row.product_code)?.name_fa||row.product_code);$('messagePanel').classList.remove('hidden');await loadMessages();$('messagePanel').scrollIntoView({behavior:'smooth',block:'start'});}
+async function loadMessages(){const rows=await request('/rest/v1/purchase_request_messages?select=id,sender_id,sender_role,message_type,body,quoted_amount_toman,card_holder,card_number,created_at&request_id=eq.'+encodeURIComponent(activeRequestId)+'&order=created_at.asc',{token:session.access_token});const list=$('messageList');list.replaceChildren();rows.forEach(row=>{const bubble=document.createElement('article');bubble.className='message-bubble '+(row.sender_id===user.id?'mine':'theirs');const who=document.createElement('small');who.textContent=row.sender_role==='admin'?'مدیریت':'شما';const body=document.createElement('p');body.textContent=row.body;if(row.message_type==='payment_details'){const details=document.createElement('p');details.textContent='مبلغ: '+Number(row.quoted_amount_toman||0).toLocaleString('fa-IR')+' تومان · صاحب کارت: '+(row.card_holder||'')+' · شماره کارت: '+(row.card_number||'');bubble.append(who,body,details);}else bubble.append(who,body);list.append(bubble);});list.scrollTop=list.scrollHeight;}
+async function loadWorkspace(){ $('accountEmail').textContent=user?.email||'—';$('accountEmailCopy').textContent=user?.email||'—';await loadSubscription();try{await Promise.all([loadFeatures(),loadProducts(),loadRequests()]);}catch(e){setStatus('بخشی از اطلاعات فضای کاری بارگذاری نشد؛ اتصال را بررسی و تازه‌سازی کن.','error');}}
+async function submitPurchase(event){event.preventDefault();const code=$('productSelect').value;if(!code)return;const button=$('submitPurchase');button.disabled=true;try{await request('/rest/v1/purchase_requests',{method:'POST',token:session.access_token,body:{product_code:code,purchase_type:$('purchaseType').value,billing_interval:$('purchaseType').value==='one_time'?'month':$('billingInterval').value,customer_note:$('purchaseNote').value.trim()}});$('purchaseNote').value='';setStatus('درخواست خرید با موفقیت ثبت شد.','ok');await loadRequests();}catch(e){setStatus(safeError(e),'error');}finally{button.disabled=false;}}
+async function sendMessage(event){event.preventDefault();if(!activeRequestId)return;const body=$('messageBody').value.trim();if(!body)return;const button=$('sendMessage');button.disabled=true;try{await request('/rest/v1/purchase_request_messages',{method:'POST',token:session.access_token,body:{request_id:activeRequestId,sender_id:user.id,sender_role:'customer',message_type:'text',body}});$('messageBody').value='';await loadMessages();}catch(e){setStatus(safeError(e),'error');}finally{button.disabled=false;}}
 async function acceptTokens(tokens) {
   if (!tokens || !tokens.access_token || !tokens.refresh_token) throw new Error('invalid_link');
   const nextSession = {
@@ -435,11 +487,17 @@ $('editEmail').addEventListener('click', () => {
   clearStatus();
 });
 
+document.querySelectorAll('.mobile-tabs [data-tab]').forEach(button=>button.addEventListener('click',()=>setTab(button.dataset.tab)));
+$('purchaseForm').addEventListener('submit',submitPurchase);
+$('loadRequests').addEventListener('click',()=>loadRequests().catch(e=>setStatus(safeError(e),'error')));
+$('closeMessages').addEventListener('click',()=>{$('messagePanel').classList.add('hidden');activeRequestId='';});
+$('messageForm').addEventListener('submit',sendMessage);
+$('refreshAccount').addEventListener('click',()=>loadWorkspace().catch(e=>setStatus(safeError(e),'error')));
 $('refresh').addEventListener('click', async () => {
   try {
     await refreshSession();
     user = await loadUser(session.access_token);
-    await loadSubscription();
+    await loadWorkspace();
   } catch (error) { setStatus(safeError(error), 'error'); }
 });
 $('logout').addEventListener('click', async () => {
@@ -452,6 +510,7 @@ $('logout').addEventListener('click', async () => {
   }
   $('accountView').classList.add('hidden');
   $('authView').classList.remove('hidden');
+  setTab('home');
   setStatus('از حساب خارج شدی. برای ورود دوباره، ایمیلت را وارد کن.');
 });
 async function boot() {

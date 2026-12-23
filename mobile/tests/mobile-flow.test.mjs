@@ -7,7 +7,7 @@ const js = readFileSync('src/app.js','utf8');
 
 test('branded email-link login only', () => {
   assert.match(html,/ارسال لینک امن ورود/);
-  assert.match(html,/UPDATE 2/);
+  assert.match(html,/MOBILE WORKSPACE/);
   assert.match(html,/astral-emblem\.svg/);
   assert.doesNotMatch(html,/type="password"/i);
   assert.doesNotMatch(html,/Supabase/i);
@@ -16,7 +16,7 @@ test('branded email-link login only', () => {
   assert.match(js,/getEmailLinkLimitState/);
   assert.match(js,/retryEmailButton/);
   assert.match(html,/astral-emblem\.svg/);
-  assert.match(html,/UPDATE 2/);
+  assert.match(html,/MOBILE WORKSPACE/);
 });
 
 test('Android callback is registered before launch URL is inspected', () => {
@@ -60,4 +60,12 @@ test('callback duplicate protection allows retry after transient failure', () =>
   assert.ok(handler.includes('processingCallback = rawUrl'));
   assert.ok(handler.includes('lastHandledCallback = rawUrl;'));
   assert.ok(handler.includes('finally'));
+});
+
+test('authenticated workspace contains real subscription features, purchase requests and private chat', () => {
+  for (const id of ['tab-home','tab-tools','tab-requests','tab-account','featureGrid','requestList','messagePanel','purchaseForm','messageForm']) assert.match(html,new RegExp('id="'+id+'"'));
+  for (const path of ['/rest/v1/subscription_plan_features','/rest/v1/subscription_feature_overrides','/rest/v1/purchase_requests','/rest/v1/purchase_request_messages']) assert.ok(js.includes(path), 'missing data source '+path);
+  assert.match(js,/sender_role:'customer'/);
+  assert.match(js,/request_id:activeRequestId/);
+  assert.match(html,/data-tab="tools"/);
 });
