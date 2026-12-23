@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10162d"><meta name="color-scheme" content="dark">
-<title>MAZESTA ASTRAL · UPDATE 2</title>
+<title>MAZESTA ASTRAL · MOBILE WORKSPACE</title>
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <main class="shell">
-<header class="brand"><img class="brand-icon" src="assets/astral-emblem.svg" alt="MAZESTA ASTRAL"><div class="brand-row"><strong dir="ltr">MAZESTA ASTRAL</strong><strong dir="rtl">مازستا آسترال</strong></div><span class="version">UPDATE 2</span></header>
-<section class="hero"><span class="eyebrow">YOUR PERSONAL AI UNIVERSE</span><div class="title-row"><h1 dir="ltr">MAZESTA ASTRAL</h1><h1 dir="rtl">مازستا آسترال</h1></div><p>حساب و فضای کاری مازستا آسترال را روی گوشی همراه داشته باش؛ ورود امن با ایمیل و مشاهدهٔ وضعیت اشتراک.</p></section>
+<header class="brand"><img class="brand-icon" src="assets/astral-emblem.svg" alt="MAZESTA ASTRAL"><div class="brand-row"><strong dir="ltr">MAZESTA ASTRAL</strong><strong dir="rtl">مازستا آسترال</strong></div><span class="version">MOBILE WORKSPACE</span></header>
+<section class="hero"><span class="eyebrow">YOUR PERSONAL AI UNIVERSE</span><div class="title-row"><h1 dir="ltr">MAZESTA ASTRAL</h1><h1 dir="rtl">مازستا آسترال</h1></div><p>فضای کاری همراه MAZESTA ASTRAL؛ دسترسی‌ها، اشتراک، درخواست‌ها و گفت‌وگوی خصوصی حساب.</p></section>
 <section id="authView" class="panel">
 <span class="eyebrow">SECURE EMAIL ACCESS</span><h2>ورود یا ساخت حساب</h2>
 <p class="muted">ایمیلت را وارد کن تا لینک امن ورود برایت ارسال شود. اگر حسابی نداشته باشی، پس از تأیید ایمیل ساخته می‌شود.</p>
@@ -21,12 +21,35 @@
 <div class="trust"><span>بدون گذرواژه</span><span>لینک یک‌بارمصرف</span><span>نشست رمزگذاری‌شده</span></div>
 </section>
 <section id="sentView" class="panel center hidden"><div class="success">✉</div><span class="eyebrow">CHECK YOUR INBOX</span><h2>لینک ورود ارسال شد</h2><h3 dir="ltr">Your sign-in link is on its way</h3><p class="muted">ایمیل را باز کن و روی لینک ورود بزن. بعد از تأیید، برنامه به‌صورت خودکار باز می‌شود.</p><div id="sentEmail" class="email" dir="ltr">—</div><div class="sent-actions"><button class="secondary" id="retryEmailButton" type="button" disabled>ارسال دوباره لینک</button><button class="secondary" id="editEmail" type="button">تغییر ایمیل</button></div><small id="retryEmailHint" class="retry-hint">برای هر ایمیل تا ۳ درخواست در هر ساعت؛ بین درخواست‌ها ۶۰ ثانیه فاصله است.</small></section>
-<section id="accountView" class="hidden">
-<div class="success-banner"><div class="success">✓</div><div><strong>با موفقیت وارد شدی</strong><small dir="ltr">You're signed in successfully</small></div></div>
-<section class="panel account"><img class="avatar" src="assets/astral-emblem.svg" alt="نشان MAZESTA ASTRAL"><div class="user"><span class="eyebrow">YOUR ASTRAL SPACE</span><h2>حساب من</h2><p id="accountEmail">—</p></div><span class="active-pill">واردشده</span></section>
-<div class="metrics"><div class="panel"><span class="muted">پلن فعلی</span><strong id="planName">—</strong><small>ACTIVE PLAN</small></div><div class="panel"><span class="muted">وضعیت اشتراک</span><strong id="planStatus">—</strong><small>SUBSCRIPTION</small></div></div>
-<section class="panel"><div class="row"><span>پایان اشتراک</span><b id="expiry">—</b></div><div id="subscriptionInfo" class="info" role="status">در حال دریافت اطلاعات اشتراک…</div><div class="actions"><button id="refresh" class="secondary" type="button">به‌روزرسانی</button><button id="logout" class="danger" type="button">خروج از حساب</button></div></section>
-<section class="panel note"><b>MAZESTA ASTRAL MOBILE</b><p class="muted">این نسخه برای حساب و امکانات ابری است. ابزارهایی که به اجرای محلی روی رایانه نیاز دارند، در گوشی اجرا نمی‌شوند.</p></section>
+<section id="accountView" class="hidden workspace">
+  <div class="success-banner"><div class="success">✓</div><div><strong>فضای کاری تو آماده است</strong><small dir="ltr">YOUR ASTRAL WORKSPACE</small></div></div>
+  <section class="panel account"><img class="avatar" src="assets/astral-emblem.svg" alt="MAZESTA"><div class="user"><span class="eyebrow">YOUR ASTRAL SPACE</span><h2>سلام، خوش آمدی</h2><p id="accountEmail">—</p></div><span class="active-pill">متصل</span></section>
+  <nav class="mobile-tabs" aria-label="بخش‌های فضای کاری">
+    <button class="tab active" data-tab="home">خانه</button><button class="tab" data-tab="tools">قابلیت‌ها</button><button class="tab" data-tab="requests">درخواست‌ها</button><button class="tab" data-tab="account">حساب</button>
+  </nav>
+  <section class="workspace-page" id="tab-home">
+    <div class="section-title"><div><span class="eyebrow">OVERVIEW</span><h2>نمای کلی</h2></div><button id="refresh" class="secondary" type="button">تازه‌سازی</button></div>
+    <div class="metrics"><div class="panel"><span class="muted">پلن فعلی</span><strong id="planName">—</strong><small>ACTIVE PLAN</small></div><div class="panel"><span class="muted">وضعیت اشتراک</span><strong id="planStatus">—</strong><small>SUBSCRIPTION</small></div></div>
+    <section class="panel"><div class="row"><span>پایان اشتراک</span><b id="expiry">—</b></div><div id="subscriptionInfo" class="info" role="status">در حال دریافت اطلاعات اشتراک…</div></section>
+    <section class="panel"><div class="section-title"><h3>دسترسی‌های فعال حساب</h3><span class="muted" id="featureCount">—</span></div><div id="homeFeatures" class="feature-chips"><span class="muted">در حال دریافت…</span></div></section>
+    <section class="panel"><h3>وضعیت اتصال</h3><p class="muted">حساب ابری به MAZESTA متصل است. ابزارهای محلی رایانه مانند مدل‌های Ollama و فایل‌های ویندوز به اتصال جداگانه به رایانه نیاز دارند.</p></section>
+  </section>
+  <section class="workspace-page hidden" id="tab-tools">
+    <div class="section-title"><div><span class="eyebrow">ASTRAL MODULES</span><h2>قابلیت‌های حساب</h2></div></div>
+    <div id="featureGrid" class="feature-grid"><div class="panel muted">در حال دریافت قابلیت‌ها…</div></div>
+    <div class="panel note"><b>دسترسی موبایل</b><p class="muted">این صفحه دسترسی‌های واقعی پلن را از حساب ابری می‌خواند. اجرای ابزارهای دسکتاپی که به فایل‌ها یا مدل محلی رایانه وابسته‌اند، به اتصال امن به رایانه نیاز دارد و در این نسخه به‌صورت ساختگی نمایش داده نمی‌شود.</p></div>
+  </section>
+  <section class="workspace-page hidden" id="tab-requests">
+    <div class="section-title"><div><span class="eyebrow">PURCHASE & SUPPORT</span><h2>درخواست‌ها و گفت‌وگو</h2></div><button id="loadRequests" class="secondary" type="button">تازه‌سازی</button></div>
+    <section class="panel"><h3>ثبت درخواست پلن</h3><form id="purchaseForm"><label for="productSelect">انتخاب پلن</label><select id="productSelect" required><option value="">در حال دریافت پلن‌ها…</option></select><label for="purchaseType">نوع خرید</label><select id="purchaseType"><option value="subscription">اشتراک</option><option value="one_time">خرید یک‌باره</option></select><label for="billingInterval">دوره</label><select id="billingInterval"><option value="month">ماهانه</option><option value="year">سالانه</option></select><label for="purchaseNote">توضیحات (اختیاری)</label><textarea id="purchaseNote" maxlength="1000" rows="3" placeholder="اگر توضیحی داری بنویس…"></textarea><button id="submitPurchase" type="submit">ثبت درخواست خرید</button></form></section>
+    <div id="requestList" class="request-list"><div class="panel muted">در حال دریافت درخواست‌ها…</div></div>
+    <section id="messagePanel" class="panel hidden"><div class="section-title"><h3 id="messageHeading">گفت‌وگوی خصوصی</h3><button id="closeMessages" class="secondary" type="button">بستن</button></div><div id="messageList" class="message-list" aria-live="polite"></div><form id="messageForm" class="message-form"><textarea id="messageBody" rows="2" maxlength="2000" placeholder="پیام خود را بنویس…" required></textarea><button id="sendMessage" type="submit">ارسال پیام</button></form></section>
+  </section>
+  <section class="workspace-page hidden" id="tab-account">
+    <div class="section-title"><div><span class="eyebrow">ACCOUNT</span><h2>حساب کاربری</h2></div></div>
+    <section class="panel"><div class="row"><span>ایمیل</span><b id="accountEmailCopy">—</b></div><div class="row"><span>پلن</span><b id="accountPlanCopy">—</b></div><div class="row"><span>وضعیت</span><b id="accountStatusCopy">—</b></div><div class="actions"><button id="refreshAccount" class="secondary" type="button">تازه‌سازی اطلاعات</button><button id="logout" class="danger" type="button">خروج از حساب</button></div></section>
+    <section class="panel note"><b>MAZESTA ASTRAL MOBILE</b><p class="muted">ورود امن با ایمیل و نگهداری Refresh Token در فضای امن اندروید.</p></section>
+  </section>
 </section>
 <div id="status" class="status hidden" role="status" aria-live="polite"></div>
 <footer><span dir="ltr">MAZESTA ASTRAL</span><span>مازستا آسترال</span><small>Build your own universe.</small></footer>
