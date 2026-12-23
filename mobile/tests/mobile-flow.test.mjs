@@ -15,6 +15,8 @@ test('branded email-link login only', () => {
   assert.match(js,/auth\/v1\/otp/);
   assert.match(js,/getEmailLinkLimitState/);
   assert.match(js,/retryEmailButton/);
+  assert.match(js,/محدودیت‌های سمت سرویس/);
+  assert.doesNotMatch(js,/در یک ساعت اخیر سه درخواست ثبت شده است/);
   assert.match(html,/astral-emblem\.svg/);
   assert.match(html,/MOBILE WORKSPACE/);
 });
@@ -49,6 +51,7 @@ test('email sending locks before async work and failed requests do not consume r
   const recordAttempt = flow.indexOf('recordEmailLinkAttempt(');
   assert.ok(lock >= 0 && lock < readAttempts, 'busy lock must be set before the first await');
   assert.ok(sendRequest >= 0 && recordAttempt > sendRequest, 'attempts are counted only after the API accepts the request');
+  assert.match(flow,/Number\(error && error\.status\) === 429/,'server rate-limit responses must activate the local cooldown');
 });
 
 test('callback duplicate protection allows retry after transient failure', () => {
@@ -63,9 +66,12 @@ test('callback duplicate protection allows retry after transient failure', () =>
 });
 
 test('authenticated workspace contains real subscription features, purchase requests and private chat', () => {
-  for (const id of ['tab-home','tab-tools','tab-requests','tab-account','featureGrid','requestList','messagePanel','purchaseForm','messageForm']) assert.match(html,new RegExp('id="'+id+'"'));
+  for (const id of ['tab-home','tab-tools','tab-requests','tab-account','featureGrid','requestList','messagePanel','messageStatus','refreshMessages','purchaseForm','messageForm']) assert.match(html,new RegExp('id="'+id+'"'));
   for (const path of ['/rest/v1/subscription_plan_features','/rest/v1/subscription_feature_overrides','/rest/v1/purchase_requests','/rest/v1/purchase_request_messages']) assert.ok(js.includes(path), 'missing data source '+path);
   assert.match(js,/sender_role:'customer'/);
   assert.match(js,/request_id:activeRequestId/);
   assert.match(html,/data-tab="tools"/);
+  assert.match(js,/restoreActiveChat/);
+  assert.match(js,/activeChatStorageKey/);
+  assert.match(js,/refreshMessages/);
 });
