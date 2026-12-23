@@ -4,8 +4,38 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080c18">
-  <meta name="description" content="اتصال امن سایت MAZESTA به برنامهٔ دسکتاپ روی همین دستگاه">
+  <meta name="description" content="راهنمای اتصال امن MAZESTA ASTRAL در ویندوز به حساب ابری سایت؛ بررسی برنامهٔ محلی، نسخهٔ نصب‌شده و تطبیق حساب از مرورگر همین دستگاه.">
   <meta name="referrer" content="no-referrer">
+  <link rel="canonical" href="https://ngodstar9-lab.github.io/site-cs2/mazesta/desktop.html">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta property="og:locale" content="fa_IR">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MAZESTA ASTRAL">
+  <meta property="og:title" content="اتصال برنامهٔ دسکتاپ | MAZESTA ASTRAL">
+  <meta property="og:description" content="راهنمای اتصال امن MAZESTA ASTRAL در ویندوز به حساب ابری سایت؛ بررسی برنامهٔ محلی، نسخه و تطبیق حساب.">
+  <meta property="og:url" content="https://ngodstar9-lab.github.io/site-cs2/mazesta/desktop.html">
+  <meta property="og:image" content="https://ngodstar9-lab.github.io/site-cs2/mazesta/assets/og-image.svg">
+  <meta property="og:image:alt" content="MAZESTA ASTRAL — اتصال برنامه دسکتاپ">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="اتصال برنامهٔ دسکتاپ | MAZESTA ASTRAL">
+  <meta name="twitter:description" content="راهنمای اتصال امن برنامهٔ ویندوز MAZESTA به حساب ابری سایت.">
+  <meta name="twitter:image" content="https://ngodstar9-lab.github.io/site-cs2/mazesta/assets/og-image.svg">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": "اتصال برنامهٔ دسکتاپ MAZESTA ASTRAL",
+    "url": "https://ngodstar9-lab.github.io/site-cs2/mazesta/desktop.html",
+    "description": "راهنمای اتصال امن برنامهٔ Windows به حساب ابری MAZESTA و عیب‌یابی ارتباط محلی مرورگر با برنامه.",
+    "inLanguage": "fa-IR",
+    "about": {
+      "@type": "SoftwareApplication",
+      "name": "MAZESTA ASTRAL",
+      "applicationCategory": "DeveloperApplication",
+      "operatingSystem": "Windows"
+    }
+  }
+  </script>
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self' https://hikjvtvtexzdpkrstugx.supabase.co http://127.0.0.1:43821 http://127.0.1.1:43821; form-action 'self'; frame-ancestors 'none'">
   <title>اتصال برنامهٔ دسکتاپ | MAZESTA ASTRAL</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,6 +63,12 @@
     .desktop-help h3{margin:0 0 7px;font-size:13px;color:#f0e2ba}
     .desktop-help ol{margin:0;padding-right:20px}
     .desktop-help li{margin:3px 0}
+    .desktop-faq{margin-top:20px;padding:clamp(20px,4vw,30px);border:1px solid var(--line);border-radius:20px;background:rgba(26,32,66,.72)}
+    .desktop-faq h2{margin:8px 0;font-size:clamp(22px,4vw,30px)}
+    .desktop-faq>p{color:var(--muted);font-size:12px;line-height:2}
+    .desktop-faq details{padding:13px 0;border-top:1px solid var(--line)}
+    .desktop-faq summary{cursor:pointer;color:#e8ebff;font-size:12px;font-weight:800}
+    .desktop-faq details p{margin:9px 0 0;color:var(--muted);font-size:11px;line-height:2.1}
     .desktop-diagnostic{margin:12px 0 0;color:#e5d7af;font-size:11px;line-height:2}.desktop-diagnostic a{color:#c6d0ff;text-decoration:underline;text-underline-offset:3px}.desktop-security-note{margin-top:14px;color:var(--muted);font-size:10px;line-height:2}
     @media(max-width:640px){.desktop-status-grid{grid-template-columns:1fr}.desktop-page-wrap{margin-top:24px}}
   </style>
@@ -91,6 +127,36 @@
         <p class="desktop-diagnostic">برای آزمایش خود سرور محلی (بدون بررسی حساب)، <a href="http://127.0.0.1:43821/api/site-bridge/health" target="_blank" rel="noopener noreferrer">تست مستقیم سرور MAZESTA</a> را باز کن. پاسخ درست باید نام برنامه و نسخهٔ ۱۶.۱.۰ را نشان بدهد.</p>
       </div>
       <p class="desktop-security-note">امنیت اتصال: سایت فقط وضعیت اتصال را می‌خواند. گذرواژه، نشست محلی، فایل‌ها و تنظیمات برنامه از این مسیر قابل دسترسی نیستند. وضعیت اشتراک از سامانهٔ امن حساب MAZESTA بررسی می‌شود.</p>
+    </section>
+
+    <section class="desktop-faq" aria-labelledby="desktopFaqTitle">
+      <div class="eyebrow">CONNECTION GUIDE</div>
+      <h2 id="desktopFaqTitle">راهنمای اتصال امن برنامهٔ دسکتاپ MAZESTA</h2>
+      <p>صفحهٔ اتصال دسکتاپ، وضعیت برنامه‌ای را که روی همین رایانه اجرا شده بررسی می‌کند. این قابلیت برای پیوند دادن حساب ابری سایت به برنامهٔ محلی است و جایگزین اجرای خود برنامه یا ورود به حساب درون برنامه نمی‌شود.</p>
+      <details>
+        <summary>برای شروع اتصال چه چیزهایی لازم است؟</summary>
+        <p>ابتدا نسخهٔ پشتیبانی‌شدهٔ MAZESTA ASTRAL برای Windows را نصب و اجرا کن. سپس در مرورگر وارد حساب سایت شو و در خود برنامه نیز با همان حساب Cloud وارد شو. برنامه باید هنگام بررسی باز بماند تا سرویس محلی آن بتواند وضعیت سلامت خود را پاسخ دهد. اگر نسخهٔ برنامه قدیمی باشد، ابتدا از صفحهٔ دانلود بستهٔ جدید را بررسی کن.</p>
+      </details>
+      <details>
+        <summary>چرا سایت می‌گوید برنامه پیدا نشد؟</summary>
+        <p>این پیام معمولاً یعنی سرویس محلی برنامه روی همین دستگاه پاسخ نداده است. مطمئن شو برنامه واقعاً اجرا شده، راه‌اندازی کامل شده و نسخهٔ دسکتاپ موردنیاز نصب است. بستن برنامه، خاموش بودن سرویس محلی، اجرا نشدن پل ارتباطی یا مسدود شدن دسترسی Loopback در مرورگر می‌تواند مانع پاسخ‌گویی شود. باز کردن صفحه در گوشی، وضعیت برنامه‌ای را که روی رایانهٔ دیگری اجرا شده پیدا نمی‌کند.</p>
+      </details>
+      <details>
+        <summary>مجوز Loopback network چیست؟</summary>
+        <p>مرورگرهای سازگار ممکن است برای اجازه دادن به صفحهٔ امن HTTPS جهت بررسی سرویس محلی رایانه، از تو اجازه بخواهند. اگر درخواست مجوز نمایش داده شد، فقط زمانی آن را تأیید کن که خودت اتصال MAZESTA را شروع کرده‌ای و آدرس سایت همان آدرس رسمی است. اگر قبلاً دسترسی را رد کرده‌ای، تنظیمات مجوز همان سایت را در مرورگر بررسی کن و پس از تغییر مجوز، صفحه را تازه‌سازی کن.</p>
+      </details>
+      <details>
+        <summary>آیا فایل‌ها و گفت‌وگوهای محلی به سایت منتقل می‌شوند؟</summary>
+        <p>خیر. بررسی اتصال برای خواندن وضعیت سلامت پل محلی، نسخهٔ برنامه و تطبیق حساب طراحی شده است. بر اساس توضیحات این صفحه، گذرواژه، نشست محلی، فایل‌ها و تنظیمات برنامه از این مسیر به سایت منتقل نمی‌شوند. ارتباط حساب Cloud برای شناسایی حساب و وضعیت اشتراک استفاده می‌شود و به‌معنی همگام‌سازی خودکار تمام محتوای رایانه نیست.</p>
+      </details>
+      <details>
+        <summary>اگر حساب سایت و برنامه یکسان نباشند چه می‌شود؟</summary>
+        <p>اگر با دو حساب متفاوت وارد شده باشی، بررسی تطبیق حساب نمی‌تواند اتصال موردانتظار را تأیید کند. از حساب داخل برنامه خارج شو و با همان ایمیلی وارد شو که در سایت استفاده می‌کنی. بعد از کامل شدن ورود، دوباره بررسی اتصال همین دستگاه را اجرا کن. اگر نشست حساب تازه تغییر کرده است، صفحه را تازه‌سازی کن تا وضعیت جدید دریافت شود.</p>
+      </details>
+      <details>
+        <summary>آیا این صفحه ابزارهای محلی را از راه دور کنترل می‌کند؟</summary>
+        <p>خیر. صفحهٔ وب صرفاً وضعیت پل ارتباطی و اطلاعات لازم برای تطبیق حساب را بررسی می‌کند. اجرای مدل‌های محلی، مدیریت فایل‌های رایانه و قابلیت‌های ویندوز در برنامهٔ دسکتاپ انجام می‌شوند. در صورت قطع بودن رایانه یا بسته بودن برنامه، سایت نمی‌تواند این ابزارها را از راه دور اجرا کند.</p>
+      </details>
     </section>
   </main>
   <footer class="site-footer">
