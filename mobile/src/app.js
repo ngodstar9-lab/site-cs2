@@ -522,17 +522,24 @@ async function sendEmailLink(email, isRetry = false) {
     if (isRetry) $('retryEmailButton').textContent = 'در حال ارسال…';
     clearStatus();
 
-    await request('/auth/v1/otp?redirect_to=' + encodeURIComponent(redirectTo), {
-      method: 'POST',
-      body: {
-        email: normalizedEmail,
-        create_user: true,
-        data: displayName ? { display_name: displayName } : {}
+    try {
+      await request('/auth/v1/otp?redirect_to=' + encodeURIComponent(redirectTo), {
+        method: 'POST',
+        body: {
+          email: normalizedEmail,
+          create_user: true,
+          data: displayName ? { display_name: displayName } : {}
+        }
+      });
+    } catch (error) {
+      // A server-side 429 should also start the local 60-second cooldown.
+      // Transient network failures do not consume the user's retry allowance.
+      if (Number(error && error.status) === 429) {
+        await saveEmailAttempts(attemptKey, recordEmailLinkAttempt(state.attempts));
       }
-    });
+      throw error;
+    }
 
-    // Count only server-accepted email requests. Network/configuration failures
-    // must not consume the user's local retry allowance.
     await saveEmailAttempts(attemptKey, recordEmailLinkAttempt(state.attempts));
 
     lastEmail = normalizedEmail;
