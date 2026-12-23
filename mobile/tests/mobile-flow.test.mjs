@@ -51,6 +51,7 @@ test('email sending locks before async work and failed requests do not consume r
   const recordAttempt = flow.indexOf('recordEmailLinkAttempt(');
   assert.ok(lock >= 0 && lock < readAttempts, 'busy lock must be set before the first await');
   assert.ok(sendRequest >= 0 && recordAttempt > sendRequest, 'attempts are counted only after the API accepts the request');
+  assert.match(flow,/Number\(error && error\.status\) === 429/,'server rate-limit responses must activate the local cooldown');
 });
 
 test('callback duplicate protection allows retry after transient failure', () => {
