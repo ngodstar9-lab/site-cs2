@@ -15,7 +15,7 @@ test('branded email-link login only', () => {
   assert.match(js,/auth\/v1\/otp/);
   assert.match(js,/getEmailLinkLimitState/);
   assert.match(js,/retryEmailButton/);
-  assert.match(js,/محدودیت‌های امنیتی سرویس ایمیل/);
+  assert.match(js,/محدودیت‌های سمت سرویس/);
   assert.doesNotMatch(js,/در یک ساعت اخیر سه درخواست ثبت شده است/);
   assert.match(html,/astral-emblem\.svg/);
   assert.match(html,/MOBILE WORKSPACE/);
