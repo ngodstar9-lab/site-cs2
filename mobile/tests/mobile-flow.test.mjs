@@ -7,7 +7,7 @@ const js = readFileSync('src/app.js','utf8');
 
 test('branded email-link login only', () => {
   assert.match(html,/ارسال لینک امن ورود/);
-  assert.match(html,/UPDATE 2/);
+  assert.match(html,/MOBILE WORKSPACE/);
   assert.match(html,/astral-emblem\.svg/);
   assert.doesNotMatch(html,/type="password"/i);
   assert.doesNotMatch(html,/Supabase/i);
@@ -16,7 +16,7 @@ test('branded email-link login only', () => {
   assert.match(js,/getEmailLinkLimitState/);
   assert.match(js,/retryEmailButton/);
   assert.match(html,/astral-emblem\.svg/);
-  assert.match(html,/UPDATE 2/);
+  assert.match(html,/MOBILE WORKSPACE/);
 });
 
 test('Android callback is registered before launch URL is inspected', () => {
