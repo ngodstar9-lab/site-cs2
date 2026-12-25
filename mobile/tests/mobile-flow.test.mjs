@@ -27,6 +27,7 @@ test('Android callback is registered before launch URL is inspected', () => {
   assert.ok(listener >= 0 && launch > listener);
   assert.match(js,/appStateChange/);
   assert.match(js,/parseAuthCallback/);
+  assert.match(js,/DesktopBridge\\.open/);
 });
 
 test('secure storage is used and temporary network failures do not erase sessions', () => {
