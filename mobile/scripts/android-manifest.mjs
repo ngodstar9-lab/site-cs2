@@ -37,7 +37,7 @@ export function patchAndroidManifest(source) {
     xml = xml.slice(0, activityClose) + DEEP_LINK_FILTER + xml.slice(activityClose);
   }
 
-  const hasBridgeActivity = /<activity\\b[^>]*android:name\\s*=\\s*["']com\\.mazesta\\.astral\\.DesktopBridgeActivity["']/i.test(xml);
+  const hasBridgeActivity = /<activity\b[^>]*android:name\s*=\s*["']com\.mazesta\.astral\.DesktopBridgeActivity["']/i.test(xml);
   if (!hasBridgeActivity) {
     const appClose = xml.toLowerCase().lastIndexOf('</application>');
     if (appClose < 0) throw new Error('Android application section was not found.');
