@@ -8,7 +8,7 @@
 </head>
 <body>
 <main class="shell">
-<header class="brand"><img class="brand-icon" src="assets/astral-emblem.svg" alt="MAZESTA ASTRAL"><div class="brand-row"><strong dir="ltr">MAZESTA ASTRAL</strong><strong dir="rtl">مازستا آسترال</strong></div><span class="version">MOBILE WORKSPACE</span></header>
+<header class="brand"><img class="brand-icon" src="assets/astral-emblem.svg" alt="MAZESTA ASTRAL"><div class="brand-row"><strong dir="ltr">MAZESTA ASTRAL</strong><strong dir="rtl">مازستا آسترال</strong></div><span class="version">MOBILE ASTRAL</span></header>
 <section class="hero"><span class="eyebrow">YOUR PERSONAL AI UNIVERSE</span><div class="title-row"><h1 dir="ltr">MAZESTA ASTRAL</h1><h1 dir="rtl">مازستا آسترال</h1></div><p>فضای کاری همراه MAZESTA ASTRAL؛ دسترسی‌ها، اشتراک، درخواست‌ها و گفت‌وگوی خصوصی حساب.</p></section>
 <section id="authView" class="panel">
 <span class="eyebrow">SECURE EMAIL ACCESS</span><h2>ورود یا ساخت حساب</h2>
@@ -25,7 +25,7 @@
   <div class="success-banner"><div class="success">✓</div><div><strong>فضای کاری تو آماده است</strong><small dir="ltr">YOUR ASTRAL WORKSPACE</small></div></div>
   <section class="panel account"><img class="avatar" src="assets/astral-emblem.svg" alt="MAZESTA"><div class="user"><span class="eyebrow">YOUR ASTRAL SPACE</span><h2>سلام، خوش آمدی</h2><p id="accountEmail">—</p></div><span class="active-pill">متصل</span></section>
   <nav class="mobile-tabs" aria-label="بخش‌های فضای کاری">
-    <button class="tab active" data-tab="home">خانه</button><button class="tab" data-tab="tools">قابلیت‌ها</button><button class="tab" data-tab="requests">درخواست‌ها</button><button class="tab" data-tab="account">حساب</button>
+    <button class="tab active" data-tab="home">خانه</button><button class="tab" data-tab="tools">قابلیت‌ها</button><button class="tab" data-tab="requests">درخواست‌ها</button><button class="tab" data-tab="pc">رایانه</button><button class="tab" data-tab="account">حساب</button>
   </nav>
   <section class="workspace-page" id="tab-home">
     <div class="section-title"><div><span class="eyebrow">OVERVIEW</span><h2>نمای کلی</h2></div><button id="refresh" class="secondary" type="button">تازه‌سازی</button></div>
@@ -44,6 +44,33 @@
     <section class="panel"><h3>ثبت درخواست پلن</h3><form id="purchaseForm"><label for="productSelect">انتخاب پلن</label><select id="productSelect" required><option value="">در حال دریافت پلن‌ها…</option></select><label for="purchaseType">نوع خرید</label><select id="purchaseType"><option value="subscription">اشتراک</option><option value="one_time">خرید یک‌باره</option></select><label for="billingInterval">دوره</label><select id="billingInterval"><option value="month">ماهانه</option><option value="year">سالانه</option></select><label for="purchaseNote">توضیحات (اختیاری)</label><textarea id="purchaseNote" maxlength="1000" rows="3" placeholder="اگر توضیحی داری بنویس…"></textarea><button id="submitPurchase" type="submit">ثبت درخواست خرید</button></form></section>
     <div id="requestList" class="request-list"><div class="panel muted">در حال دریافت درخواست‌ها…</div></div>
     <section id="messagePanel" class="panel hidden"><div class="section-title"><div><h3 id="messageHeading">گفت‌وگوی خصوصی</h3><small id="messageStatus" class="retry-hint" role="status" aria-live="polite">پیام‌ها پس از باز کردن گفت‌وگو دریافت می‌شوند.</small></div><div class="message-actions"><button id="refreshMessages" class="secondary" type="button">تازه‌سازی پیام‌ها</button><button id="closeMessages" class="secondary" type="button">بستن</button></div></div><div id="messageList" class="message-list" aria-live="polite"></div><form id="messageForm" class="message-form"><textarea id="messageBody" rows="2" maxlength="2000" placeholder="پیام خود را بنویس…" required></textarea><button id="sendMessage" type="submit">ارسال پیام</button></form></section>
+  </section>
+
+  <section class="workspace-page hidden" id="tab-pc">
+    <div class="section-title"><div><span class="eyebrow">SECURE DESKTOP LINK</span><h2>اتصال به رایانه</h2></div></div>
+    <section class="panel bridge-panel">
+      <div class="bridge-status"><span class="bridge-orb"></span><div><b>MAZESTA ASTRAL · Device Bridge</b><small>استفاده از همان برنامه، مدل‌ها، پروژه‌ها و ابزارهای رایانه</small></div></div>
+      <p class="muted">ابتدا روی ویندوز ASTRAL را اجرا کن، سپس فایل START_MOBILE_BRIDGE.bat را باز کن و Tailscale Serve را فعال کن. آدرس HTTPS خصوصی و کد ۹ رقمی روی رایانه نمایش داده می‌شود.</p>
+      <form id="pcBridgeForm">
+        <label for="pcBridgeUrl">آدرس HTTPS رایانه (دامنهٔ خصوصی Tailscale)</label>
+        <input id="pcBridgeUrl" type="url" inputmode="url" autocomplete="url" placeholder="https://computer-name.tailnet.ts.net" dir="ltr" required>
+        <label for="pcDeviceName">نام این گوشی</label>
+        <input id="pcDeviceName" maxlength="64" value="MAZESTA Android" placeholder="My Android" dir="auto">
+        <label for="pcPairCode">کد یک‌بارمصرف ۹ رقمی</label>
+        <input id="pcPairCode" inputmode="numeric" autocomplete="one-time-code" maxlength="9" pattern="[0-9]{9}" placeholder="123456789" dir="ltr" required>
+        <button id="pcPairButton" type="submit">اتصال امن و باز کردن ASTRAL کامل</button>
+      </form>
+      <div id="pcConnectionStatus" class="info" role="status" aria-live="polite">هنوز رایانه‌ای متصل نشده است.</div>
+      <div class="bridge-actions">
+        <button id="pcOpenAstral" class="secondary" type="button" disabled>باز کردن ASTRAL کامل</button>
+        <button id="pcForgetAddress" class="secondary" type="button">پاک کردن آدرس ذخیره‌شده</button>
+      </div>
+    </section>
+    <section class="panel note">
+      <b>نحوهٔ اجرا</b>
+      <p class="muted">گوشی و رایانه باید به یک شبکهٔ خصوصی Tailscale متصل باشند. این اتصال از HTTPS خصوصی استفاده می‌کند؛ پورت‌های سرور ASTRAL یا Ollama به اینترنت عمومی باز نمی‌شوند.</p>
+      <p class="muted">برای اجرای مدل‌های محلی و ابزارهای ویندوز، رایانه باید روشن باشد و MAZESTA ASTRAL در حال اجرا بماند. وقتی رایانه خاموش است، این قابلیت‌های محلی در گوشی اجرا نمی‌شوند.</p>
+    </section>
   </section>
   <section class="workspace-page hidden" id="tab-account">
     <div class="section-title"><div><span class="eyebrow">ACCOUNT</span><h2>حساب کاربری</h2></div></div>

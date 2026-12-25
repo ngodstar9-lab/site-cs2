@@ -21,6 +21,7 @@ test('adds the exact MAZESTA email callback to the main activity', () => {
   assert.match(result, /android:host="auth"/);
   assert.match(result, new RegExp('android:path="/callback"'));
   assert.match(result, /android:name="android\.intent\.action\.VIEW"/);
+  assert.match(result, /android:name="com\.mazesta\.astral\.DesktopBridgeActivity"/);
 });
 
 test('manifest patch is idempotent and keeps only one callback filter', () => {
@@ -28,6 +29,7 @@ test('manifest patch is idempotent and keeps only one callback filter', () => {
   const twice = patchAndroidManifest(once);
   const count = (twice.match(/android:scheme="com\.mazesta\.astral"/g) || []).length;
   assert.equal(count, 1);
+  assert.equal((twice.match(/android:name="com\.mazesta\.astral\.DesktopBridgeActivity"/g) || []).length, 1);
 });
 
 test('adds Internet permission only if the generated manifest does not already have it', () => {
