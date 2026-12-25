@@ -210,7 +210,32 @@ assert.match(publicApp, /signInWithOtp/);
 assert.match(publicApp, /shouldCreateUser:\s*true/);
 assert.match(publicApp, /emailRedirectTo:\s*pageRedirectUrl\(\)/);
 assert.match(publicApp, /recordEmailLinkAttempt/);
+const websiteEmailFlowStart = publicApp.indexOf("async function sendEmailAccessLink(");
+const websiteEmailFlowEnd = publicApp.indexOf("async function handleAuthSubmit(event)", websiteEmailFlowStart);
+assert.ok(websiteEmailFlowStart >= 0 && websiteEmailFlowEnd > websiteEmailFlowStart, "Website email sign-in handler must exist.");
+const websiteEmailFlow = publicApp.slice(websiteEmailFlowStart, websiteEmailFlowEnd);
+assert.ok(
+  websiteEmailFlow.indexOf("authBusy = true;") < websiteEmailFlow.indexOf("await readEmailLinkAttempts("),
+  "Website email sign-in must lock before its first asynchronous operation."
+);
+assert.ok(
+  websiteEmailFlow.indexOf("await supabase.auth.signInWithOtp(") < websiteEmailFlow.indexOf("await saveEmailLinkAttempts(attemptKey, recordEmailLinkAttempt(state.attempts))"),
+  "Website email retries must only be recorded after Supabase accepts the request."
+);
+assert.doesNotMatch(publicApp, /saveEmailLinkAttempts\(attemptKey, reserved\)/);
 assert.doesNotMatch(publicApp, /signInWithPassword/);
+const adminSubscriptionsEdge = readFileSync(path.join(root, "supabase/functions/admin-subscriptions/index.ts"), "utf8");
+assert.match(adminSubscriptionsEdge, /feature_matrix_warning: Boolean\(grantedFeaturesError\)/);
+assert.doesNotMatch(adminSubscriptionsEdge, /if \(grantedFeaturesError\) return json\(\{ error: "Subscription was granted/);
+assert.match(adminApp, /data\.feature_matrix_warning/);
+assert.ok(readFileSync(path.join(root, "mazesta/admin.html"), "utf8").includes("admin.js?v=20261222-grant-report-fix-1"));
+assert.ok(readFileSync(path.join(root, "mazesta/index.html"), "utf8").includes("app.js?v=20261222-email-retry-fix-1"));
+const emailBackslash = String.fromCharCode(92);
+assert.ok(
+  publicApp.includes("[^" + emailBackslash + "s@]+@[^" + emailBackslash + "s@]+") &&
+  publicApp.includes(emailBackslash + "."),
+  "Website email validation must use whitespace and dot escapes correctly."
+);
 assert.match(authClient, /mazesta\/verify\.html/);
 assert.match(adminApp, /verify\.html/);
 

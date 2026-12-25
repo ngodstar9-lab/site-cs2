@@ -775,9 +775,11 @@ async function grantSubscription(event) {
       admin_note: $('#subscriptionAdminNote').value.trim()
     });
     const grantedCount = Number(data.granted_feature_count || 0);
-    setNotice($('#subscriptionAdminNotice'),
-      `اشتراک ${subscriptionPlanLabel(data.subscription?.plan_code || $('#subscriptionPlan').value)} برای ${selectedSubscriptionUser.email} به مدت ${days} روز فعال شد؛ ${grantedCount} قابلیت مطابق ماتریس رسمی ثبت شد و استثناهای قدیمی پلن پاک شدند.`,
-      'success');
+    const planLabel = subscriptionPlanLabel(data.subscription?.plan_code || $('#subscriptionPlan').value);
+    const successMessage = data.feature_matrix_warning
+      ? `اشتراک ${planLabel} برای ${selectedSubscriptionUser.email} به مدت ${days} روز فعال شد و استثناهای قدیمی پلن پاک شدند؛ اما فهرست قابلیت‌ها موقتاً بارگذاری نشد. خودِ اشتراک ثبت شده است؛ برای دیدن جزئیات بعداً فهرست را تازه‌سازی کن.`
+      : `اشتراک ${planLabel} برای ${selectedSubscriptionUser.email} به مدت ${days} روز فعال شد؛ ${grantedCount} قابلیت مطابق ماتریس رسمی ثبت شد و استثناهای قدیمی پلن پاک شدند.`;
+    setNotice($('#subscriptionAdminNotice'), successMessage, 'success');
     await loadSubscriptions();
   } catch (error) {
     setNotice($('#subscriptionAdminNotice'), `فعال‌سازی اشتراک ناموفق بود: ${error.message}`, 'error');

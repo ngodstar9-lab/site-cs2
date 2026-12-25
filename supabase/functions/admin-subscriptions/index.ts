@@ -104,10 +104,17 @@ Deno.serve(async (req: Request) => {
     if (error) return json({ error: "Subscription grant failed: " + error.message }, 503);
     const { data: grantedFeatures, error: grantedFeaturesError } = await admin.from("subscription_plan_features")
       .select("feature_key,label_fa,included").eq("plan_code", plan).eq("included", true).order("sort_order");
-    if (grantedFeaturesError) return json({ error: "Subscription was granted, but its feature matrix could not be loaded" }, 503);
+    if (grantedFeaturesError) {
+      // The subscription RPC has already committed. Do not report the grant
+      // itself as failed or invite a second grant; runtime access is still
+      // derived from the canonical plan matrix.
+      console.error("subscription granted, but feature summary lookup failed:", grantedFeaturesError.message);
+    }
     return json({ ok: true, subscription: sub, user: target,
-      granted_features: (grantedFeatures ?? []).map((row)=>({key:row.feature_key,label:row.label_fa})),
-      granted_feature_count: (grantedFeatures ?? []).length, feature_overrides_reset: true });
+      granted_features: grantedFeaturesError ? [] : (grantedFeatures ?? []).map((row)=>({key:row.feature_key,label:row.label_fa})),
+      granted_feature_count: grantedFeaturesError ? 0 : (grantedFeatures ?? []).length,
+      feature_overrides_reset: true,
+      feature_matrix_warning: Boolean(grantedFeaturesError) });
   }
 
   if (action === "suspend" || action === "revoke") {

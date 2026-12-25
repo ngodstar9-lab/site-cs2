@@ -479,6 +479,14 @@ async function sendEmailAccessLink(email, isResend = false) {
     return;
   }
 
+  // Lock synchronously before the first await. This prevents rapid submits
+  // from racing through the async hash/localStorage reads and sending twice.
+  authBusy = true;
+  $("#authSubmit").disabled = true;
+  $("#authResendButton").disabled = true;
+  if (isResend) $("#authResendButton").textContent = "در حال ارسال لینک…";
+  else $("#authSubmit").textContent = "در حال ارسال لینک امن…";
+
   let attemptKey = "";
   try {
     const captchaToken = authCaptcha.getToken();
@@ -492,19 +500,10 @@ async function sendEmailAccessLink(email, isResend = false) {
           : "برای ارسال درخواست بعدی " + formatEmailLinkWait(state.retryAt - Date.now()) + " صبر کن.",
         true
       );
-      if (isResend) await updateAuthResendState();
       return;
     }
 
-    const reserved = recordEmailLinkAttempt(state.attempts);
-    await saveEmailLinkAttempts(attemptKey, reserved);
-    authBusy = true;
-    $("#authSubmit").disabled = true;
-    $("#authResendButton").disabled = true;
-    if (isResend) $("#authResendButton").textContent = "در حال ارسال لینک…";
-    else $("#authSubmit").textContent = "در حال ارسال لینک امن…";
     setAuthFeedback("");
-
     const { error } = await supabase.auth.signInWithOtp({
       email: normalizedEmail,
       options: {
@@ -516,6 +515,10 @@ async function sendEmailAccessLink(email, isResend = false) {
     });
     if (error) throw error;
 
+    // Count only requests accepted by Supabase. A network, CAPTCHA, or
+    // provider failure must not consume the user's local resend allowance.
+    await saveEmailLinkAttempts(attemptKey, recordEmailLinkAttempt(state.attempts));
+
     currentAuthEmail = normalizedEmail;
     $("#authSentEmail").textContent = normalizedEmail;
     $("#authForm").classList.add("hidden");
@@ -525,7 +528,6 @@ async function sendEmailAccessLink(email, isResend = false) {
     startAuthResendTimer();
   } catch (error) {
     setAuthFeedback(friendlyAuthError(error), true);
-    if (isResend) await updateAuthResendState();
   } finally {
     authBusy = false;
     $("#authSubmit").disabled = false;
@@ -537,7 +539,8 @@ async function sendEmailAccessLink(email, isResend = false) {
         $("#authCaptchaStatus").textContent = "آزمون امنیتی بارگذاری نشد؛ اتصال اینترنت را بررسی کن.";
       });
     }
-    if (attemptKey && isResend) await updateAuthResendState();
+    if (currentAuthEmail) await updateAuthResendState().catch((error) => console.warn("Email resend status:", error));
+    else $("#authResendButton").disabled = false;
   }
 }
 
