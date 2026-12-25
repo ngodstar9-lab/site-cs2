@@ -3,7 +3,7 @@ const required = [
   'www/index.html','www/styles.css','www/config.js','www/assets/astral-emblem.svg','src/app.js','src/auth-utils.js','src/email-limit.js',
   'scripts/build-web.mjs','scripts/configure-android.mjs','scripts/android-manifest.mjs','scripts/android-version.mjs',
   'email-templates/magic-link.html','email-templates/confirm-signup.html',
-  'tests/auth-utils.test.mjs','tests/android-manifest.test.mjs','tests/android-version.test.mjs','tests/email-limit.test.mjs','tests/mobile-flow.test.mjs'
+  'tests/auth-utils.test.mjs','tests/android-manifest.test.mjs','tests/android-version.test.mjs','tests/email-limit.test.mjs','tests/mobile-flow.test.mjs','native/android/DesktopBridgePlugin.java','native/android/DesktopBridgeActivity.java','native/android/MainActivity.java'
 ];
 for (const file of required) if (!existsSync(file)) throw new Error('Missing: ' + file);
 const html = readFileSync('www/index.html','utf8');
@@ -13,10 +13,13 @@ if (/Supabase/i.test(html)) throw new Error('Backend name must not appear in UI.
 for (const id of ['emailForm','email','sentView','accountView','planName','logout','retryEmailButton','tab-home','tab-tools','tab-requests','tab-account','featureGrid','requestList','messagePanel','messageStatus','refreshMessages','purchaseForm','messageForm','tab-pc','pcBridgeForm','pcBridgeUrl','pcPairCode','pcPairButton','pcOpenAstral','pcConnectionStatus']) {
   if (!html.includes('id="' + id + '"')) throw new Error('Missing UI id: ' + id);
 }
-for (const feature of ['/auth/v1/otp','appUrlOpen','appStateChange','SecureStorage','/rest/v1/subscriptions','/rest/v1/subscription_plan_features','/rest/v1/purchase_requests','/rest/v1/purchase_request_messages','parseAuthCallback','bridge/v1/pair-form','normalizeDesktopBridgeUrl','SecureStorage.set']) {
+for (const feature of ['/auth/v1/otp','appUrlOpen','appStateChange','SecureStorage','/rest/v1/subscriptions','/rest/v1/subscription_plan_features','/rest/v1/purchase_requests','/rest/v1/purchase_request_messages','parseAuthCallback','bridge/v1/pair-form','normalizeDesktopBridgeUrl','SecureStorage.set','DesktopBridge.open']) {
   if (!app.includes(feature)) throw new Error('Missing mobile flow: ' + feature);
 }
 if (!manifestScript.includes('patchAndroidManifest')) throw new Error('Android manifest patch helper is not used.');
+if (!app.includes("registerPlugin('DesktopBridge')")) throw new Error('Native DesktopBridge plugin is not registered in the mobile client.');
+const nativeActivity = readFileSync('native/android/DesktopBridgeActivity.java','utf8');
+if (!nativeActivity.includes('isAllowedBaseUrl') || !nativeActivity.includes('onReceivedSslError') || !nativeActivity.includes('setAllowFileAccess(false)')) throw new Error('Native desktop WebView security checks are incomplete.');
 const sendStart = app.indexOf('async function sendEmailLink(');
 const sendEnd = app.indexOf("$('emailForm').addEventListener", sendStart);
 const sendFlow = app.slice(sendStart, sendEnd);
