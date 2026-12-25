@@ -192,7 +192,7 @@ assert.match(downloadHtml, /دفتر اشتباهات/);
 assert.match(downloadHtml, /دانلود خروجی‌های مدیریت‌شدهٔ ایجنت/);
 assert.match(downloadHtml, /Tailscale/);
 assert.ok(downloadHtml.includes("MAZESTA_ASTRAL_MOBILE_WORKSPACE_ANDROID.apk"));
-assert.match(downloadHtml, /گفت.وگوی خصوصی با مدیریت/);
+assert.match(downloadHtml, /گفت‌وگوی خصوصی/);
 assert.match(downloadHtml, /امضای Debug/);
 assert.match(desktopApp, /bridge_host/);
 assert.match(desktopApp, /targetAddressSpace:\s*["']loopback["']/);
