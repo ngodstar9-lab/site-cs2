@@ -36,10 +36,14 @@ public class DesktopBridgeActivity extends Activity {
     public static final String EXTRA_BASE_URL = "mazesta.bridge.baseUrl";
     public static final String EXTRA_PAIRING_CODE = "mazesta.bridge.pairingCode";
     public static final String EXTRA_DEVICE_NAME = "mazesta.bridge.deviceName";
+    public static final String EXTRA_VIEW = "mazesta.bridge.view";
+    public static final String EXTRA_STUDY_TAB = "mazesta.bridge.studyTab";
     private static final int FILE_CHOOSER_REQUEST = 48221;
 
     private String baseUrl;
     private String expectedHost;
+    private String viewMode = "app";
+    private String studyTab = "overview";
     private WebView webView;
     private ProgressBar progress;
     private ValueCallback<Uri[]> pendingFileCallback;
@@ -70,6 +74,10 @@ public class DesktopBridgeActivity extends Activity {
         baseUrl = getIntent().getStringExtra(EXTRA_BASE_URL);
         String pairingCode = getIntent().getStringExtra(EXTRA_PAIRING_CODE);
         String deviceName = getIntent().getStringExtra(EXTRA_DEVICE_NAME);
+        viewMode = getIntent().getStringExtra(EXTRA_VIEW);
+        studyTab = getIntent().getStringExtra(EXTRA_STUDY_TAB);
+        if (viewMode == null) viewMode = "app";
+        if (studyTab == null) studyTab = "overview";
         if (!isAllowedBaseUrl(baseUrl)) {
             Toast.makeText(this, "آدرس امن رایانه معتبر نیست.", Toast.LENGTH_LONG).show();
             finish();
@@ -270,8 +278,16 @@ public class DesktopBridgeActivity extends Activity {
                 + safeName + "'></form><script>document.getElementById('pair').submit();</script></body></html>";
             webView.loadDataWithBaseURL(baseUrl + "/", html, "text/html", "UTF-8", baseUrl + "/");
         } else {
-            webView.loadUrl(baseUrl + "/");
+            webView.loadUrl(getInitialPageUrl());
         }
+    }
+
+    private String getInitialPageUrl() {
+        if ("agent-files".equals(viewMode)) return baseUrl + "/mobile-agent-files";
+        if ("study".equals(viewMode)) {
+            return baseUrl + "/?mazesta_mobile_study=1&study_tab=" + Uri.encode(studyTab);
+        }
+        return baseUrl + "/";
     }
 
     private static String escapeHtml(String value) {

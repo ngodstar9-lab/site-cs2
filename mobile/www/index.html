@@ -25,7 +25,7 @@
   <div class="success-banner"><div class="success">✓</div><div><strong>فضای کاری تو آماده است</strong><small dir="ltr">YOUR ASTRAL WORKSPACE</small></div></div>
   <section class="panel account"><img class="avatar" src="assets/astral-emblem.svg" alt="MAZESTA"><div class="user"><span class="eyebrow">YOUR ASTRAL SPACE</span><h2>سلام، خوش آمدی</h2><p id="accountEmail">—</p></div><span class="active-pill">متصل</span></section>
   <nav class="mobile-tabs" aria-label="بخش‌های فضای کاری">
-    <button class="tab active" data-tab="home">خانه</button><button class="tab" data-tab="tools">قابلیت‌ها</button><button class="tab" data-tab="requests">درخواست‌ها</button><button class="tab" data-tab="pc">رایانه</button><button class="tab" data-tab="account">حساب</button>
+    <button class="tab active" data-tab="home">خانه</button><button class="tab" data-tab="tools">قابلیت‌ها</button><button class="tab" data-tab="requests">درخواست‌ها</button><button class="tab" data-tab="student">دانش‌آموز</button><button class="tab" data-tab="agent-files">فایل‌ها</button><button class="tab" data-tab="pc">رایانه</button><button class="tab" data-tab="account">حساب</button>
   </nav>
   <section class="workspace-page" id="tab-home">
     <div class="section-title"><div><span class="eyebrow">OVERVIEW</span><h2>نمای کلی</h2></div><button id="refresh" class="secondary" type="button">تازه‌سازی</button></div>
@@ -46,6 +46,39 @@
     <section id="messagePanel" class="panel hidden"><div class="section-title"><div><h3 id="messageHeading">گفت‌وگوی خصوصی</h3><small id="messageStatus" class="retry-hint" role="status" aria-live="polite">پیام‌ها پس از باز کردن گفت‌وگو دریافت می‌شوند.</small></div><div class="message-actions"><button id="refreshMessages" class="secondary" type="button">تازه‌سازی پیام‌ها</button><button id="closeMessages" class="secondary" type="button">بستن</button></div></div><div id="messageList" class="message-list" aria-live="polite"></div><form id="messageForm" class="message-form"><textarea id="messageBody" rows="2" maxlength="2000" placeholder="پیام خود را بنویس…" required></textarea><button id="sendMessage" type="submit">ارسال پیام</button></form></section>
   </section>
 
+
+  <section class="workspace-page hidden" id="tab-student">
+    <div class="section-title"><div><span class="eyebrow">STUDENT STUDIO</span><h2>آزمایشگاه یادگیری</h2></div><span class="active-pill">۲۷ ابزار آموزشی</span></div>
+    <section class="panel student-intro">
+      <div class="bridge-status"><span class="bridge-orb"></span><div><b>یادگیری هوشمند MAZESTA</b><small>برنامه‌ریزی، تمرین، مرور و پیگیری پیشرفت در یک فضای یکپارچه</small></div></div>
+      <p class="muted">این ابزارها در خود ASTRAL رایانه اجرا می‌شوند. برای استفاده، ابتدا رایانه را در زبانهٔ «رایانه» متصل کن.</p>
+    </section>
+    <div class="student-module-grid">
+      <button class="student-module" id="openStudentOverview" type="button"><span class="student-module-icon">◈</span><b>داشبورد مطالعه</b><small>هدف روزانه و برنامه</small></button>
+      <button class="student-module" id="openStudentMistakes" type="button"><span class="student-module-icon">✎</span><b>دفتر اشتباهات</b><small>ثبت و مرور پاسخ‌ها</small></button>
+      <button class="student-module" id="openStudentAdaptive" type="button"><span class="student-module-icon">◎</span><b>تمرین تطبیقی</b><small>تمرین بر اساس سطح</small></button>
+      <button class="student-module" id="openStudentHomework" type="button"><span class="student-module-icon">▤</span><b>مدیریت تکالیف</b><small>موعد و پیگیری کارها</small></button>
+      <button class="student-module" id="openStudentExam" type="button"><span class="student-module-icon">▣</span><b>آمادگی امتحان</b><small>برنامه و آزمون تمرینی</small></button>
+      <button class="student-module" id="openStudentMath" type="button"><span class="student-module-icon">∑</span><b>آزمایشگاه ریاضی</b><small>حل مرحله‌ای و فرمول‌ها</small></button>
+      <button class="student-module" id="openStudentConceptMaps" type="button"><span class="student-module-icon">⌘</span><b>نقشهٔ مفهومی</b><small>اتصال ایده‌های درسی</small></button>
+      <button class="student-module" id="openStudentRevision" type="button"><span class="student-module-icon">▧</span><b>بستهٔ مرور</b><small>خروجی قابل چاپ و دانلود</small></button>
+      <button class="student-module" id="openStudentFocus" type="button"><span class="student-module-icon">◷</span><b>تمرکز مطالعه</b><small>جلسه‌های زمان‌بندی‌شده</small></button>
+      <button class="student-module" id="openStudentFlashcards" type="button"><span class="student-module-icon">▱</span><b>فلش‌کارت</b><small>مرور فاصله‌دار</small></button>
+    </div>
+    <section class="panel note">
+      <b>گزارش آمادگی</b>
+      <p class="muted">گزارش آمادگی، دفتر اشتباهات و بستهٔ مرور از فعالیت‌های واقعی ثبت‌شده در حساب محلی ASTRAL ساخته می‌شوند؛ نمره یا پیشرفت ساختگی نمایش داده نمی‌شود.</p>
+    </section>
+  </section>
+  <section class="workspace-page hidden" id="tab-agent-files">
+    <div class="section-title"><div><span class="eyebrow">AGENT OUTPUTS</span><h2>فایل‌های ایجنت</h2></div></div>
+    <section class="panel">
+      <div class="bridge-status"><span class="bridge-orb"></span><div><b>دانلود خروجی‌های MAZESTA</b><small>فایل‌هایی که ایجنت در فهرست خروجی‌های مجاز ثبت کرده است</small></div></div>
+      <p class="muted">فقط فایل‌های مدیریت‌شدهٔ خروجی نمایش داده می‌شوند؛ این بخش دسترسی آزاد به تمام فایل‌های رایانه نمی‌دهد. با انتخاب دانلود، فایل در پوشهٔ Downloads گوشی ذخیره می‌شود.</p>
+      <button id="openAgentFilesButton" type="button">باز کردن فهرست فایل‌ها</button>
+      <div id="agentFilesStatus" class="info" role="status" aria-live="polite">برای مشاهدهٔ خروجی‌ها ابتدا رایانه را متصل کن.</div>
+    </section>
+  </section>
   <section class="workspace-page hidden" id="tab-pc">
     <div class="section-title"><div><span class="eyebrow">SECURE DESKTOP LINK</span><h2>اتصال به رایانه</h2></div></div>
     <section class="panel bridge-panel">

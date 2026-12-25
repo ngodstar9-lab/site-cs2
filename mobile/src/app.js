@@ -561,6 +561,19 @@ async function sendEmailLink(email, isRetry = false) {
     await updateRetryEmailState().catch(() => {});
   }
 }
+
+$('openStudentOverview').addEventListener('click',()=>void openStudentModule('overview'));
+$('openStudentMistakes').addEventListener('click',()=>void openStudentModule('studentplus'));
+$('openStudentAdaptive').addEventListener('click',()=>void openStudentModule('adaptive'));
+$('openStudentHomework').addEventListener('click',()=>void openStudentModule('homework'));
+$('openStudentExam').addEventListener('click',()=>void openStudentModule('examplans'));
+$('openStudentMath').addEventListener('click',()=>void openStudentModule('mathlab'));
+$('openStudentConceptMaps').addEventListener('click',()=>void openStudentModule('conceptmaps'));
+$('openStudentRevision').addEventListener('click',()=>void openStudentModule('studentplus'));
+$('openStudentFocus').addEventListener('click',()=>void openStudentModule('focus'));
+$('openStudentFlashcards').addEventListener('click',()=>void openStudentModule('flashcards'));
+$('openAgentFilesButton').addEventListener('click',()=>void openAgentFiles());
+
 $('pcBridgeForm').addEventListener('submit', pairDesktopBridge);
 $('pcOpenAstral').addEventListener('click', () => void openDesktopAstral());
 $('pcForgetAddress').addEventListener('click', () => void forgetDesktopBridgeAddress());
@@ -691,6 +704,52 @@ async function forgetDesktopBridgeAddress() {
   desktopBridgeSettings = null;
   $('pcOpenAstral').disabled = true;
   $('pcConnectionStatus').textContent = 'آدرس ذخیره‌شده از این گوشی پاک شد. برای لغو مجوز قبلی، دستگاه را از رایانه با دستور --revoke حذف کن.';
+}
+
+
+const STUDY_TABS = [
+  'overview','planner','flashcards','practice','notes','progress','focus','tutor',
+  'library','exam','curriculum','adaptive','roadmap','homework','projects',
+  'vocabulary','formulas','reading','labs','presentations','mathlab','conceptmaps',
+  'examplans','habits','portfolio','studentplus','parents'
+];
+async function requireDesktopBridge() {
+  if (!desktopBridgeSettings || !desktopBridgeSettings.baseUrl) await restoreDesktopBridgeSettings();
+  if (!desktopBridgeSettings || !desktopBridgeSettings.baseUrl) {
+    setTab('pc');
+    setStatus('برای استفاده از ابزارهای آموزشی و فایل‌های ایجنت، ابتدا رایانه را در زبانهٔ «رایانه» متصل کن.','error');
+    return false;
+  }
+  return true;
+}
+async function openStudentModule(tab) {
+  try {
+    if (!STUDY_TABS.includes(tab)) throw new Error('بخش آموزشی معتبر نیست.');
+    if (!(await requireDesktopBridge())) return;
+    await DesktopBridge.open({
+      url: desktopBridgeSettings.baseUrl,
+      deviceName: desktopBridgeSettings.deviceName || 'MAZESTA Android',
+      view: 'study',
+      studyTab: tab
+    });
+  } catch (error) {
+    setStatus((error && error.message) || safeError(error),'error');
+  }
+}
+async function openAgentFiles() {
+  try {
+    if (!(await requireDesktopBridge())) return;
+    $('agentFilesStatus').textContent = 'در حال باز کردن فهرست فایل‌های مجاز ایجنت روی رایانه…';
+    await DesktopBridge.open({
+      url: desktopBridgeSettings.baseUrl,
+      deviceName: desktopBridgeSettings.deviceName || 'MAZESTA Android',
+      view: 'agent-files'
+    });
+    $('agentFilesStatus').textContent = 'فهرست فایل‌ها در پنجرهٔ ASTRAL باز شد. دانلودها در پوشهٔ Downloads گوشی ذخیره می‌شوند.';
+  } catch (error) {
+    $('agentFilesStatus').textContent = (error && error.message) || safeError(error);
+    setStatus((error && error.message) || safeError(error),'error');
+  }
 }
 
 async function boot() {

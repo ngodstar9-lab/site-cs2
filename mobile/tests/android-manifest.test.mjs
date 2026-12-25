@@ -32,6 +32,12 @@ test('manifest patch is idempotent and keeps only one callback filter', () => {
   assert.equal((twice.match(/android:name="com\.mazesta\.astral\.DesktopBridgeActivity"/g) || []).length, 1);
 });
 
+test('registers private desktop activity without exporting it', () => {
+  const result = patchAndroidManifest(capacitorManifest);
+  assert.match(result, /android:name="com\.mazesta\.astral\.DesktopBridgeActivity"/);
+  assert.match(result, /android:exported="false"/);
+});
+
 test('adds Internet permission only if the generated manifest does not already have it', () => {
   const withoutPermission = capacitorManifest.replace(
     /\s*<uses-permission android:name="android\.permission\.INTERNET" \/>/,

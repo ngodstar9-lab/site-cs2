@@ -10,16 +10,16 @@ const html = readFileSync('www/index.html','utf8');
 const app = readFileSync('src/app.js','utf8');
 const manifestScript = readFileSync('scripts/configure-android.mjs','utf8');
 if (/Supabase/i.test(html)) throw new Error('Backend name must not appear in UI.');
-for (const id of ['emailForm','email','sentView','accountView','planName','logout','retryEmailButton','tab-home','tab-tools','tab-requests','tab-account','featureGrid','requestList','messagePanel','messageStatus','refreshMessages','purchaseForm','messageForm','tab-pc','pcBridgeForm','pcBridgeUrl','pcPairCode','pcPairButton','pcOpenAstral','pcConnectionStatus']) {
+for (const id of ['emailForm','email','sentView','accountView','planName','logout','retryEmailButton','tab-home','tab-tools','tab-requests','tab-account','featureGrid','requestList','messagePanel','messageStatus','refreshMessages','purchaseForm','messageForm','tab-pc','pcBridgeForm','pcBridgeUrl','pcPairCode','pcPairButton','pcOpenAstral','pcConnectionStatus','tab-student','tab-agent-files','openStudentOverview','openStudentMistakes','openStudentAdaptive','openStudentHomework','openStudentExam','openStudentMath','openStudentConceptMaps','openStudentRevision','openStudentFocus','openStudentFlashcards','openAgentFilesButton','agentFilesStatus']) {
   if (!html.includes('id="' + id + '"')) throw new Error('Missing UI id: ' + id);
 }
-for (const feature of ['/auth/v1/otp','appUrlOpen','appStateChange','SecureStorage','/rest/v1/subscriptions','/rest/v1/subscription_plan_features','/rest/v1/purchase_requests','/rest/v1/purchase_request_messages','parseAuthCallback','normalizeDesktopBridgeUrl','SecureStorage.set','DesktopBridge.open']) {
+for (const feature of ['/auth/v1/otp','appUrlOpen','appStateChange','SecureStorage','/rest/v1/subscriptions','/rest/v1/subscription_plan_features','/rest/v1/purchase_requests','/rest/v1/purchase_request_messages','parseAuthCallback','normalizeDesktopBridgeUrl','SecureStorage.set','DesktopBridge.open','view: \'study\'','view: \'agent-files\'']) {
   if (!app.includes(feature)) throw new Error('Missing mobile flow: ' + feature);
 }
 if (!manifestScript.includes('patchAndroidManifest')) throw new Error('Android manifest patch helper is not used.');
 if (!app.includes("registerPlugin('DesktopBridge')")) throw new Error('Native DesktopBridge plugin is not registered in the mobile client.');
 const nativeActivity = readFileSync('native/android/DesktopBridgeActivity.java','utf8');
-if (!nativeActivity.includes('/bridge/v1/pair-form') || !nativeActivity.includes('isAllowedBaseUrl') || !nativeActivity.includes('onReceivedSslError') || !nativeActivity.includes('setAllowFileAccess(false)')) throw new Error('Native desktop WebView security checks are incomplete.');
+if (!nativeActivity.includes('/bridge/v1/pair-form') || !nativeActivity.includes('getInitialPageUrl') || !nativeActivity.includes('/mobile-agent-files') || !nativeActivity.includes('isAllowedBaseUrl') || !nativeActivity.includes('onReceivedSslError') || !nativeActivity.includes('setAllowFileAccess(false)')) throw new Error('Native desktop WebView security checks are incomplete.');
 const sendStart = app.indexOf('async function sendEmailLink(');
 const sendEnd = app.indexOf("$('emailForm').addEventListener", sendStart);
 const sendFlow = app.slice(sendStart, sendEnd);
