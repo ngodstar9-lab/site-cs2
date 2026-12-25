@@ -76,3 +76,14 @@ test('authenticated workspace contains real subscription features, purchase requ
   assert.match(js,/activeChatStorageKey/);
   assert.match(js,/refreshMessages/);
 });
+
+test('Android student studio and managed agent file downloads route to real ASTRAL modules', () => {
+  for (const id of ['tab-student','tab-agent-files','openStudentOverview','openStudentMistakes','openStudentAdaptive','openStudentHomework','openStudentExam','openStudentMath','openStudentConceptMaps','openStudentRevision','openStudentFocus','openStudentFlashcards','openAgentFilesButton','agentFilesStatus']) {
+    assert.match(html,new RegExp('id="'+id+'"'));
+  }
+  assert.match(js,/view: 'study'/);
+  assert.match(js,/view: 'agent-files'/);
+  assert.match(js,/openStudentModule/);
+  assert.match(js,/openAgentFiles/);
+  assert.match(js,/STUDY_TABS/);
+});
