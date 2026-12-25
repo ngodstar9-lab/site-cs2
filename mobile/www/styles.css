@@ -50,3 +50,18 @@ footer{color:#a7b9dd}
 #pcPairCode{text-align:center;letter-spacing:5px;font-weight:900;font-size:19px}
 #pcConnectionStatus{overflow-wrap:anywhere}
 @media(max-width:390px){.bridge-actions{grid-template-columns:1fr}.mobile-tabs .tab{font-size:9px;padding-inline:2px}}
+
+/* MAZESTA Student Studio */
+.mobile-tabs{display:flex;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;white-space:nowrap}
+.mobile-tabs::-webkit-scrollbar{display:none}
+.mobile-tabs .tab{flex:0 0 auto;min-width:76px;padding:0 10px}
+.student-intro{background:radial-gradient(circle at 90% 5%,rgba(72,185,225,.15),transparent 40%),linear-gradient(140deg,#172c53,#111a35)}
+.student-module-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.student-module{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:112px;padding:14px;border:1px solid rgba(115,167,230,.28);border-radius:15px;background:linear-gradient(145deg,#172849,#10192f);color:#eff6ff;text-align:right}
+.student-module:active{transform:translateY(1px)}
+.student-module-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:rgba(78,157,209,.2);color:#90e6ff;font-size:20px}
+.student-module b{font-size:11px}
+.student-module small{font-size:9px;color:#a8b8d7;line-height:1.7}
+#openAgentFilesButton{min-height:44px;border:1px solid rgba(144,210,255,.55);border-radius:11px;background:linear-gradient(120deg,#446bd1,#187d9e 55%,#6848bf);color:#fff;font-size:11px;font-weight:800}
+@media(min-width:520px){.student-module-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:390px){.student-module-grid{gap:7px}.student-module{min-height:105px;padding:11px}}
