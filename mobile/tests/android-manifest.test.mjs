@@ -28,6 +28,7 @@ test('manifest patch is idempotent and keeps only one callback filter', () => {
   const twice = patchAndroidManifest(once);
   const count = (twice.match(/android:scheme="com\.mazesta\.astral"/g) || []).length;
   assert.equal(count, 1);
+  assert.equal((twice.match(/android:name="com\\.mazesta\\.astral\\.DesktopBridgeActivity"/g) || []).length, 1);
 });
 
 test('adds Internet permission only if the generated manifest does not already have it', () => {
