@@ -51,7 +51,7 @@ com.mazesta.astral://auth/callback
 
 این نسخه یک بخش «رایانه» اضافه می‌کند که از طریق پل احراز هویت‌شده، رابط واقعی برنامهٔ ASTRAL ویندوز را در WebView اندروید باز می‌کند. مسیرهای موجود API و رابط فایل app/index.html دسکتاپ استفاده می‌شوند؛ قابلیت‌های محلی دوباره در اپ اندروید شبیه‌سازی نشده‌اند.
 
-برای راه‌اندازی، راهنمای mobile-bridge/README_FA.md را ببین:
+برای راه‌اندازی، فایل README_FA.md داخل بستهٔ MAZESTA_ASTRAL_DEVICE_BRIDGE_ADDON.zip را بخوان:
 - Tailscale باید روی هر دو دستگاه نصب و به یک tailnet خصوصی متصل باشد.
 - در ویندوز، device_bridge.py و START_MOBILE_BRIDGE.bat کنار server.py قرار می‌گیرند.
 - ENABLE_TAILSCALE_SERVE.bat فقط سرویس loopback را با HTTPS خصوصی Tailscale منتشر می‌کند.
