@@ -189,7 +189,7 @@ assert.ok(downloadApp.includes("if (!file)"));
 assert.match(downloadHtml, /MAZESTA ASTRAL Android 1\.4\.0/);
 assert.match(downloadHtml, /Device Bridge/);
 assert.match(downloadHtml, /دفتر اشتباهات/);
-assert.match(downloadHtml, /فایل‌های مدیریت‌شده/);
+assert.match(downloadHtml, /دانلود خروجی‌های مدیریت‌شدهٔ ایجنت/);
 assert.match(downloadHtml, /Tailscale/);
 assert.ok(downloadHtml.includes("MAZESTA_ASTRAL_MOBILE_WORKSPACE_ANDROID.apk"));
 assert.match(downloadHtml, /گفت.وگوی خصوصی با مدیریت/);
