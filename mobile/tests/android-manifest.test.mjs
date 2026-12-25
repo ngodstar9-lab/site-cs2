@@ -34,7 +34,7 @@ test('manifest patch is idempotent and keeps only one callback filter', () => {
 
 test('registers private desktop activity without exporting it', () => {
   const result = patchAndroidManifest(capacitorManifest);
-  assert.match(result, /android:name="com\\.mazesta\\.astral\\.DesktopBridgeActivity"/);
+  assert.match(result, /android:name="com\.mazesta\.astral\.DesktopBridgeActivity"/);
   assert.match(result, /android:exported="false"/);
 });
 
