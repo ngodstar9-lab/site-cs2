@@ -24,6 +24,8 @@ let products = [];
 let purchaseRequests = [];
 let messagesLoading = false;
 const activeChatStorageKey = 'mazesta_astral_active_purchase_chat_v1';
+const desktopBridgeStorageKey = 'mazesta_astral_desktop_bridge_v1';
+let desktopBridgeSettings = null;
 let planFeatures = [];
 let userRole = 'customer';
 const emailAttemptMemory = new Map();
@@ -557,6 +559,9 @@ async function sendEmailLink(email, isRetry = false) {
     await updateRetryEmailState().catch(() => {});
   }
 }
+$('pcBridgeForm').addEventListener('submit', pairDesktopBridge);
+$('pcOpenAstral').addEventListener('click', () => void openDesktopAstral());
+$('pcForgetAddress').addEventListener('click', () => void forgetDesktopBridgeAddress());
 $('emailForm').addEventListener('submit', event => {
   event.preventDefault();
   void sendEmailLink($('email').value);
@@ -604,9 +609,106 @@ $('logout').addEventListener('click', async () => {
   setTab('home');
   setStatus('از حساب خارج شدی. برای ورود دوباره، ایمیلت را وارد کن.');
 });
+
+function normalizeDesktopBridgeUrl(value) {
+  const raw = String(value || '').trim();
+  if (!raw) throw new Error('آدرس اتصال رایانه را وارد کن.');
+  let parsed;
+  try { parsed = new URL(raw); } catch (_) { throw new Error('آدرس اتصال معتبر نیست.'); }
+  if (parsed.protocol !== 'https:' || !parsed.hostname.toLowerCase().endsWith('.ts.net') ||
+      parsed.username || parsed.password || parsed.search || parsed.hash ||
+      (parsed.pathname && parsed.pathname !== '/')) {
+    throw new Error('برای اتصال امن، آدرس HTTPS خصوصی Tailscale با دامنهٔ .ts.net را وارد کن.');
+  }
+  return parsed.origin;
+}
+async function restoreDesktopBridgeSettings() {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    const saved = await SecureStorage.get({ key: desktopBridgeStorageKey });
+    desktopBridgeSettings = saved?.value ? JSON.parse(saved.value) : null;
+  } catch (_) { desktopBridgeSettings = null; }
+  if (desktopBridgeSettings && desktopBridgeSettings.baseUrl) {
+    $('pcBridgeUrl').value = desktopBridgeSettings.baseUrl;
+    $('pcDeviceName').value = desktopBridgeSettings.deviceName || 'MAZESTA Android';
+    $('pcOpenAstral').disabled = false;
+    $('pcConnectionStatus').textContent = 'آدرس رایانه ذخیره شده است. برای بازکردن ASTRAL کامل، دکمهٔ زیر را بزن.';
+  }
+}
+async function pairDesktopBridge(event) {
+  event.preventDefault();
+  const button = $('pcPairButton');
+  button.disabled = true;
+  try {
+    if (!Capacitor.isNativePlatform()) throw new Error('اتصال Device Bridge از نسخهٔ اندروید برنامه پشتیبانی می‌شود.');
+    const baseUrl = normalizeDesktopBridgeUrl($('pcBridgeUrl').value);
+    const code = String($('pcPairCode').value || '').trim();
+    if (!/^\d{9}$/.test(code)) throw new Error('کد اتصال باید دقیقاً ۹ رقم باشد.');
+    const deviceName = String($('pcDeviceName').value || 'MAZESTA Android').trim().slice(0, 64) || 'MAZESTA Android';
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 9000);
+    let response;
+    try {
+      response = await fetch(baseUrl + '/bridge/v1/health', {
+        method: 'GET', mode: 'cors', credentials: 'omit', cache: 'no-store', signal: controller.signal
+      });
+    } finally { window.clearTimeout(timeout); }
+    if (!response.ok) throw new Error('پل رایانه پاسخ معتبر نداد.');
+    const health = await response.json();
+    if (!health || health.bridge !== 'mazesta-device-bridge') throw new Error('این آدرس، پل رسمی MAZESTA ASTRAL نیست.');
+    await SecureStorage.set({
+      key: desktopBridgeStorageKey,
+      value: JSON.stringify({ baseUrl, deviceName, savedAt: new Date().toISOString() })
+    });
+    desktopBridgeSettings = { baseUrl, deviceName };
+    $('pcConnectionStatus').textContent = 'کد بررسی شد. در حال ثبت امن این گوشی و بازکردن ASTRAL…';
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = baseUrl + '/bridge/v1/pair-form';
+    form.target = '_self';
+    form.hidden = true;
+    for (const [name, value] of [['pairing_code', code], ['device_name', deviceName]]) {
+      const field = document.createElement('input');
+      field.type = 'hidden'; field.name = name; field.value = value;
+      form.append(field);
+    }
+    document.body.append(form);
+    form.submit();
+  } catch (error) {
+    const message = error && error.name === 'AbortError'
+      ? 'پاسخی از رایانه دریافت نشد؛ اتصال Tailscale و روشن بودن ASTRAL را بررسی کن.'
+      : (error && error.message) || safeError(error);
+    $('pcConnectionStatus').textContent = message;
+    setStatus(message, 'error');
+    button.disabled = false;
+  }
+}
+async function openDesktopAstral() {
+  try {
+    if (!desktopBridgeSettings || !desktopBridgeSettings.baseUrl) await restoreDesktopBridgeSettings();
+    if (!desktopBridgeSettings || !desktopBridgeSettings.baseUrl) throw new Error('ابتدا گوشی را با کد یک‌بارمصرف رایانه متصل کن.');
+    window.location.assign(desktopBridgeSettings.baseUrl + '/');
+  } catch (error) {
+    setStatus((error && error.message) || safeError(error), 'error');
+  }
+}
+async function forgetDesktopBridgeAddress() {
+  try {
+    if (Capacitor.isNativePlatform()) await SecureStorage.remove({ key: desktopBridgeStorageKey });
+  } catch (_) {}
+  desktopBridgeSettings = null;
+  $('pcOpenAstral').disabled = true;
+  $('pcConnectionStatus').textContent = 'آدرس ذخیره‌شده از این گوشی پاک شد. برای لغو مجوز قبلی، دستگاه را از رایانه با دستور --revoke حذف کن.';
+}
+
 async function boot() {
   try {
+    await restoreDesktopBridgeSettings();
     if (Capacitor.isNativePlatform()) {
+      await App.addListener('backButton', ({ canGoBack }) => {
+        if (canGoBack) window.history.back();
+        else App.exitApp();
+      });
       // Register listeners before reading the initial launch URL so a callback
       // arriving during startup cannot be missed.
       await App.addListener('appUrlOpen', event => { void handleLink(event.url); });
