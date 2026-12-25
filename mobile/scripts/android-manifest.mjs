@@ -37,6 +37,14 @@ export function patchAndroidManifest(source) {
     xml = xml.slice(0, activityClose) + DEEP_LINK_FILTER + xml.slice(activityClose);
   }
 
+  const hasBridgeActivity = /<activity\\b[^>]*android:name\\s*=\\s*["']com\\.mazesta\\.astral\\.DesktopBridgeActivity["']/i.test(xml);
+  if (!hasBridgeActivity) {
+    const appClose = xml.toLowerCase().lastIndexOf('</application>');
+    if (appClose < 0) throw new Error('Android application section was not found.');
+    const activity = '<activity android:name="com.mazesta.astral.DesktopBridgeActivity" android:exported="false" android:configChanges="keyboard|keyboardHidden|orientation|screenSize" android:theme="@android:style/Theme.Material.NoActionBar"/>';
+    xml = xml.slice(0, appClose) + activity + xml.slice(appClose);
+  }
+
   const hasInternetPermission =
     /<uses-permission\b[^>]*android:name\s*=\s*["']android\.permission\.INTERNET["']/i.test(xml);
   if (!hasInternetPermission) {
