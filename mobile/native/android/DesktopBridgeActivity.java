@@ -275,7 +275,7 @@ public class DesktopBridgeActivity extends Activity {
     }
 
     private static String escapeHtml(String value) {
-        return value.replace("&", "&amp;").replace(""", "&quot;")
+        return value.replace("&", "&amp;").replace("\"", "&quot;")
             .replace("'", "&#39;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
