@@ -1,10 +1,10 @@
 import { App } from '@capacitor/app';
 import { Capacitor, registerPlugin } from '@capacitor/core';
 import { SecureStorage } from '@capnative/capacitor-secure-storage';
-
-const DesktopBridge = registerPlugin('DesktopBridge');
 import { parseAuthCallback, isSubscriptionActive } from './auth-utils.js';
 import { getEmailLinkLimitState, recordEmailLinkAttempt, formatEmailLinkWait } from './email-limit.js';
+
+const DesktopBridge = registerPlugin('DesktopBridge');
 
 const $ = id => document.getElementById(id);
 const cfg = window.MAZESTA_MOBILE_CONFIG || {};
