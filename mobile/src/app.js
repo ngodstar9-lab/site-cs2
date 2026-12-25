@@ -1,6 +1,8 @@
 import { App } from '@capacitor/app';
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { SecureStorage } from '@capnative/capacitor-secure-storage';
+
+const DesktopBridge = registerPlugin('DesktopBridge');
 import { parseAuthCallback, isSubscriptionActive } from './auth-utils.js';
 import { getEmailLinkLimitState, recordEmailLinkAttempt, formatEmailLinkWait } from './email-limit.js';
 
@@ -661,19 +663,9 @@ async function pairDesktopBridge(event) {
       value: JSON.stringify({ baseUrl, deviceName, savedAt: new Date().toISOString() })
     });
     desktopBridgeSettings = { baseUrl, deviceName };
-    $('pcConnectionStatus').textContent = 'کد بررسی شد. در حال ثبت امن این گوشی و بازکردن ASTRAL…';
-    const form = document.createElement('form');
-    form.method = 'POST';
-    form.action = baseUrl + '/bridge/v1/pair-form';
-    form.target = '_self';
-    form.hidden = true;
-    for (const [name, value] of [['pairing_code', code], ['device_name', deviceName]]) {
-      const field = document.createElement('input');
-      field.type = 'hidden'; field.name = name; field.value = value;
-      form.append(field);
-    }
-    document.body.append(form);
-    form.submit();
+    $('pcConnectionStatus').textContent = 'کد بررسی شد. در حال بازکردن فضای ASTRAL درون اپ…';
+    await DesktopBridge.open({ url: baseUrl, pairingCode: code, deviceName });
+    $('pcConnectionStatus').textContent = 'درخواست اتصال امن ثبت شد. پنجرهٔ ASTRAL رایانه باز شده است.';
   } catch (error) {
     const message = error && error.name === 'AbortError'
       ? 'پاسخی از رایانه دریافت نشد؛ اتصال Tailscale و روشن بودن ASTRAL را بررسی کن.'
@@ -687,7 +679,7 @@ async function openDesktopAstral() {
   try {
     if (!desktopBridgeSettings || !desktopBridgeSettings.baseUrl) await restoreDesktopBridgeSettings();
     if (!desktopBridgeSettings || !desktopBridgeSettings.baseUrl) throw new Error('ابتدا گوشی را با کد یک‌بارمصرف رایانه متصل کن.');
-    window.location.assign(desktopBridgeSettings.baseUrl + '/');
+    await DesktopBridge.open({ url: desktopBridgeSettings.baseUrl, deviceName: desktopBridgeSettings.deviceName || 'MAZESTA Android' });
   } catch (error) {
     setStatus((error && error.message) || safeError(error), 'error');
   }
