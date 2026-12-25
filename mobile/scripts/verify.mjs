@@ -10,10 +10,10 @@ const html = readFileSync('www/index.html','utf8');
 const app = readFileSync('src/app.js','utf8');
 const manifestScript = readFileSync('scripts/configure-android.mjs','utf8');
 if (/Supabase/i.test(html)) throw new Error('Backend name must not appear in UI.');
-for (const id of ['emailForm','email','sentView','accountView','planName','logout','retryEmailButton','tab-home','tab-tools','tab-requests','tab-account','featureGrid','requestList','messagePanel','messageStatus','refreshMessages','purchaseForm','messageForm']) {
+for (const id of ['emailForm','email','sentView','accountView','planName','logout','retryEmailButton','tab-home','tab-tools','tab-requests','tab-account','featureGrid','requestList','messagePanel','messageStatus','refreshMessages','purchaseForm','messageForm','tab-pc','pcBridgeForm','pcBridgeUrl','pcPairCode','pcPairButton','pcOpenAstral','pcConnectionStatus']) {
   if (!html.includes('id="' + id + '"')) throw new Error('Missing UI id: ' + id);
 }
-for (const feature of ['/auth/v1/otp','appUrlOpen','appStateChange','SecureStorage','/rest/v1/subscriptions','/rest/v1/subscription_plan_features','/rest/v1/purchase_requests','/rest/v1/purchase_request_messages','parseAuthCallback']) {
+for (const feature of ['/auth/v1/otp','appUrlOpen','appStateChange','SecureStorage','/rest/v1/subscriptions','/rest/v1/subscription_plan_features','/rest/v1/purchase_requests','/rest/v1/purchase_request_messages','parseAuthCallback','bridge/v1/pair-form','normalizeDesktopBridgeUrl','SecureStorage.set']) {
   if (!app.includes(feature)) throw new Error('Missing mobile flow: ' + feature);
 }
 if (!manifestScript.includes('patchAndroidManifest')) throw new Error('Android manifest patch helper is not used.');
@@ -27,4 +27,5 @@ if (!(sendFlow.indexOf('await request(') < sendFlow.indexOf('recordEmailLinkAtte
   throw new Error('Email attempts must only be counted after successful API response.');
 }
 
+if (!html.includes('Device Bridge') || !html.includes('tailnet.ts.net')) throw new Error('Missing secure desktop bridge guidance.');
 console.log('MAZESTA mobile source checks passed.');
