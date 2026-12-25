@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { patchAndroidManifest } from './android-manifest.mjs';
 import { resolveAndroidVersion } from './android-version.mjs';
@@ -6,6 +6,12 @@ import { resolveAndroidVersion } from './android-version.mjs';
 const manifest = resolve('android/app/src/main/AndroidManifest.xml');
 const xml = patchAndroidManifest(readFileSync(manifest, 'utf8'));
 writeFileSync(manifest, xml);
+
+const javaPackage = resolve('android/app/src/main/java/com/mazesta/astral');
+mkdirSync(javaPackage, { recursive: true });
+for (const source of ['DesktopBridgePlugin.java', 'DesktopBridgeActivity.java', 'MainActivity.java']) {
+  copyFileSync(resolve('native/android', source), resolve(javaPackage, source));
+}
 
 const res = resolve('android/app/src/main/res');
 const drawable = resolve(res, 'drawable');
