@@ -62,7 +62,7 @@ export function normalizeOfflineStudyState(value) {
       durationSeconds: duration,
       remainingSeconds: timer.running === true ? remaining : remaining,
       running: timer.running === true && clampInteger(timer.endsAt, 0, Number.MAX_SAFE_INTEGER, 0) > Date.now(),
-      endsAt: timer.running === true ? clampInteger(timer.endsAt, 0, Number.MAX_SAFE_INTEGER, 0) : 0
+      endsAt: timer.running === true && clampInteger(timer.endsAt, 0, Number.MAX_SAFE_INTEGER, 0) > Date.now() ? clampInteger(timer.endsAt, 0, Number.MAX_SAFE_INTEGER, 0) : 0
     },
     days,
     flashcards,
