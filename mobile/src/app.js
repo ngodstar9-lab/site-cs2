@@ -3,6 +3,22 @@ import { Capacitor, registerPlugin } from '@capacitor/core';
 import { SecureStorage } from '@capnative/capacitor-secure-storage';
 import { parseAuthCallback, isSubscriptionActive } from './auth-utils.js';
 import { getEmailLinkLimitState, recordEmailLinkAttempt, formatEmailLinkWait } from './email-limit.js';
+import {
+  createOfflineStudyState,
+  normalizeOfflineStudyState,
+  localStudyDayKey,
+  addStudyTask,
+  toggleStudyTask,
+  removeStudyTask,
+  getDailyStudyStats,
+  recordOfflineFocusSession,
+  addOfflineFlashcard,
+  getNextOfflineFlashcard,
+  getUpcomingOfflineFlashcard,
+  reviewOfflineFlashcard,
+  getExamCountdown,
+  getStudyStreak
+} from './offline-study.js';
 
 const DesktopBridge = registerPlugin('DesktopBridge');
 
@@ -107,6 +123,7 @@ async function showAccount() {
   $('accountView').classList.remove('hidden');
   $('accountEmail').textContent = user && user.email ? user.email : '—';
   clearStatus();
+  await initializeOfflineStudy();
   await loadWorkspace();
 }
 async function loadSubscription() {
@@ -751,6 +768,326 @@ async function openAgentFiles() {
     setStatus((error && error.message) || safeError(error),'error');
   }
 }
+
+
+const offlineMemoryStore = new Map();
+const offlineStoragePrefix = 'mazesta_astral_offline_study_v1_';
+let offlineStudyState = createOfflineStudyState();
+let offlineStorageKey = '';
+let offlineFocusInterval = null;
+let offlineCurrentFlashcardId = '';
+let offlineFlashcardRevealed = false;
+
+function offlineId(prefix) {
+  const random = globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  return prefix + '-' + random;
+}
+function offlineDigits(value) {
+  return new Intl.NumberFormat('fa-IR').format(Number(value) || 0);
+}
+async function initializeOfflineStudy() {
+  if (offlineFocusInterval) window.clearInterval(offlineFocusInterval);
+  offlineFocusInterval = null;
+  offlineStudyState = createOfflineStudyState();
+  const accountId = String(user?.id || '').trim();
+  if (!accountId) { renderOfflineStudy(); return; }
+  offlineStorageKey = offlineStoragePrefix + accountId.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 100);
+  let serialized = '';
+  try {
+    if (Capacitor.isNativePlatform()) {
+      const stored = await SecureStorage.get({ key: offlineStorageKey });
+      serialized = stored?.value || '';
+    } else {
+      serialized = offlineMemoryStore.get(offlineStorageKey) || '';
+    }
+  } catch (_) {
+    serialized = '';
+  }
+  let raw = null;
+  try { raw = serialized ? JSON.parse(serialized) : null; } catch (_) { raw = null; }
+  const expiredRunningTimer = Boolean(raw?.timer?.running && Number(raw.timer.endsAt) > 0 && Number(raw.timer.endsAt) <= Date.now());
+  offlineStudyState = normalizeOfflineStudyState(raw);
+  if (expiredRunningTimer) {
+    const minutes = Math.max(1, Math.round(Number(raw.timer.durationSeconds || 1500) / 60));
+    offlineStudyState = recordOfflineFocusSession(offlineStudyState, minutes, localStudyDayKey());
+    const duration = offlineStudyState.timer.durationSeconds;
+    offlineStudyState.timer = { durationSeconds: duration, remainingSeconds: duration, running: false, endsAt: 0 };
+    await persistOfflineStudy();
+  }
+  $('offlineDailyGoal').value = String(offlineStudyState.dailyGoalMinutes);
+  $('offlineFocusPreset').value = String(offlineStudyState.timer.durationSeconds);
+  renderOfflineStudy();
+  if (offlineStudyState.timer.running) runOfflineFocusTicker();
+}
+async function persistOfflineStudy() {
+  if (!offlineStorageKey) return;
+  const serialized = JSON.stringify(offlineStudyState);
+  offlineMemoryStore.set(offlineStorageKey, serialized);
+  if (Capacitor.isNativePlatform()) {
+    await SecureStorage.set({ key: offlineStorageKey, value: serialized });
+  }
+}
+function renderOfflineStudy() {
+  const today = localStudyDayKey();
+  const stats = getDailyStudyStats(offlineStudyState, today);
+  $('offlineTotalSessions').textContent = offlineDigits(offlineStudyState.focusSessions);
+  $('offlineTotalMinutes').textContent = offlineDigits(offlineStudyState.focusMinutes);
+  $('offlineStudyStreak').textContent = offlineDigits(getStudyStreak(offlineStudyState, today));
+  $('offlineFocusToday').textContent = 'امروز: ' + offlineDigits(stats.minutes) + ' دقیقه از هدف ' + offlineDigits(offlineStudyState.dailyGoalMinutes) + ' دقیقه';
+  $('offlineTaskProgress').textContent = offlineDigits(stats.taskPercent) + '٪';
+  $('offlineFlashcardCount').textContent = offlineDigits(offlineStudyState.flashcards.length) + ' کارت';
+  renderOfflineFocusTimer();
+  renderOfflineTasks();
+  renderOfflineFlashcard();
+  renderOfflineExam();
+  renderOfflineAchievements();
+}
+function renderOfflineFocusTimer() {
+  const timer = offlineStudyState.timer;
+  const remaining = timer.running
+    ? Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000))
+    : Math.max(0, timer.remainingSeconds);
+  const minutes = Math.floor(remaining / 60);
+  const seconds = remaining % 60;
+  $('offlineFocusClock').textContent = offlineDigits(minutes).padStart(2, '۰') + ':' + offlineDigits(seconds).padStart(2, '۰');
+  const percent = timer.durationSeconds ? Math.min(100, Math.max(0, (1 - remaining / timer.durationSeconds) * 100)) : 0;
+  $('offlineFocusProgress').style.width = percent + '%';
+  $('offlineFocusStatus').textContent = timer.running
+    ? 'در حال تمرکز؛ می‌توانی به بخش‌های دیگر بروی.'
+    : remaining < timer.durationSeconds ? 'جلسه متوقف است؛ هر وقت آماده‌ای ادامه بده.' : 'یک بازه انتخاب کن و شروع کن.';
+  $('offlineFocusStart').disabled = timer.running;
+  $('offlineFocusPause').disabled = !timer.running;
+}
+function runOfflineFocusTicker() {
+  if (offlineFocusInterval) window.clearInterval(offlineFocusInterval);
+  offlineFocusInterval = window.setInterval(() => { void tickOfflineFocusTimer(); }, 500);
+  void tickOfflineFocusTimer();
+}
+async function tickOfflineFocusTimer() {
+  const timer = offlineStudyState.timer;
+  if (!timer.running) { renderOfflineFocusTimer(); return; }
+  if (timer.endsAt > Date.now()) { renderOfflineFocusTimer(); return; }
+  const minutes = Math.max(1, Math.round(timer.durationSeconds / 60));
+  const duration = timer.durationSeconds;
+  if (offlineFocusInterval) window.clearInterval(offlineFocusInterval);
+  offlineFocusInterval = null;
+  offlineStudyState = recordOfflineFocusSession(offlineStudyState, minutes, localStudyDayKey());
+  offlineStudyState.timer = { durationSeconds: duration, remainingSeconds: duration, running: false, endsAt: 0 };
+  await persistOfflineStudy();
+  renderOfflineStudy();
+  setStatus('آفرین! یک جلسهٔ تمرکز ثبت شد. چند دقیقه استراحت کن.', 'ok');
+}
+async function startOfflineFocus() {
+  const timer = offlineStudyState.timer;
+  if (timer.running) return;
+  if (timer.remainingSeconds <= 0) timer.remainingSeconds = timer.durationSeconds;
+  timer.endsAt = Date.now() + timer.remainingSeconds * 1000;
+  timer.running = true;
+  await persistOfflineStudy();
+  renderOfflineFocusTimer();
+  runOfflineFocusTicker();
+}
+async function pauseOfflineFocus() {
+  const timer = offlineStudyState.timer;
+  if (!timer.running) return;
+  timer.remainingSeconds = Math.max(0, Math.ceil((timer.endsAt - Date.now()) / 1000));
+  timer.running = false;
+  timer.endsAt = 0;
+  if (offlineFocusInterval) window.clearInterval(offlineFocusInterval);
+  offlineFocusInterval = null;
+  await persistOfflineStudy();
+  renderOfflineFocusTimer();
+}
+async function resetOfflineFocus() {
+  const timer = offlineStudyState.timer;
+  if (offlineFocusInterval) window.clearInterval(offlineFocusInterval);
+  offlineFocusInterval = null;
+  timer.running = false;
+  timer.endsAt = 0;
+  timer.remainingSeconds = timer.durationSeconds;
+  await persistOfflineStudy();
+  renderOfflineFocusTimer();
+}
+function renderOfflineTasks() {
+  const container = $('offlineTaskList');
+  container.replaceChildren();
+  const tasks = offlineStudyState.days[localStudyDayKey()]?.tasks || [];
+  if (!tasks.length) {
+    const empty = document.createElement('p');
+    empty.className = 'muted';
+    empty.textContent = 'هنوز مأموریتی ثبت نشده است؛ اولین کار امروزت را اضافه کن.';
+    container.append(empty);
+    return;
+  }
+  for (const task of tasks) {
+    const row = document.createElement('div');
+    row.className = 'offline-task' + (task.done ? ' done' : '');
+    const check = document.createElement('input');
+    check.type = 'checkbox';
+    check.checked = task.done;
+    check.setAttribute('aria-label', 'تغییر وضعیت مأموریت');
+    check.addEventListener('change', async () => {
+      offlineStudyState = toggleStudyTask(offlineStudyState, task.id, localStudyDayKey());
+      await persistOfflineStudy();
+      renderOfflineStudy();
+    });
+    const main = document.createElement('div');
+    main.className = 'offline-task-main';
+    const title = document.createElement('b');
+    title.textContent = task.title;
+    const subject = document.createElement('small');
+    subject.textContent = task.subject || 'عمومی';
+    main.append(title, subject);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'offline-task-remove';
+    remove.textContent = 'حذف';
+    remove.setAttribute('aria-label', 'حذف مأموریت ' + task.title);
+    remove.addEventListener('click', async () => {
+      offlineStudyState = removeStudyTask(offlineStudyState, task.id, localStudyDayKey());
+      await persistOfflineStudy();
+      renderOfflineStudy();
+    });
+    row.append(check, main, remove);
+    container.append(row);
+  }
+}
+function renderOfflineFlashcard() {
+  const card = getNextOfflineFlashcard(offlineStudyState, Date.now());
+  const upcoming = card ? null : getUpcomingOfflineFlashcard(offlineStudyState, Date.now());
+  offlineCurrentFlashcardId = card?.id || '';
+  offlineFlashcardRevealed = false;
+  $('offlineFlashcardFront').textContent = card
+    ? card.question
+    : upcoming ? 'کارت بعدی هنوز موعد مرورش نرسیده است.' : 'فعلاً کارتی برای مرور وجود ندارد. یک کارت جدید بساز.';
+  $('offlineFlashcardAnswer').textContent = card ? card.answer : '';
+  $('offlineFlashcardAnswer').classList.add('hidden');
+  $('offlineFlashcardReveal').disabled = !card;
+  $('offlineFlashcardKnown').disabled = !card;
+  $('offlineFlashcardAgain').disabled = !card;
+  $('offlineFlashcardReveal').textContent = 'نمایش پاسخ';
+  $('offlineFlashcardHint').textContent = card
+    ? 'این کارت آمادهٔ مرور است؛ پاسخ را ببین و میزان یادآوری را مشخص کن.'
+    : upcoming ? 'کارت بعدی در ' + new Date(upcoming.dueAt).toLocaleDateString('fa-IR') + ' برای مرور آماده می‌شود.'
+    : 'کارت‌ها در فاصله‌های ۱، ۳ و ۷ روزه برای مرور دوباره زمان‌بندی می‌شوند.';
+}
+function renderOfflineExam() {
+  const days = getExamCountdown(offlineStudyState, new Date());
+  const exam = offlineStudyState.exam;
+  $('offlineExamCountdown').textContent = days === null
+    ? 'هنوز تاریخ امتحانی ثبت نشده است.'
+    : days === 0 ? 'امروز موعد «' + exam.title + '» است. با آرامش مرور نهایی را انجام بده.'
+    : 'تا «' + exam.title + '» ' + offlineDigits(days) + ' روز باقی مانده است.';
+  if (exam.title) $('offlineExamTitle').value = exam.title;
+  if (exam.date) $('offlineExamDate').value = exam.date;
+}
+function renderOfflineAchievements() {
+  const streak = getStudyStreak(offlineStudyState, localStudyDayKey());
+  const items = [
+    { label: 'شروع مسیر تمرکز', earned: offlineStudyState.focusSessions >= 1 },
+    { label: '۵ جلسهٔ تمرکز', earned: offlineStudyState.focusSessions >= 5 },
+    { label: '۳ روز استمرار', earned: streak >= 3 },
+    { label: '۱۰ فلش‌کارت', earned: offlineStudyState.flashcards.length >= 10 }
+  ];
+  const container = $('offlineAchievements');
+  container.replaceChildren();
+  for (const item of items) {
+    const badge = document.createElement('span');
+    badge.className = 'offline-achievement' + (item.earned ? '' : ' locked');
+    badge.textContent = (item.earned ? '✦ ' : '◇ ') + item.label;
+    container.append(badge);
+  }
+}
+async function addOfflineTaskFromForm(event) {
+  event.preventDefault();
+  const title = $('offlineTaskTitle').value.trim();
+  if (!title) return;
+  offlineStudyState = addStudyTask(offlineStudyState, {
+    id: offlineId('task'), title, subject: $('offlineTaskSubject').value, day: localStudyDayKey()
+  });
+  $('offlineTaskTitle').value = '';
+  await persistOfflineStudy();
+  renderOfflineStudy();
+}
+async function addOfflineFlashcardFromForm(event) {
+  event.preventDefault();
+  const question = $('offlineFlashcardQuestion').value.trim();
+  const answer = $('offlineFlashcardAnswerInput').value.trim();
+  if (!question || !answer) return;
+  const previousCount = offlineStudyState.flashcards.length;
+  offlineStudyState = addOfflineFlashcard(offlineStudyState, { id: offlineId('card'), question, answer });
+  if (offlineStudyState.flashcards.length === previousCount) {
+    setStatus('ظرفیت فلش‌کارت‌ها پر شده یا متن کارت معتبر نیست.', 'error');
+    return;
+  }
+  $('offlineFlashcardQuestion').value = '';
+  $('offlineFlashcardAnswerInput').value = '';
+  await persistOfflineStudy();
+  renderOfflineStudy();
+  setStatus('فلش‌کارت جدید ذخیره شد.', 'ok');
+}
+async function saveOfflineExam(event) {
+  event.preventDefault();
+  const title = $('offlineExamTitle').value.trim();
+  const date = $('offlineExamDate').value;
+  if (!title || !date) return;
+  const today = localStudyDayKey();
+  if (date < today) {
+    setStatus('تاریخ هدف باید امروز یا در آینده باشد.', 'error');
+    return;
+  }
+  offlineStudyState.exam = { title: title.slice(0, 120), date };
+  await persistOfflineStudy();
+  renderOfflineExam();
+  setStatus('شمارش معکوس ذخیره شد.', 'ok');
+}
+async function markOfflineFlashcard(remembered) {
+  if (!offlineCurrentFlashcardId) return;
+  offlineStudyState = reviewOfflineFlashcard(offlineStudyState, offlineCurrentFlashcardId, remembered, Date.now());
+  await persistOfflineStudy();
+  renderOfflineStudy();
+}
+function attachOfflineStudyEvents() {
+  $('offlineFocusStart').addEventListener('click', () => void startOfflineFocus().catch(error => setStatus(safeError(error), 'error')));
+  $('offlineFocusPause').addEventListener('click', () => void pauseOfflineFocus().catch(error => setStatus(safeError(error), 'error')));
+  $('offlineFocusReset').addEventListener('click', () => void resetOfflineFocus().catch(error => setStatus(safeError(error), 'error')));
+  $('offlineFocusPreset').addEventListener('change', async () => {
+    const seconds = Number($('offlineFocusPreset').value);
+    if (![900, 1500, 2400, 3000].includes(seconds)) return;
+    if (offlineStudyState.timer.running) await pauseOfflineFocus();
+    offlineStudyState.timer = { durationSeconds: seconds, remainingSeconds: seconds, running: false, endsAt: 0 };
+    await persistOfflineStudy();
+    renderOfflineFocusTimer();
+  });
+  $('offlineDailyGoal').addEventListener('change', async () => {
+    const goal = Number($('offlineDailyGoal').value);
+    if (![30, 60, 90, 120, 180].includes(goal)) return;
+    offlineStudyState.dailyGoalMinutes = goal;
+    await persistOfflineStudy();
+    renderOfflineStudy();
+  });
+  $('offlineTaskForm').addEventListener('submit', event => void addOfflineTaskFromForm(event).catch(error => setStatus(safeError(error), 'error')));
+  $('offlineFlashcardForm').addEventListener('submit', event => void addOfflineFlashcardFromForm(event).catch(error => setStatus(safeError(error), 'error')));
+  $('offlineExamForm').addEventListener('submit', event => void saveOfflineExam(event).catch(error => setStatus(safeError(error), 'error')));
+  $('offlineFlashcardReveal').addEventListener('click', () => {
+    if (!offlineCurrentFlashcardId) return;
+    offlineFlashcardRevealed = !offlineFlashcardRevealed;
+    $('offlineFlashcardAnswer').classList.toggle('hidden', !offlineFlashcardRevealed);
+    $('offlineFlashcardReveal').textContent = offlineFlashcardRevealed ? 'پنهان‌کردن پاسخ' : 'نمایش پاسخ';
+  });
+  $('offlineFlashcardKnown').addEventListener('click', () => {
+    if (!offlineFlashcardRevealed) { setStatus('اول پاسخ کارت را نمایش بده.', 'error'); return; }
+    void markOfflineFlashcard(true).catch(error => setStatus(safeError(error), 'error'));
+  });
+  $('offlineFlashcardAgain').addEventListener('click', () => {
+    if (!offlineFlashcardRevealed) { setStatus('اول پاسخ کارت را نمایش بده.', 'error'); return; }
+    void markOfflineFlashcard(false).catch(error => setStatus(safeError(error), 'error'));
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && offlineStudyState.timer.running) void tickOfflineFocusTimer();
+  });
+}
+attachOfflineStudyEvents();
 
 async function boot() {
   try {

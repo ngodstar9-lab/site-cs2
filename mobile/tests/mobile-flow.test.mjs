@@ -87,3 +87,19 @@ test('Android student studio and managed agent file downloads route to real ASTR
   assert.match(js,/openAgentFiles/);
   assert.match(js,/STUDY_TABS/);
 });
+
+
+test('offline student studio works without the desktop bridge and persists per account', () => {
+  for (const id of ['tab-offline','offlineFocusClock','offlineFocusStart','offlineFocusPause','offlineFocusReset','offlineTaskForm','offlineTaskList','offlineFlashcardForm','offlineFlashcardQuestion','offlineFlashcardAnswerInput','offlineFlashcardReveal','offlineFlashcardKnown','offlineFlashcardAgain','offlineExamForm','offlineExamCountdown','offlineAchievements']) {
+    assert.match(html,new RegExp('id="'+id+'"'));
+  }
+  assert.match(html,/data-tab="offline"/);
+  assert.match(js,/from '\.\/offline-study\.js'/);
+  assert.match(js,/await initializeOfflineStudy\(\)/);
+  assert.match(js,/SecureStorage\.set\(\{ key: offlineStorageKey/);
+  assert.match(js,/recordOfflineFocusSession/);
+  assert.match(js,/reviewOfflineFlashcard/);
+  assert.match(js,/getStudyStreak/);
+  assert.match(js,/visibilitychange/);
+  assert.doesNotMatch(js,/localStorage\./);
+});
