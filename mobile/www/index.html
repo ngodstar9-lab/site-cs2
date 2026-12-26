@@ -25,7 +25,7 @@
   <div class="success-banner"><div class="success">✓</div><div><strong>فضای کاری تو آماده است</strong><small dir="ltr">YOUR ASTRAL WORKSPACE</small></div></div>
   <section class="panel account"><img class="avatar" src="assets/astral-emblem.svg" alt="MAZESTA"><div class="user"><span class="eyebrow">YOUR ASTRAL SPACE</span><h2>سلام، خوش آمدی</h2><p id="accountEmail">—</p></div><span class="active-pill">متصل</span></section>
   <nav class="mobile-tabs" aria-label="بخش‌های فضای کاری">
-    <button class="tab active" data-tab="home">خانه</button><button class="tab" data-tab="tools">قابلیت‌ها</button><button class="tab" data-tab="requests">درخواست‌ها</button><button class="tab" data-tab="student">دانش‌آموز</button><button class="tab" data-tab="agent-files">فایل‌ها</button><button class="tab" data-tab="pc">رایانه</button><button class="tab" data-tab="account">حساب</button>
+    <button class="tab active" data-tab="home">خانه</button><button class="tab" data-tab="tools">قابلیت‌ها</button><button class="tab" data-tab="requests">درخواست‌ها</button><button class="tab" data-tab="student">دانش‌آموز</button><button class="tab" data-tab="offline">آفلاین</button><button class="tab" data-tab="agent-files">فایل‌ها</button><button class="tab" data-tab="pc">رایانه</button><button class="tab" data-tab="account">حساب</button>
   </nav>
   <section class="workspace-page" id="tab-home">
     <div class="section-title"><div><span class="eyebrow">OVERVIEW</span><h2>نمای کلی</h2></div><button id="refresh" class="secondary" type="button">تازه‌سازی</button></div>
@@ -68,6 +68,72 @@
     <section class="panel note">
       <b>گزارش آمادگی</b>
       <p class="muted">گزارش آمادگی، دفتر اشتباهات و بستهٔ مرور از فعالیت‌های واقعی ثبت‌شده در حساب محلی ASTRAL ساخته می‌شوند؛ نمره یا پیشرفت ساختگی نمایش داده نمی‌شود.</p>
+    </section>
+  </section>
+  <section class="workspace-page hidden" id="tab-offline">
+    <div class="section-title"><div><span class="eyebrow">OFFLINE STUDY STUDIO</span><h2>آزمایشگاه آفلاین</h2></div><span class="active-pill">بدون نیاز به رایانه</span></div>
+    <section class="panel offline-hero">
+      <div class="bridge-status"><span class="bridge-orb"></span><div><b>همیشه آمادهٔ یادگیری</b><small>برنامه، زمان‌سنج و فلش‌کارت‌ها روی همین گوشی کار می‌کنند.</small></div></div>
+      <div class="offline-stats-grid">
+        <div class="offline-stat"><span>جلسه‌های تمرکز</span><b id="offlineTotalSessions">۰</b></div>
+        <div class="offline-stat"><span>دقیقهٔ مطالعه</span><b id="offlineTotalMinutes">۰</b></div>
+        <div class="offline-stat"><span>روزهای پیوسته</span><b id="offlineStudyStreak">۰</b></div>
+      </div>
+    </section>
+    <section class="panel offline-focus-panel">
+      <div class="section-title"><div><span class="eyebrow">FOCUS TIMER</span><h3>اتاق تمرکز</h3></div><span class="active-pill">Pomodoro</span></div>
+      <div class="offline-timer" id="offlineFocusClock" aria-live="off">۲۵:۰۰</div>
+      <p class="muted" id="offlineFocusStatus" role="status">یک بازه انتخاب کن و شروع کن؛ زمان‌سنج حتی با رفتن به بخش دیگر ادامه می‌دهد.</p>
+      <div class="offline-progress"><span id="offlineFocusProgress"></span></div>
+      <label for="offlineFocusPreset">مدت جلسه</label>
+      <select id="offlineFocusPreset">
+        <option value="900">۱۵ دقیقه</option><option value="1500" selected>۲۵ دقیقه</option><option value="2400">۴۰ دقیقه</option><option value="3000">۵۰ دقیقه</option>
+      </select>
+      <div class="offline-action-row">
+        <button id="offlineFocusStart" type="button">شروع تمرکز</button>
+        <button id="offlineFocusPause" class="secondary" type="button">توقف موقت</button>
+        <button id="offlineFocusReset" class="secondary" type="button">از نو</button>
+      </div>
+      <p class="muted" id="offlineFocusToday">امروز: ۰ دقیقه از هدف ۶۰ دقیقه</p>
+      <label for="offlineDailyGoal">هدف روزانهٔ تمرکز</label>
+      <select id="offlineDailyGoal"><option value="30">۳۰ دقیقه</option><option value="60" selected>۶۰ دقیقه</option><option value="90">۹۰ دقیقه</option><option value="120">۱۲۰ دقیقه</option><option value="180">۱۸۰ دقیقه</option></select>
+    </section>
+    <section class="panel">
+      <div class="section-title"><div><span class="eyebrow">DAILY MISSIONS</span><h3>مأموریت‌های امروز</h3></div><span class="active-pill" id="offlineTaskProgress">۰٪</span></div>
+      <form id="offlineTaskForm" class="offline-inline-form">
+        <input id="offlineTaskTitle" maxlength="160" placeholder="مثلاً حل ۱۰ تمرین ریاضی" required>
+        <select id="offlineTaskSubject" aria-label="درس"><option value="عمومی">عمومی</option><option value="ریاضی">ریاضی</option><option value="علوم">علوم</option><option value="انگلیسی">انگلیسی</option><option value="فارسی">فارسی</option><option value="قرآن">قرآن</option><option value="مطالعه آزاد">مطالعهٔ آزاد</option></select>
+        <button type="submit">افزودن مأموریت</button>
+      </form>
+      <div id="offlineTaskList" class="offline-task-list"><p class="muted">هنوز مأموریتی ثبت نشده است.</p></div>
+    </section>
+    <section class="panel">
+      <div class="section-title"><div><span class="eyebrow">SPACED REPETITION</span><h3>فلش‌کارت هوشمند آفلاین</h3></div><span class="active-pill" id="offlineFlashcardCount">۰ کارت</span></div>
+      <form id="offlineFlashcardForm" class="offline-card-form">
+        <label for="offlineFlashcardQuestion">سؤال یا واژه</label><textarea id="offlineFlashcardQuestion" rows="2" maxlength="1000" placeholder="روی کارت چه چیزی نوشته شود؟" required></textarea>
+        <label for="offlineFlashcardAnswer">پاسخ یا معنی</label><textarea id="offlineFlashcardAnswer" rows="2" maxlength="3000" placeholder="پاسخ را اینجا بنویس…" required></textarea>
+        <button type="submit">ساخت فلش‌کارت</button>
+      </form>
+      <div class="offline-flashcard" id="offlineFlashcard">
+        <span class="eyebrow">YOUR NEXT CARD</span><p id="offlineFlashcardFront">اولین کارتت را بساز.</p>
+        <div id="offlineFlashcardAnswer" class="offline-flashcard-answer hidden"></div>
+        <div class="offline-action-row"><button id="offlineFlashcardReveal" type="button" class="secondary" disabled>نمایش پاسخ</button><button id="offlineFlashcardKnown" type="button" disabled>بلدم</button><button id="offlineFlashcardAgain" type="button" class="secondary" disabled>دوباره مرور</button></div>
+        <small id="offlineFlashcardHint">کارت‌ها در فاصله‌های ۱، ۳ و ۷ روزه برای مرور دوباره زمان‌بندی می‌شوند.</small>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="section-title"><div><span class="eyebrow">EXAM COUNTDOWN</span><h3>شمارش معکوس امتحان</h3></div></div>
+      <form id="offlineExamForm" class="offline-inline-form">
+        <input id="offlineExamTitle" maxlength="120" placeholder="نام امتحان یا هدف" required>
+        <input id="offlineExamDate" type="date" required>
+        <button type="submit">ثبت تاریخ</button>
+      </form>
+      <div class="offline-exam-countdown" id="offlineExamCountdown" role="status">هنوز تاریخ امتحانی ثبت نشده است.</div>
+    </section>
+    <section class="panel">
+      <div class="section-title"><h3>نشان‌های پیشرفت</h3><span class="eyebrow">MILESTONES</span></div>
+      <div id="offlineAchievements" class="offline-achievements"><span class="muted">با ثبت فعالیت، نشان‌ها فعال می‌شوند.</span></div>
+      <p class="muted">همهٔ آمار این صفحه از فعالیت‌هایی که خودت ثبت می‌کنی ساخته می‌شود؛ پیش‌بینی نمره یا نتیجهٔ امتحان نیست.</p>
     </section>
   </section>
   <section class="workspace-page hidden" id="tab-agent-files">
