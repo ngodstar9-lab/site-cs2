@@ -82,7 +82,7 @@
     </section>
     <section class="panel offline-focus-panel">
       <div class="section-title"><div><span class="eyebrow">FOCUS TIMER</span><h3>اتاق تمرکز</h3></div><span class="active-pill">Pomodoro</span></div>
-      <div class="offline-timer" id="offlineFocusClock" aria-live="off">۲۵:۰۰</div>
+      <div class="offline-timer" id="offlineFocusClock" role="timer" aria-label="زمان باقی‌ماندهٔ تمرکز" aria-live="off">۲۵:۰۰</div>
       <p class="muted" id="offlineFocusStatus" role="status">یک بازه انتخاب کن و شروع کن؛ زمان‌سنج حتی با رفتن به بخش دیگر ادامه می‌دهد.</p>
       <div class="offline-progress"><span id="offlineFocusProgress"></span></div>
       <label for="offlineFocusPreset">مدت جلسه</label>
@@ -101,7 +101,7 @@
     <section class="panel">
       <div class="section-title"><div><span class="eyebrow">DAILY MISSIONS</span><h3>مأموریت‌های امروز</h3></div><span class="active-pill" id="offlineTaskProgress">۰٪</span></div>
       <form id="offlineTaskForm" class="offline-inline-form">
-        <input id="offlineTaskTitle" maxlength="160" placeholder="مثلاً حل ۱۰ تمرین ریاضی" required>
+        <input id="offlineTaskTitle" aria-label="عنوان مأموریت" maxlength="160" placeholder="مثلاً حل ۱۰ تمرین ریاضی" required>
         <select id="offlineTaskSubject" aria-label="درس"><option value="عمومی">عمومی</option><option value="ریاضی">ریاضی</option><option value="علوم">علوم</option><option value="انگلیسی">انگلیسی</option><option value="فارسی">فارسی</option><option value="قرآن">قرآن</option><option value="مطالعه آزاد">مطالعهٔ آزاد</option></select>
         <button type="submit">افزودن مأموریت</button>
       </form>
@@ -124,8 +124,8 @@
     <section class="panel">
       <div class="section-title"><div><span class="eyebrow">EXAM COUNTDOWN</span><h3>شمارش معکوس امتحان</h3></div></div>
       <form id="offlineExamForm" class="offline-inline-form">
-        <input id="offlineExamTitle" maxlength="120" placeholder="نام امتحان یا هدف" required>
-        <input id="offlineExamDate" type="date" required>
+        <input id="offlineExamTitle" aria-label="نام امتحان یا هدف" maxlength="120" placeholder="نام امتحان یا هدف" required>
+        <input id="offlineExamDate" type="date" aria-label="تاریخ امتحان" required>
         <button type="submit">ثبت تاریخ</button>
       </form>
       <div class="offline-exam-countdown" id="offlineExamCountdown" role="status">هنوز تاریخ امتحانی ثبت نشده است.</div>
