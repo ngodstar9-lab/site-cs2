@@ -14,6 +14,7 @@ import {
   recordOfflineFocusSession,
   addOfflineFlashcard,
   getNextOfflineFlashcard,
+  getUpcomingOfflineFlashcard,
   reviewOfflineFlashcard,
   getExamCountdown,
   getStudyStreak
@@ -953,9 +954,12 @@ function renderOfflineTasks() {
 }
 function renderOfflineFlashcard() {
   const card = getNextOfflineFlashcard(offlineStudyState, Date.now());
+  const upcoming = card ? null : getUpcomingOfflineFlashcard(offlineStudyState, Date.now());
   offlineCurrentFlashcardId = card?.id || '';
   offlineFlashcardRevealed = false;
-  $('offlineFlashcardFront').textContent = card ? card.question : 'فعلاً کارتی برای مرور وجود ندارد. یک کارت جدید بساز.';
+  $('offlineFlashcardFront').textContent = card
+    ? card.question
+    : upcoming ? 'کارت بعدی هنوز موعد مرورش نرسیده است.' : 'فعلاً کارتی برای مرور وجود ندارد. یک کارت جدید بساز.';
   $('offlineFlashcardAnswer').textContent = card ? card.answer : '';
   $('offlineFlashcardAnswer').classList.add('hidden');
   $('offlineFlashcardReveal').disabled = !card;
@@ -963,7 +967,8 @@ function renderOfflineFlashcard() {
   $('offlineFlashcardAgain').disabled = !card;
   $('offlineFlashcardReveal').textContent = 'نمایش پاسخ';
   $('offlineFlashcardHint').textContent = card
-    ? (card.dueAt > Date.now() ? 'مرور بعدی: ' + new Date(card.dueAt).toLocaleDateString('fa-IR') : 'این کارت آمادهٔ مرور است؛ پاسخ را ببین و میزان یادآوری را مشخص کن.')
+    ? 'این کارت آمادهٔ مرور است؛ پاسخ را ببین و میزان یادآوری را مشخص کن.'
+    : upcoming ? 'کارت بعدی در ' + new Date(upcoming.dueAt).toLocaleDateString('fa-IR') + ' برای مرور آماده می‌شود.'
     : 'کارت‌ها در فاصله‌های ۱، ۳ و ۷ روزه برای مرور دوباره زمان‌بندی می‌شوند.';
 }
 function renderOfflineExam() {
