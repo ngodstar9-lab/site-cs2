@@ -11,6 +11,7 @@ import {
   recordOfflineFocusSession,
   addOfflineFlashcard,
   getNextOfflineFlashcard,
+  getUpcomingOfflineFlashcard,
   reviewOfflineFlashcard,
   getExamCountdown,
   getStudyStreak
@@ -49,7 +50,8 @@ test('flashcards use spaced review intervals and return an available card first'
   state = reviewOfflineFlashcard(state, 'c1', true, now);
   assert.equal(state.flashcards[0].stage, 1);
   assert.equal(state.flashcards[0].dueAt, now + 24 * 60 * 60 * 1000);
-  assert.equal(getNextOfflineFlashcard(state, now + 1000).id, 'c1');
+  assert.equal(getNextOfflineFlashcard(state, now + 1000), null);
+  assert.equal(getUpcomingOfflineFlashcard(state, now + 1000).id, 'c1');
   assert.equal(getNextOfflineFlashcard(state, now + 24 * 60 * 60 * 1000).id, 'c1');
 });
 
