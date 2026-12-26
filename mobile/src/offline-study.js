@@ -172,9 +172,12 @@ export function addOfflineFlashcard(state, { id, question, answer, now = Date.no
 
 export function getNextOfflineFlashcard(state, now = Date.now()) {
   const cards = normalizeOfflineStudyState(state).flashcards;
-  if (!cards.length) return null;
-  return cards.filter(card => card.dueAt <= now).sort((a, b) => a.dueAt - b.dueAt || a.createdAt - b.createdAt)[0]
-    || cards.slice().sort((a, b) => a.dueAt - b.dueAt)[0];
+  return cards.filter(card => card.dueAt <= now).sort((a, b) => a.dueAt - b.dueAt || a.createdAt - b.createdAt)[0] || null;
+}
+
+export function getUpcomingOfflineFlashcard(state, now = Date.now()) {
+  const cards = normalizeOfflineStudyState(state).flashcards;
+  return cards.filter(card => card.dueAt > now).sort((a, b) => a.dueAt - b.dueAt)[0] || null;
 }
 
 export function reviewOfflineFlashcard(state, id, remembered, now = Date.now()) {
